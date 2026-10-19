@@ -8,6 +8,7 @@ set -eu
 
 NOCONFIRM=0
 BRANCH=""
+TARGET_SUFFIX=""
 ARGS=()
 
 while [ $# -gt 0 ]; do
@@ -17,6 +18,7 @@ while [ $# -gt 0 ]; do
 		echo ""
 		echo "Options:"
 		echo "  --noconfirm  Skip any user confirmations."
+		echo "  --gtk4       Build the editor with GTK4."
 		echo ""
 		echo "Examples:"
 		echo "$0 android arm64    # Create android-arm64 package. Version is inferred from config.h."
@@ -31,6 +33,10 @@ while [ $# -gt 0 ]; do
 	--branch)
 		BRANCH="$2"
 		shift 2
+		;;
+	--gtk4)
+		TARGET_SUFFIX="-gtk4"
+		shift
 		;;
 	-*)
 		echo "Unknown option $1"
@@ -109,11 +115,12 @@ elif [ "${PLATFORM}" = "linux" ]; then
 	make docs
 	make linux-development32 MAKE_JOBS="${BUILD_JOBS}"
 	make linux-development64 MAKE_JOBS="${BUILD_JOBS}"
-	make editor-linux-release64 MAKE_JOBS="${BUILD_JOBS}"
+	make "crown-editor-theme${TARGET_SUFFIX}"
+	make "editor-linux-release64${TARGET_SUFFIX}" MAKE_JOBS="${BUILD_JOBS}"
 	if [ "${BRANCH}" != "" ]; then
 		make linux-debug32 MAKE_JOBS="${BUILD_JOBS}"
 		make linux-debug64 MAKE_JOBS="${BUILD_JOBS}"
-		make editor-linux-debug64 MAKE_JOBS="${BUILD_JOBS}"
+		make "editor-linux-debug64${TARGET_SUFFIX}" MAKE_JOBS="${BUILD_JOBS}"
 	fi
 	make crown-launcher-linux-release64 MAKE_JOBS="${BUILD_JOBS}"
 	make linux-release64 MAKE_JOBS="${BUILD_JOBS}"
@@ -125,15 +132,17 @@ elif [ "${PLATFORM}" = "windows" ]; then
 		make mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
 
 		# Build the editor and launcher and collect their dependencies in UCRT64.
-		MSYSTEM=UCRT64 CHERE_INVOKING=1 bash --login -s -- "${BUILD_JOBS}" <<-'UCRT64'
+		MSYSTEM=UCRT64 CHERE_INVOKING=1 bash --login -s -- "${BUILD_JOBS}" "${TARGET_SUFFIX}" <<-'UCRT64'
 			set -euo pipefail
 
 			BUILD_JOBS=$1
+			TARGET_SUFFIX=$2
 			export MINGW="${MINGW_PREFIX}"
 			DEST=build/mingw64
 
 			make docs
-			make editor-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
+			make "crown-editor-theme${TARGET_SUFFIX}"
+			make "editor-mingw-release64${TARGET_SUFFIX}" MAKE_JOBS="${BUILD_JOBS}"
 			make crown-launcher-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
 
 			# Copy the editor's runtime DLLs from the active MSYS2 environment.
@@ -146,12 +155,15 @@ elif [ "${PLATFORM}" = "windows" ]; then
 				"${MINGW}"/bin/gdbus.exe \
 				"${MINGW}"/bin/gdk-pixbuf-query-loaders.exe \
 				"${MINGW}"/bin/gspawn-win64-helper{,-console}.exe \
-				"${MINGW}"/bin/gtk-query-immodules-3.0.exe \
 				"${MINGW}"/bin/gtk-update-icon-cache.exe \
 				"${MINGW}"/bin/liblzma-5.dll \
 				"${MINGW}"/bin/librsvg-2-2.dll \
 				"${MINGW}"/bin/libxml2-16.dll \
 				"${DEST}/bin"
+
+			if [ "${TARGET_SUFFIX}" = "" ]; then
+				cp "${MINGW}"/bin/gtk-query-immodules-3.0.exe "${DEST}/bin"
+			fi
 
 			# GDK pixbuf loaders.
 			PIXBUF=lib/gdk-pixbuf-2.0/2.10.0
