@@ -44,6 +44,35 @@
 
 namespace crown
 {
+#if CROWN_SOUND_OPENAL
+// code-format off
+EM_JS(void, crown_js_resume_audio, (void), {
+	const context = AL.currentCtx?.audioCtx;
+	if (context?.state === 'suspended' && navigator.userActivation?.hasBeenActive)
+		context.resume();
+});
+EM_JS_DEPS(crown_js_resume_audio, "$AL");
+// code-format on
+
+template <typename Event>
+static EM_BOOL resume_audio_callback(int event_type, const Event *event, void *user_data)
+{
+	CE_UNUSED_3(event_type, event, user_data);
+	crown_js_resume_audio();
+	return EM_EVENT_PROPAGATE;
+}
+#endif
+
+static void sample_gamepad_data(void *user_data)
+{
+	CE_UNUSED(user_data);
+	// Gamepad polling can grant browser user activation.
+	emscripten_sample_gamepad_data();
+#if CROWN_SOUND_OPENAL
+	crown_js_resume_audio();
+#endif
+}
+
 struct PointerLockRequest
 {
 	enum State
@@ -532,7 +561,11 @@ struct Joypad
 
 	void poll()
 	{
-		emscripten_sample_gamepad_data();
+		emscripten_proxy_sync(emscripten_proxy_get_system_queue()
+			, emscripten_main_runtime_thread_id()
+			, sample_gamepad_data
+			, NULL
+			);
 
 		for (s8 ii = 0; ii < CROWN_MAX_JOYPADS; ++ii) {
 			EmscriptenGamepadEvent event;
@@ -878,6 +911,13 @@ struct EmscriptenDevice
 
 	int run(DeviceOptions *opts)
 	{
+#if CROWN_SOUND_OPENAL
+		const pthread_t browser_thread = EM_CALLBACK_THREAD_CONTEXT_MAIN_BROWSER_THREAD;
+		emscripten_set_keydown_callback_on_thread(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, NULL, true, resume_audio_callback<EmscriptenKeyboardEvent>, browser_thread);
+		emscripten_set_mousedown_callback_on_thread(CROWN_HTML5_CANVAS_NAME, NULL, true, resume_audio_callback<EmscriptenMouseEvent>, browser_thread);
+		emscripten_set_touchend_callback_on_thread(CROWN_HTML5_CANVAS_NAME, NULL, true, resume_audio_callback<EmscriptenTouchEvent>, browser_thread);
+#endif
+
 		emscripten_set_keypress_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, this, true, EmscriptenDevice::key_callback);
 		emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, this, true, EmscriptenDevice::key_callback);
 		emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, this, true, EmscriptenDevice::key_callback);
