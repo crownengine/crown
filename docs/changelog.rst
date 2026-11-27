@@ -10,6 +10,7 @@ Changelog
 
 * Runtime: fixed a crash when streaming mono Ogg Vorbis sounds.
 * Runtime: HTML5: fixed startup audio staying silent after the player interacts with the page.
+* Runtime: fixed child transforms lagging behind physics-driven parents.
 
 .. _v0.65.7:
 
