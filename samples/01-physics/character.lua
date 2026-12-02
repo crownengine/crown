@@ -6,6 +6,7 @@ require "core/lua/class"
 Character = class(Character)
 
 local ROTATION_BLEND_RATE = 26
+local VELOCITY_BLEND_RATE = 22
 local GROUND_ACCELERATION = 36
 local MAX_TURN_LEAN    = math.rad(10)
 local LEAN_BLEND_RATE = 5.5
@@ -19,6 +20,7 @@ function Character:init(world, unit, camera)
 	self._gravity = 6*9.8
 	self._vertical_speed = 0
 	self._horizontal_velocity = Vector3Box()
+	self._smooth_direction = Vector3Box()
 	self._walk_speed = 3
 	self._run_multiplier = 4
 	self._crouch_multiplier = 0.45
@@ -42,6 +44,7 @@ function Character:init(world, unit, camera)
 
 	self._base_rotation:store(Quaternion.identity())
 	self._horizontal_velocity:store(Vector3.zero())
+	self._smooth_direction:store(Vector3.zero())
 
 	local asm = World.animation_state_machine(self._world)
 	if asm then
@@ -125,7 +128,16 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 	if Vector3.length(delta) > 0.0001 then
 		Vector3.normalize(delta)
 		move_yaw = math.atan2(delta.y, delta.x)
+		local previous_direction = self._smooth_direction:unbox()
+		if Vector3.length(previous_direction) > 0.0001 then
+			local direction = Vector3.lerp(previous_direction, delta, math.min(1, VELOCITY_BLEND_RATE * dt))
+			if Vector3.length(direction) > 0.0001 then
+				Vector3.normalize(direction)
+				delta = direction
+			end
+		end
 	end
+	self._smooth_direction:store(delta)
 
 	local crouch_active = crouch_pressed
 
@@ -185,7 +197,7 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 		local target_yaw = math.atan2(delta.y, delta.x) + math.pi * 0.5
 		local target_facing = Quaternion.from_axis_angle(yaw_axis, target_yaw)
 		if self._facing then
-			self._facing:store(target_facing)
+			self._facing:store(Quaternion.lerp(self._facing:unbox(), target_facing, rotation_blend))
 		else
 			self._facing = QuaternionBox(target_facing)
 		end
