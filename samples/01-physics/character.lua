@@ -5,7 +5,10 @@ require "core/lua/class"
 
 Character = class(Character)
 
+local ROTATION_BLEND_RATE = 26
 local GROUND_ACCELERATION = 36
+local MAX_TURN_LEAN    = math.rad(10)
+local LEAN_BLEND_RATE = 5.5
 
 function Character:init(world, unit, camera)
 	self._world = world
@@ -32,6 +35,10 @@ function Character:init(world, unit, camera)
 	self._third_person_camera = true
 	self._third_person_distance = 8
 	self._third_person_height = 1.4
+
+	self._run_heading = QuaternionBox()
+	self._run_heading_active = false
+	self._current_turn_lean = 0
 
 	self._base_rotation:store(Quaternion.identity())
 	self._horizontal_velocity:store(Vector3.zero())
@@ -114,9 +121,10 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 	local delta = Vector3(camera_forward.x, camera_forward.y, 0) * move_dy
 		+ Vector3(camera_right.x, camera_right.y, 0) * move_dx
 
-	local has_move_input = Vector3.length(delta) > 0.0001
-	if has_move_input then
+	local move_yaw
+	if Vector3.length(delta) > 0.0001 then
 		Vector3.normalize(delta)
+		move_yaw = math.atan2(delta.y, delta.x)
 	end
 
 	local crouch_active = crouch_pressed
@@ -155,7 +163,7 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 	if crouch_active then
 		speed = speed * self._crouch_multiplier
 	end
-	if not has_move_input and coll_down and not crouch_active and not jump_pressed then
+	if not move_yaw and coll_down and not crouch_active and not jump_pressed then
 		local velocity = self._horizontal_velocity:unbox()
 		local previous_speed = Vector3.length(velocity)
 		if previous_speed > 0 then
@@ -171,9 +179,50 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 	local animation_moving = move_speed > 0.0001
 	local animation_running = move_speed > self._walk_speed + 0.0001 and not crouch_active
 
+	local yaw_axis = Vector3(0, 0, 1)
+	local rotation_blend = math.min(1, ROTATION_BLEND_RATE * dt)
 	if animation_moving then
-		local yaw = math.atan2(delta.y, delta.x) + math.pi * 0.5
-		local character_rotation = Quaternion.multiply(Quaternion.from_axis_angle(Vector3(0, 0, 1), yaw), self._base_rotation:unbox())
+		local target_yaw = math.atan2(delta.y, delta.x) + math.pi * 0.5
+		local target_facing = Quaternion.from_axis_angle(yaw_axis, target_yaw)
+		if self._facing then
+			self._facing:store(target_facing)
+		else
+			self._facing = QuaternionBox(target_facing)
+		end
+	end
+
+	local target_turn_lean = 0
+	-- Start tracking the run heading at the input direction so sprint starts stay upright.
+	if animation_running and coll_down and move_yaw then
+		local heading = Quaternion.from_axis_angle(yaw_axis, move_yaw)
+		if self._run_heading_active then
+			local previous_heading = self._run_heading:unbox()
+			heading = Quaternion.lerp(previous_heading, heading, rotation_blend)
+			if dt > 0 then
+				local turn = Quaternion.multiply(Quaternion.conjugate(previous_heading), heading)
+				local _, _, z, w = Quaternion.elements(turn)
+				local yaw_rate = 2 * math.atan2(z, w) / dt
+				local run_speed = self._walk_speed * self._run_multiplier
+				local speed_fraction = math.min(1, move_speed / run_speed)
+				target_turn_lean = math.max(-MAX_TURN_LEAN, math.min(MAX_TURN_LEAN,
+					yaw_rate * 0.08 * speed_fraction))
+			end
+		end
+		self._run_heading:store(heading)
+		self._run_heading_active = true
+	else
+		self._run_heading_active = false
+	end
+
+	if animation_moving or self._current_turn_lean ~= 0 then
+		local lean_blend = math.min(1, LEAN_BLEND_RATE * dt)
+		self._current_turn_lean = self._current_turn_lean + (target_turn_lean - self._current_turn_lean) * lean_blend
+		if target_turn_lean == 0 and math.abs(self._current_turn_lean) < 0.001 then
+			self._current_turn_lean = 0
+		end
+
+		local lean_rot = Quaternion.from_axis_angle(Vector3(0, 1, 0), self._current_turn_lean)
+		local character_rotation = Quaternion.multiply(Quaternion.multiply(self._facing:unbox(), lean_rot), self._base_rotation:unbox())
 		SceneGraph.set_local_rotation(self._scene_graph, character_transform, character_rotation)
 	end
 
