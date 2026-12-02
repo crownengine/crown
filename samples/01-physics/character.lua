@@ -5,6 +5,8 @@ require "core/lua/class"
 
 Character = class(Character)
 
+local GROUND_ACCELERATION = 36
+
 function Character:init(world, unit, camera)
 	self._world = world
 	self._unit = unit
@@ -13,6 +15,7 @@ function Character:init(world, unit, camera)
 	self._scene_graph = World.scene_graph(world)
 	self._gravity = 6*9.8
 	self._vertical_speed = 0
+	self._horizontal_velocity = Vector3Box()
 	self._walk_speed = 3
 	self._run_multiplier = 4
 	self._crouch_multiplier = 0.45
@@ -31,6 +34,7 @@ function Character:init(world, unit, camera)
 	self._third_person_height = 1.4
 
 	self._base_rotation:store(Quaternion.identity())
+	self._horizontal_velocity:store(Vector3.zero())
 
 	local asm = World.animation_state_machine(self._world)
 	if asm then
@@ -110,7 +114,8 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 	local delta = Vector3(camera_forward.x, camera_forward.y, 0) * move_dy
 		+ Vector3(camera_right.x, camera_right.y, 0) * move_dx
 
-	if Vector3.length(delta) > 0.0001 then
+	local has_move_input = Vector3.length(delta) > 0.0001
+	if has_move_input then
 		Vector3.normalize(delta)
 	end
 
@@ -143,16 +148,28 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 	local speed = self._walk_speed
 	if run_pressed then
 		speed = speed * self._run_multiplier
+		if coll_down and not crouch_active then
+			speed = math.min(speed, Vector3.length(self._horizontal_velocity:unbox()) + GROUND_ACCELERATION * dt)
+		end
 	end
 	if crouch_active then
 		speed = speed * self._crouch_multiplier
 	end
-	delta = delta * speed
+	if not has_move_input and coll_down and not crouch_active and not jump_pressed then
+		local velocity = self._horizontal_velocity:unbox()
+		local previous_speed = Vector3.length(velocity)
+		if previous_speed > 0 then
+			delta = velocity * (math.max(0, previous_speed - GROUND_ACCELERATION * dt) / previous_speed)
+		end
+	else
+		delta = delta * speed
+	end
+	self._horizontal_velocity:store(delta)
 
 	-- Animation.
 	local move_speed = Vector3.length(delta)
 	local animation_moving = move_speed > 0.0001
-	local animation_running = animation_moving and run_pressed and not crouch_active
+	local animation_running = move_speed > self._walk_speed + 0.0001 and not crouch_active
 
 	if animation_moving then
 		local yaw = math.atan2(delta.y, delta.x) + math.pi * 0.5
