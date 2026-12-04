@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-11-24T17:31:48+00:00" /><meta property="og:title" content="Lua API reference" />
+    <meta property="article:modified_time" content="2026-12-04T14:00:52+00:00" /><meta property="og:title" content="Lua API reference" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/lua_api.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -353,7 +353,7 @@ returned to the system after the application exits.</p>
 </dd>
 <dt><strong>open_uri</strong> (uri)</dt><dd><p>Opens the specified <em>uri</em> with the default program.</p>
 </dd>
-<dt><strong>resolution</strong> ()<span class="classifier">float, float</span></dt><dd><p>Returns the main window resolution (width, height).</p>
+<dt><strong>resolution</strong> ()<span class="classifier">float, float</span></dt><dd><p>Returns the main window backbuffer width and height in pixels.</p>
 </dd>
 <dt><strong>create_world</strong> ()<span class="classifier">World</span></dt><dd><p>Creates a new world.</p>
 </dd>
@@ -1825,6 +1825,9 @@ that world.</p>
 </dd>
 <dt><strong>show_cursor</strong> (show)</dt><dd><p>Sets whether to <em>show</em> the cursor.</p>
 </dd>
+<dt><strong>pixel_density</strong> ()<span class="classifier">float</span></dt><dd><p>Returns the number of backbuffer pixels per window coordinate unit.
+Multiply window coordinates by this value to convert them to backbuffer pixels.</p>
+</dd>
 <dt><strong>is_fullscreen</strong> ()<span class="classifier">bool</span></dt><dd><p>Returns whether the window is fullscreen.</p>
 </dd>
 <dt><strong>has_focus</strong> ()<span class="classifier">bool</span></dt><dd><p>Returns whether the window has focus.</p>
@@ -1984,7 +1987,7 @@ spawned by the level are unspawned.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Nov 24, 2026.
+      <span class="lastupdated">Last updated on Dec 04, 2026.
       </span></p>
   </div>
 

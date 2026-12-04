@@ -36,6 +36,7 @@ Changelog
 * Runtime: moved light and ambient color conversion to the CPU.
 * Runtime: added support for transparent mesh materials.
 * Runtime: reduced OpenAL overhead by caching some data.
+* Runtime: HTML5: canvas rendering now uses the browser's device pixel ratio by default.
 * Data Compiler: added ``--strip`` to remove Lua debug symbols.
 * Lua: ``Material.set_texture()`` now accepts ``nil`` to bind the default texture.
 * Lua: added ``Window.has_focus()``.
@@ -43,6 +44,7 @@ Changelog
 * Lua: added ``Window.cursor_mode()``.
 * Lua: added ``World.set_sound_pitch()`` to change the playback pitch of a sound.
 * Lua: added ``Device.user_agent()`` to query the browser's user agent on HTML5.
+* Lua: added ``Window.pixel_density()`` to convert window coordinates to backbuffer pixels.
 * Samples: added touchscreen controls to the physics and animation samples.
 
 **Fixes**

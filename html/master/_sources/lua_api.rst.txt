@@ -100,7 +100,7 @@ Interface to access global application-level functionalities.
 	Opens the specified *uri* with the default program.
 
 **resolution** () : float, float
-	Returns the main window resolution (width, height).
+	Returns the main window backbuffer width and height in pixels.
 
 **create_world** () : World
 	Creates a new world.
@@ -1891,6 +1891,10 @@ Represents the application window.
 
 **show_cursor** (show)
 	Sets whether to *show* the cursor.
+
+**pixel_density** () : float
+	Returns the number of backbuffer pixels per window coordinate unit.
+	Multiply window coordinates by this value to convert them to backbuffer pixels.
 
 **is_fullscreen** () : bool
 	Returns whether the window is fullscreen.
