@@ -302,6 +302,8 @@ struct WindowEmscripten : public Window
 		// code-format on
 	}
 
+	f32 pixel_density() override;
+
 	bool is_fullscreen() override;
 
 	bool has_focus() override;
@@ -741,6 +743,7 @@ struct EmscriptenDevice
 	SPSCQueue<OsEvent, CROWN_MAX_OS_EVENTS> _events;
 	DeviceEventQueue _queue;
 	s32 _touch_pointer_ids[TouchButton::COUNT];
+	f32 _pixel_density;
 	bool _pointer_locked;
 	bool _fullscreen;
 	bool _focused;
@@ -751,6 +754,7 @@ struct EmscriptenDevice
 	explicit EmscriptenDevice(Allocator &a)
 		: _events(a)
 		, _queue(push_event)
+		, _pixel_density(1.0f)
 		, _pointer_locked(false)
 		, _fullscreen(false)
 		, _focused(false)
@@ -931,7 +935,7 @@ struct EmscriptenDevice
 			if (!touch->isChanged)
 				continue;
 
-			// targetX/Y and resolution events both use canvas CSS pixels.
+			// Touch positions are in canvas CSS pixels.
 			const s32 index = ed->touch_pointer_index(touch->identifier);
 			switch (event_type) {
 			case EMSCRIPTEN_EVENT_TOUCHSTART:
@@ -1008,19 +1012,29 @@ struct EmscriptenDevice
 		return EM_EVENT_PROPAGATE;
 	}
 
+	static u16 canvas_dimension(f64 size)
+	{
+		return u16(clamp(size + 0.5, 1.0, f64(UINT16_MAX)));
+	}
+
+	void push_canvas_resolution()
+	{
+		f64 width;
+		f64 height;
+		if (emscripten_get_element_css_size("#" CROWN_HTML5_CANVAS_NAME, &width, &height) != EMSCRIPTEN_RESULT_SUCCESS
+			|| width <= 0.0 || height <= 0.0)
+			return;
+
+		_pixel_density = f32(emscripten_get_device_pixel_ratio());
+		_queue.push_resolution_event(canvas_dimension(width * _pixel_density), canvas_dimension(height * _pixel_density));
+	}
+
 	static EM_BOOL resize_callback(int event_type, const EmscriptenUiEvent *event, void *user_data)
 	{
+		CE_UNUSED_2(event_type, event);
 		EmscriptenDevice *ed = (EmscriptenDevice *)user_data;
-
-		if (event_type == EMSCRIPTEN_EVENT_RESIZE) {
-			double width;
-			double height;
-			emscripten_get_element_css_size("#" CROWN_HTML5_CANVAS_NAME, &width, &height);
-			ed->_queue.push_resolution_event(width, height);
-			return EM_EVENT_STOP;
-		}
-
-		return EM_EVENT_PROPAGATE;
+		ed->push_canvas_resolution();
+		return EM_EVENT_STOP;
 	}
 
 	int run(DeviceOptions *opts)
@@ -1069,11 +1083,7 @@ struct EmscriptenDevice
 		emscripten_set_fullscreenchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, this, true, EmscriptenDevice::fullscreenchange_callback);
 
 		emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, true, EmscriptenDevice::resize_callback);
-
-		double width;
-		double height;
-		emscripten_get_element_css_size("#" CROWN_HTML5_CANVAS_NAME, &width, &height);
-		_queue.push_resolution_event(width, height);
+		push_canvas_resolution();
 
 		return crown::main_runtime(*opts);
 	}
@@ -1094,6 +1104,11 @@ void Joypad::xy_buttons(u8 &x_button, u8 &y_button) const
 }
 
 static EmscriptenDevice *s_emscripten_device;
+
+f32 WindowEmscripten::pixel_density()
+{
+	return s_emscripten_device->_pixel_density;
+}
 
 bool WindowEmscripten::is_fullscreen()
 {

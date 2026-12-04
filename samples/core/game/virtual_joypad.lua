@@ -69,6 +69,7 @@ function VirtualJoypad:update()
 	local center = STICK_CENTER * scale
 	local button_radius = 40 * scale
 	local visible = self.visible
+	local pixel_density = Window.pixel_density()
 
 	for _, pointer in ipairs(self._pointers) do
 		local control = pointer.control
@@ -87,7 +88,7 @@ function VirtualJoypad:update()
 		local down = Touch.button(pointer.button) ~= 0
 		if pressed or down then
 			local position = Touch.axis(pointer.axis)
-			local x, y = position.x, height - position.y
+			local x, y = position.x * pixel_density, height - position.y * pixel_density
 			if pressed then
 				self.visible = true
 				local control

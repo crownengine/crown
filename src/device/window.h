@@ -92,6 +92,12 @@ struct Window
 	/// Sets whether to @a show the cursor.
 	virtual void show_cursor(bool show) = 0;
 
+	/// Returns the number of backbuffer pixels per window coordinate unit.
+	virtual f32 pixel_density()
+	{
+		return 1.0f;
+	}
+
 	/// Returns whether the window is fullscreen.
 	virtual bool is_fullscreen() = 0;
 

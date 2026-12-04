@@ -4707,6 +4707,11 @@ void load_api(LuaEnvironment &env)
 				device()->_window->show_cursor(stack.get_bool(1));
 				return 0;
 			});
+		env.add_module_function("Window", "pixel_density", [](lua_State *L) {
+				LuaStack stack(L, +1);
+				stack.push_float(device()->_window->pixel_density());
+				return 1;
+			});
 		env.add_module_function("Window", "is_fullscreen", [](lua_State *L) {
 				LuaStack stack(L, +1);
 				stack.push_bool(device()->_window->is_fullscreen());
