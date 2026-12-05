@@ -90,6 +90,7 @@ Changelog
 * Data Compiler: fixed crashes when compiling glTF resources.
 * Data Compiler: fixed importing meshes and triangle colliders with indices exceeding the 16-bit range.
 * Data Compiler: fixed intermittent ``Geometry redefined`` errors when compiling OBJ and FBX meshes.
+* Data Compiler: fixed uninitialized bytes in compiled level sound data.
 
 .. _v0.65.0:
 
