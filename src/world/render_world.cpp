@@ -1868,9 +1868,9 @@ void RenderWorld::render(f32 dt
 	ScopedProfileScope scope("RenderWorld::render");
 	ViewLighting lighting;
 	lighting.ambient_color = to_linear({ _global_lighting_desc.ambient_color.x
-		, _global_lighting_desc.ambient_color.y
-		, _global_lighting_desc.ambient_color.z
-		, 0.0f
+										 , _global_lighting_desc.ambient_color.y
+										 , _global_lighting_desc.ambient_color.z
+										 , 0.0f
 		});
 
 	LightManager &lm = _light_manager;
