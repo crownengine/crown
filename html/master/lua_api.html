@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-12-04T14:00:52+00:00" /><meta property="og:title" content="Lua API reference" />
+    <meta property="article:modified_time" content="2026-12-05T14:47:46+00:00" /><meta property="og:title" content="Lua API reference" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/lua_api.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -354,6 +354,12 @@ returned to the system after the application exits.</p>
 <dt><strong>open_uri</strong> (uri)</dt><dd><p>Opens the specified <em>uri</em> with the default program.</p>
 </dd>
 <dt><strong>resolution</strong> ()<span class="classifier">float, float</span></dt><dd><p>Returns the main window backbuffer width and height in pixels.</p>
+</dd>
+<dt><strong>target_frame_rate</strong> ()<span class="classifier">int</span></dt><dd><p>Returns the target frame rate, or <code class="docutils literal notranslate"><span class="pre">-1</span></code> if frame pacing is disabled.</p>
+</dd>
+<dt><strong>frame_delta_time</strong> ()<span class="classifier">float</span></dt><dd><p>Returns the unsmoothed frame time in seconds.</p>
+</dd>
+<dt><strong>set_render_scale</strong> (scale)</dt><dd><p>Sets the scene render scale for the next frame. <em>scale</em> ranges from 0.25 to 1.0.</p>
 </dd>
 <dt><strong>create_world</strong> ()<span class="classifier">World</span></dt><dd><p>Creates a new world.</p>
 </dd>
@@ -1987,7 +1993,7 @@ spawned by the level are unspawned.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 04, 2026.
+      <span class="lastupdated">Last updated on Dec 05, 2026.
       </span></p>
   </div>
 
