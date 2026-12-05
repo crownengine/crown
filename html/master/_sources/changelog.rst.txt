@@ -82,6 +82,7 @@ Changelog
 * Runtime: HTML5: fixed audio dropouts when changing the pitch of looping WAV sounds.
 * Runtime: HTML5: fixed startup audio staying silent after the player interacts with the page.
 * Runtime: fixed child transforms lagging behind physics-driven parents.
+* Runtime: fixed a crash when loading levels without units in builds with resource reloading enabled.
 * Data Compiler: texture ``mip_skip_largest`` now skips the largest mip levels; unused ``mip_skip_smallest`` settings produce a warning.
 * Data Compiler: fixed a crash when restoring projects with large dependency lists.
 * Data Compiler: fixed a buffer overflow when compiling shaders with overly long uniform names.
@@ -90,6 +91,7 @@ Changelog
 * Data Compiler: fixed crashes when compiling glTF resources.
 * Data Compiler: fixed importing meshes and triangle colliders with indices exceeding the 16-bit range.
 * Data Compiler: fixed intermittent ``Geometry redefined`` errors when compiling OBJ and FBX meshes.
+* Data Compiler: fixed uninitialized bytes in compiled level sound data.
 
 .. _v0.65.0:
 
