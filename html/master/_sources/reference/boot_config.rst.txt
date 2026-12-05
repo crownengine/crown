@@ -77,6 +77,11 @@ Renderer configurations
     Sets which GPU to use for rendering. The ID is in hexadecimal notation.
     Default value selects the first available device.
 
+``target_frame_rate = -1``
+	Sets the desired frame rate.
+    If the value is set to ``-1``, no attempt at pacing the frame rate will be
+    made. Display refresh and rendering time determine the achieved frame rate.
+
 Physics configurations
 ~~~~~~~~~~~~~~~~~~~~~~
 

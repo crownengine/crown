@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-10-27T03:34:48+00:00" /><meta property="og:title" content="boot.config reference" />
+    <meta property="article:modified_time" content="2026-12-05T06:52:12+00:00" /><meta property="og:title" content="boot.config reference" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/reference/boot_config.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -229,7 +229,7 @@ activity internal data path.</p></li>
 </div>
 <section id="renderer-configurations">
 <h3>Renderer configurations<a class="headerlink" href="#renderer-configurations" title="Permalink to this headline">¶</a></h3>
-<dl class="simple">
+<dl>
 <dt><code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">=</span> <span class="pre">&quot;auto&quot;</span></code></dt><dd><p>Sets the renderer backend. Supported values are <code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">d3d11</span></code>,
 <code class="docutils literal notranslate"><span class="pre">gl</span></code>, <code class="docutils literal notranslate"><span class="pre">gles</span></code> and <code class="docutils literal notranslate"><span class="pre">vk</span></code>.</p>
 </dd>
@@ -244,6 +244,12 @@ If the value is set to <code class="docutils literal notranslate"><span class="p
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">device_id</span> <span class="pre">=</span> <span class="pre">&quot;0x0000&quot;</span></code></dt><dd><p>Sets which GPU to use for rendering. The ID is in hexadecimal notation.
 Default value selects the first available device.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target_frame_rate</span> <span class="pre">=</span> <span class="pre">-1</span></code></dt><dd><blockquote>
+<div><p>Sets the desired frame rate.</p>
+</div></blockquote>
+<p>If the value is set to <code class="docutils literal notranslate"><span class="pre">-1</span></code>, no attempt at pacing the frame rate will be
+made. Display refresh and rendering time determine the achieved frame rate.</p>
 </dd>
 </dl>
 </section>
@@ -290,7 +296,7 @@ directory is mandatory if you plan to use the SaveGame system.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Oct 27, 2026.
+      <span class="lastupdated">Last updated on Dec 05, 2026.
       </span></p>
   </div>
 
