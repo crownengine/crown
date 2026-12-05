@@ -428,6 +428,8 @@ RenderSettings merged_render_settings(const Device *device)
 	RenderSettings rs = device->_render_config_resource->render_settings;
 	render_settings::write(rs, device->_boot_config.render_settings);
 	render_settings::write(rs, device->_user_config.render_settings);
+	if (device->_render_scale_override > 0.0f)
+		rs.render_scale = device->_render_scale_override;
 	return rs;
 }
 
@@ -473,6 +475,7 @@ Device::Device(const DeviceOptions &opts, ConsoleServer &cs)
 	, _width(CROWN_DEFAULT_WINDOW_WIDTH)
 	, _height(CROWN_DEFAULT_WINDOW_HEIGHT)
 	, _frame_delta_time(0.0f)
+	, _render_scale_override(0.0f)
 	, _exit_code(EXIT_SUCCESS)
 	, _quit(0)
 	, _paused(0)
@@ -599,16 +602,26 @@ bool Device::frame()
 			_window->set_cursor_mode(CursorMode::NORMAL);
 	}
 
-	if (CE_UNLIKELY(_width != _prev_width || _height != _prev_height)) {
-		_prev_width = _width;
-		_prev_height = _height;
-		if (!_options._headless)
-			bgfx::reset(_width, _height, (_boot_config.vsync ? BGFX_RESET_VSYNC : BGFX_RESET_NONE));
+	const bool resized = _width != _prev_width || _height != _prev_height;
+	const bool render_scale_changed = _render_scale_override > 0.0f
+		&& _render_scale_override != _pipeline->_render_settings.render_scale
+		;
+	if (CE_UNLIKELY(resized || render_scale_changed)) {
+		if (resized) {
+			_prev_width = _width;
+			_prev_height = _height;
+			if (!_options._headless)
+				bgfx::reset(_width, _height, (_boot_config.vsync ? BGFX_RESET_VSYNC : BGFX_RESET_NONE));
+		}
+		if (render_scale_changed)
+			_pipeline->_render_settings.render_scale = _render_scale_override;
 		_pipeline->reset(_width, _height);
 
-		// Force pipeline reset in one cycle.
-		bgfx::frame();
-		bgfx::frame();
+		if (resized) {
+			// Force pipeline reset in one cycle.
+			bgfx::frame();
+			bgfx::frame();
+		}
 
 		// Force redraw.
 		++_needs_draw;
@@ -1231,6 +1244,11 @@ s32 Device::target_frame_rate() const
 f32 Device::frame_delta_time() const
 {
 	return _frame_delta_time;
+}
+
+void Device::set_render_scale(f32 scale)
+{
+	_render_scale_override = scale;
 }
 
 void Device::render(World &world, UnitId camera_unit)

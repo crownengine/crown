@@ -47,6 +47,7 @@ Changelog
 * Lua: added ``Device.user_agent()`` to query the browser's user agent on HTML5.
 * Lua: added ``Window.pixel_density()`` to convert window coordinates to backbuffer pixels.
 * Lua: added ``Device.target_frame_rate()`` and ``Device.frame_delta_time()`` to query the target frame rate and unsmoothed frame time.
+* Lua: added ``Device.set_render_scale()`` to change the scene render scale at runtime.
 * Samples: added touchscreen controls to the physics and animation samples.
 
 **Fixes**

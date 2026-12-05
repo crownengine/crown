@@ -87,6 +87,7 @@ struct Device
 	u16 _prev_height;
 	s64 _last_time;
 	f32 _frame_delta_time;
+	f32 _render_scale_override;
 
 	u16 _exit_code   : 8;
 	u16 _quit        : 1;
@@ -159,6 +160,9 @@ struct Device
 
 	/// Returns the unsmoothed frame interval.
 	f32 frame_delta_time() const;
+
+	/// Overrides the scene render scale at the next frame boundary.
+	void set_render_scale(f32 scale);
 
 	/// Renders @a world using @a camera.
 	void render(World &world, UnitId camera_unit);

@@ -4062,6 +4062,12 @@ void load_api(LuaEnvironment &env)
 			stack.push_float(device()->frame_delta_time());
 			return 1;
 		});
+	env.add_module_function("Device", "set_render_scale", [](lua_State *L) {
+			const f64 scale = luaL_checknumber(L, 1);
+			luaL_argcheck(L, scale >= 0.25 && scale <= 1.0, 1, "render scale must be between 0.25 and 1");
+			device()->set_render_scale(f32(scale));
+			return 0;
+		});
 	env.add_module_function("Device", "create_world", [](lua_State *L) {
 			LuaStack stack(L, +1);
 			stack.push_pointer(device()->create_world());

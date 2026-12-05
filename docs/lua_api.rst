@@ -108,6 +108,9 @@ Interface to access global application-level functionalities.
 **frame_delta_time** () : float
 	Returns the unsmoothed frame time in seconds.
 
+**set_render_scale** (scale)
+	Sets the scene render scale for the next frame. *scale* ranges from 0.25 to 1.0.
+
 **create_world** () : World
 	Creates a new world.
 
