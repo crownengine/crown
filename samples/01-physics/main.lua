@@ -41,6 +41,7 @@ GameBase.touch_controls = {
 
 if Device.platform() == "html5" then
 	GameBase.adaptive_render_scale_steps = 4
+	Device.set_timestep_policy("smoothed")
 end
 
 local function k(bind)

@@ -13,6 +13,7 @@ GameBase.show_fps = true
 
 if Device.platform() == "html5" then
 	GameBase.adaptive_render_scale_steps = 4
+	Device.set_timestep_policy("smoothed")
 end
 
 function Game.init()
