@@ -103,12 +103,15 @@ public class DatabaseEditor
 				break;
 		}
 
-		if (i != properties.length) {
-			Guid new_obj = Guid.new_guid();
-			_database.create(new_obj, properties[i].object_type);
-			_database.add_to_set(object_id, _database.property_index(object_id, StringId64(properties[i].name)), new_obj);
-			_database.add_restore_point((int)ActionType.CREATE_OBJECTS, { new_obj });
-		}
+		if (i != properties.length)
+			create_set_item(object_id, properties[i], Guid.new_guid());
+	}
+
+	public void create_set_item(Guid owner_id, PropertyDefinition definition, Guid item_id, uint32 flags = 0u)
+	{
+		_database.create(item_id, definition.object_type);
+		_database.add_to_set(owner_id, _database.property_index(owner_id, StringId64(definition.name)), item_id);
+		_database.add_restore_point((int)ActionType.CREATE_OBJECTS, { item_id }, flags);
 	}
 
 	public void on_select_none(GLib.SimpleAction action, GLib.Variant? param)
