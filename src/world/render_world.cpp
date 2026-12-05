@@ -1799,48 +1799,59 @@ void RenderWorld::sync_cullable_sets()
 	LEAVE_PROFILE_SCOPE();
 }
 
-static void draw_mesh(RenderWorld::MeshManager &mesh
+struct ViewLighting
+{
+	Color4 ambient_color;
+	Vector3 sun_color;
+	Matrix4x4 cascaded_lights[MAX_NUM_CASCADES];
+	Vector4 cascade_shadow_texel_size;
+};
+
+static void bind_lighting(Pipeline &pipeline
+	, const FogDesc &fog_desc
+	, GlobalLightingDesc &global_lighting_desc
+	, const ViewLighting &lighting
+	)
+{
+	bgfx::setUniform(pipeline._ambient_color, &lighting.ambient_color);
+	bgfx::setTexture(LIGHTS_DATA_SLOT, pipeline._lights_data, pipeline._lights_data_texture);
+	bgfx::setTexture(CASCADED_SHADOW_MAP_SLOT, pipeline._u_cascaded_shadow_map, pipeline._sun_shadow_map_texture);
+	bgfx::setUniform(pipeline._u_cascaded_lights, lighting.cascaded_lights, MAX_NUM_CASCADES);
+	bgfx::setUniform(pipeline._u_cascade_shadow_texel_size, &lighting.cascade_shadow_texel_size);
+	bgfx::setUniform(pipeline._u_shadow_map_params
+		, pipeline._render_settings.shadow_map_params
+		, countof(pipeline._render_settings.shadow_map_params)
+		);
+	const Vector4 fog_params[] =
+	{
+		{ fog_desc.color.x, fog_desc.color.y, fog_desc.color.z, fog_desc.density },
+		{ fog_desc.range_min, fog_desc.range_max, fog_desc.sun_blend, fog_desc.enabled },
+		{ lighting.sun_color.x, lighting.sun_color.y, lighting.sun_color.z, 0.0f }
+	};
+	bgfx::setUniform(pipeline._fog_data, fog_params, countof(fog_params));
+	pipeline.set_local_lights_params_uniform();
+	pipeline.set_global_lighting_params(&global_lighting_desc);
+	bgfx::setTexture(LOCAL_LIGHTS_SHADOW_MAP_SLOT, pipeline._u_local_lights_shadow_map, pipeline._local_lights_shadow_map_texture);
+	bgfx::setTexture(LOCAL_LIGHTS_COOKIE_ATLAS_SLOT
+		, pipeline._u_lights_cookie_atlas
+		, pipeline._lights_cookie_atlas_texture
+		, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP
+		);
+}
+
+static void draw_mesh(RenderWorld &rw
 	, u32 object_id
 	, u32 binding_i
 	, u8 view_id
 	, u32 depth
-	, Pipeline *pipeline
-	, const FogDesc &fog_desc
-	, const Vector3 &sun_color
-	, GlobalLightingDesc &global_lighting_desc
-	, const Color4 &ambient_color
-	, SceneGraph *scene_graph
-	, Matrix4x4 *cascaded_lights
-	, const Vector4 &cascade_shadow_texel_size
+	, const ViewLighting &lighting
 	)
 {
+	RenderWorld::MeshManager &mesh = rw._mesh_manager;
 	for (u32 i = binding_i; i != UINT32_MAX; i = mesh._data.bindings[i].next_draw) {
-		bgfx::setUniform(pipeline->_ambient_color, &ambient_color);
-		bgfx::setTexture(LIGHTS_DATA_SLOT, pipeline->_lights_data, pipeline->_lights_data_texture);
-		bgfx::setTexture(CASCADED_SHADOW_MAP_SLOT, pipeline->_u_cascaded_shadow_map, pipeline->_sun_shadow_map_texture);
-		bgfx::setUniform(pipeline->_u_cascaded_lights, &cascaded_lights[0], MAX_NUM_CASCADES);
-		bgfx::setUniform(pipeline->_u_cascade_shadow_texel_size, &cascade_shadow_texel_size);
-		bgfx::setUniform(pipeline->_u_shadow_map_params
-			, pipeline->_render_settings.shadow_map_params
-			, countof(pipeline->_render_settings.shadow_map_params)
-			);
-		const Vector4 fog_params[] =
-		{
-			{ fog_desc.color.x, fog_desc.color.y, fog_desc.color.z, fog_desc.density },
-			{ fog_desc.range_min, fog_desc.range_max, fog_desc.sun_blend, fog_desc.enabled },
-			{ sun_color.x, sun_color.y, sun_color.z, 0.0f }
-		};
-		bgfx::setUniform(pipeline->_fog_data, fog_params, countof(fog_params));
-		pipeline->set_local_lights_params_uniform();
-		pipeline->set_global_lighting_params(&global_lighting_desc);
-		bgfx::setTexture(LOCAL_LIGHTS_SHADOW_MAP_SLOT, pipeline->_u_local_lights_shadow_map, pipeline->_local_lights_shadow_map_texture);
-		bgfx::setTexture(LOCAL_LIGHTS_COOKIE_ATLAS_SLOT
-			, pipeline->_u_lights_cookie_atlas
-			, pipeline->_lights_cookie_atlas_texture
-			, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP
-			);
+		bind_lighting(*rw._pipeline, rw._fog_desc, rw._global_lighting_desc, lighting);
 		const RenderWorld::MeshManager::MaterialBinding &binding = mesh._data.bindings[i];
-		mesh.set_instance_data(object_id, *scene_graph, binding.index_offset, binding.num_indices);
+		mesh.set_instance_data(object_id, *rw._scene_graph, binding.index_offset, binding.num_indices);
 		binding.material->bind(view_id, depth);
 	}
 }
@@ -1855,10 +1866,11 @@ void RenderWorld::render(f32 dt
 	)
 {
 	ScopedProfileScope scope("RenderWorld::render");
-	const Color4 ambient_color = to_linear({ _global_lighting_desc.ambient_color.x
-											 , _global_lighting_desc.ambient_color.y
-											 , _global_lighting_desc.ambient_color.z
-											 , 0.0f
+	ViewLighting lighting;
+	lighting.ambient_color = to_linear({ _global_lighting_desc.ambient_color.x
+		, _global_lighting_desc.ambient_color.y
+		, _global_lighting_desc.ambient_color.z
+		, 0.0f
 		});
 
 	LightManager &lm = _light_manager;
@@ -1977,8 +1989,9 @@ void RenderWorld::render(f32 dt
 
 	static const char *csm_names[] = { "world.csm_0", "world.csm_1", "world.csm_2", "world.csm_3" };
 	CE_STATIC_ASSERT(countof(csm_names) == MAX_NUM_CASCADES);
-	Matrix4x4 cascaded_lights[MAX_NUM_CASCADES];
-	Vector4 cascade_shadow_texel_size = VECTOR4_ZERO;
+	for (u32 i = 0; i < MAX_NUM_CASCADES; ++i)
+		lighting.cascaded_lights[i] = MATRIX4X4_IDENTITY;
+	lighting.cascade_shadow_texel_size = VECTOR4_ZERO;
 
 	array::clear(lm._directional_lights);
 	array::clear(lm._local_lights_spot);
@@ -2088,7 +2101,7 @@ void RenderWorld::render(f32 dt
 					, bx::Handedness::Right
 					);
 
-				cascaded_lights[i] = light_view * light_proj * crop;
+				lighting.cascaded_lights[i] = light_view * light_proj * crop;
 
 				// Render scene into atlas.
 				//
@@ -2103,7 +2116,7 @@ void RenderWorld::render(f32 dt
 				//
 				const f32 tile_size_x = 0.5f * _pipeline->_render_settings.sun_shadow_map_size.x;
 				const f32 tile_size_y = 0.5f * _pipeline->_render_settings.sun_shadow_map_size.y;
-				*(&cascade_shadow_texel_size.x + i) = max(
+				*(&lighting.cascade_shadow_texel_size.x + i) = max(
 					(box.max.x - box.min.x) / tile_size_x
 					, (box.max.y - box.min.y) / tile_size_y
 					);
@@ -2492,9 +2505,9 @@ void RenderWorld::render(f32 dt
 	_pipeline->_color_grading_desc = _color_grading_desc;
 	_pipeline->_tonemap = _tonemap_desc;
 	_pipeline->_vignette = _vignette_desc;
-	Vector3 sun_color = VECTOR3_ONE;
+	lighting.sun_color = VECTOR3_ONE;
 	if (array::size(lm._directional_lights) != 0)
-		sun_color = lid.shader[lm._directional_lights[0]].color;
+		lighting.sun_color = lid.shader[lm._directional_lights[0]].color;
 
 	bgfx::TransientVertexBuffer sprite_vertex_buffer;
 	bgfx::TransientIndexBuffer sprite_index_buffer;
@@ -2538,36 +2551,22 @@ void RenderWorld::render(f32 dt
 		switch (_cullable_objects.type[ci]) {
 		case CullableType::MESH: {
 			const MeshManager::MeshData &data = _mesh_manager._data.mesh[object_id];
-			draw_mesh(_mesh_manager
+			draw_mesh(*this
 				, object_id
 				, data.opaque_head
 				, View::MESH
 				, 0
-				, _pipeline
-				, _fog_desc
-				, sun_color
-				, _global_lighting_desc
-				, ambient_color
-				, _scene_graph
-				, cascaded_lights
-				, cascade_shadow_texel_size
+				, lighting
 				);
 			if (data.transparent_head != UINT32_MAX) {
 				const Vector3 center = _mesh_manager._data.sphere[object_id].c * _mesh_manager._data.world[object_id] * view;
 				const u32 depth = bx::floatFlip(bx::floatToBits(-center.z));
-				draw_mesh(_mesh_manager
+				draw_mesh(*this
 					, object_id
 					, data.transparent_head
 					, View::TRANSPARENT
 					, depth
-					, _pipeline
-					, _fog_desc
-					, sun_color
-					, _global_lighting_desc
-					, ambient_color
-					, _scene_graph
-					, cascaded_lights
-					, cascade_shadow_texel_size
+					, lighting
 					);
 			}
 
@@ -2599,36 +2598,22 @@ void RenderWorld::render(f32 dt
 				break;
 
 			const MeshManager::MeshData &data = _mesh_manager._data.mesh[mesh_i];
-			draw_mesh(_mesh_manager
+			draw_mesh(*this
 				, mesh_i
 				, data.opaque_head
 				, View::MESH
 				, 0
-				, _pipeline
-				, _fog_desc
-				, sun_color
-				, _global_lighting_desc
-				, ambient_color
-				, _scene_graph
-				, cascaded_lights
-				, cascade_shadow_texel_size
+				, lighting
 				);
 			if (data.transparent_head != UINT32_MAX) {
 				const Vector3 center = _mesh_manager._data.sphere[mesh_i].c * _mesh_manager._data.world[mesh_i] * view;
 				const u32 depth = bx::floatFlip(bx::floatToBits(-center.z));
-				draw_mesh(_mesh_manager
+				draw_mesh(*this
 					, mesh_i
 					, data.transparent_head
 					, View::TRANSPARENT
 					, depth
-					, _pipeline
-					, _fog_desc
-					, sun_color
-					, _global_lighting_desc
-					, ambient_color
-					, _scene_graph
-					, cascaded_lights
-					, cascade_shadow_texel_size
+					, lighting
 					);
 			}
 
