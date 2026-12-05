@@ -55,7 +55,7 @@ namespace level_resource_internal
 					);
 				opts.add_requirement("sound", sound_name.c_str());
 
-				LevelSound ls;
+				LevelSound ls = {};
 				ls.name     = RETURN_IF_ERROR(sjson::parse_resource_name(sound_name_json));
 				ls.position = RETURN_IF_ERROR(sjson::parse_vector3      (sound["position"]));
 				ls.volume   = RETURN_IF_ERROR(sjson::parse_float        (sound["volume"]));
