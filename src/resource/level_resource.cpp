@@ -26,6 +26,17 @@ namespace crown
 {
 namespace level_resource_internal
 {
+	static void write_header(CompileOptions &opts, const LevelResource &lr)
+	{
+		opts.write(lr.version);
+		opts.write(lr.num_units);
+		opts.write(lr.unit_names_offset);
+		opts.write(lr.units_offset);
+		opts.write(lr.num_sounds);
+		opts.write(lr.sounds_offset);
+		opts.write(lr.skydome_unit);
+	}
+
 	s32 compile(CompileOptions &opts)
 	{
 		Buffer buf = opts.read();
@@ -99,25 +110,17 @@ namespace level_resource_internal
 		}
 
 		// Write
-		LevelResource lr;
+		LevelResource lr = {};
 		lr.version           = RESOURCE_HEADER(RESOURCE_VERSION_LEVEL);
 		lr.num_units         = uc._num_units;
 		lr.num_sounds        = array::size(sounds);
-		lr.sounds_offset     = sizeof(lr);
-		lr.unit_names_offset = lr.sounds_offset + sizeof(LevelSound) * lr.num_sounds;
-		lr.units_offset      = lr.unit_names_offset + sizeof(StringId32) * lr.num_units;
-		lr.units_offset      = (u32)(uintptr_t)memory::align_top((void *)(uintptr_t)lr.units_offset, 16);
 		lr.skydome_unit      = skydome_unit;
 
-		opts.write(lr.version);
-		opts.write(lr.num_units);
-		opts.write(lr.unit_names_offset);
-		opts.write(lr.units_offset);
-		opts.write(lr.num_sounds);
-		opts.write(lr.sounds_offset);
-		opts.write(lr.skydome_unit);
+		write_header(opts, lr);
 
 		// Write level sounds
+		opts.align(alignof(LevelSound));
+		lr.sounds_offset = opts._output.position();
 		for (u32 i = 0; i < array::size(sounds); ++i) {
 			opts.write(sounds[i].name);
 			opts.write(sounds[i].position);
@@ -129,12 +132,20 @@ namespace level_resource_internal
 		}
 
 		// Write unit names
+		opts.align(alignof(StringId32));
+		lr.unit_names_offset = opts._output.position();
 		for (u32 i = 0; i < array::size(uc._unit_names); ++i)
-			opts.write(uc._unit_names[i]._id);
+			opts.write(uc._unit_names[i]);
 
 		// Write units
 		opts.align(16);
+		lr.units_offset = opts._output.position();
 		opts.write(units_blob);
+
+		const u32 end = opts._output.position();
+		opts._output.seek(0);
+		write_header(opts, lr);
+		opts._output.seek(end);
 		return 0;
 	}
 
