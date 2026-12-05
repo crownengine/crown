@@ -198,9 +198,9 @@ function GameBase.draw_help(controls, title, scale)
 	if not GameBase.show_help then
 		return
 	end
-	scale = scale or 1
 
 	local window_w, window_h = Device.resolution()
+	scale = scale or math.min(Window and Window.pixel_density() or 1, window_w / 640, window_h / (90 + #controls * 31))
 	local line_y = window_h - 60 * scale
 	local key_x = 40 * scale
 	local desc_x = key_x + 180 * scale
@@ -227,7 +227,8 @@ end
 
 function GameBase.draw_build()
 	local window_w, window_h = Device.resolution()
-	local font_size = 14
+	local scale = Window and Window.pixel_density() or 1
+	local font_size = 14 * scale
 	local font = "core/game/hud/debug"
 	local material = "core/game/hud/debug"
 	local color = Color4(255, 255, 255, 160)
@@ -237,7 +238,7 @@ function GameBase.draw_build()
 		.. "(" .. Device.build() .. ")"
 
 	local extents = Gui.text_extents(GameBase.screen_gui, font_size, build, font)
-	local position = Vector2(window_w - extents.x - 12, 12)
+	local position = Vector2(window_w - extents.x - 12 * scale, 12 * scale)
 
 	Gui.text(GameBase.screen_gui, position, font_size, build, font, material, color)
 end
@@ -246,12 +247,13 @@ function GameBase.draw_fps(dt, gui)
 	dt = dt or 0
 	gui = gui or GameBase.screen_gui
 	local window_w, window_h = Device.resolution()
-	local font_size = 16
+	local scale = Window and Window.pixel_density() or 1
+	local font_size = 16 * scale
 	local font = "core/game/hud/debug"
 	local material = "core/game/hud/debug"
 	local fps = string.format("dt: %.2f ms  FPS: %.1f", dt * 1000, dt > 0 and 1 / dt or 0)
 	local extents = Gui.text_extents(gui, font_size, fps, font)
-	local position = Vector2(window_w - extents.x - 10, window_h - font_size - 10)
+	local position = Vector2(window_w - extents.x - 10 * scale, window_h - font_size - 10 * scale)
 
 	Gui.text(gui, position, font_size, fps, font, material)
 end

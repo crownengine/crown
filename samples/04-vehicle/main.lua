@@ -83,15 +83,17 @@ function Game.update(dt)
 	World.set_listener_pose(GameBase.world, Game.camera:world_pose())
 
 	local font = "core/game/hud/debug"
+	local win_w, win_h = Device.resolution()
+	local window_scale = Window and Window.pixel_density() or 1
 	local vehicle = Game.vehicle
 	if vehicle then
 		local gear, rpm = vehicle:gear_and_rpm()
 		local status = string.format("%3.0f km/h   Gear %d   %4.0f RPM", vehicle:speed() * 3.6, gear, rpm)
-		Gui.text(GameBase.screen_gui, Vector2(24, 42), 22, status, font, font)
+		local status_scale = math.min(window_scale, win_w / 420)
+		Gui.text(GameBase.screen_gui, Vector2(24 * status_scale, 42 * status_scale), 22 * status_scale, status, font, font)
 	end
 
-	local win_w, win_h = Device.resolution()
-	local help_scale = math.min(1, win_w / 1000, win_h / 650)
+	local help_scale = math.min(window_scale, win_w / 1000, win_h / 650)
 	GameBase.draw_help({
 		{ key = k("f1"), desc = "Toggle help" },
 		{ key = k("w/s"), desc = "Accelerate / brake and reverse" },
