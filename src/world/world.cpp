@@ -996,9 +996,11 @@ Level *World::load_level(StringId64 name, u32 flags, const Vector3 &pos, const Q
 
 	array::push(_units, level->_unit_lookup, ur->num_units);
 #if CROWN_CAN_RELOAD
-	array::push_back(_unit_resources, ur);
-	for (u32 i = 0; i < ur->num_units - 1; ++i)
-		array::push_back(_unit_resources, (const UnitResource *)NULL);
+	if (ur->num_units != 0) {
+		array::push_back(_unit_resources, ur);
+		for (u32 i = 1; i < ur->num_units; ++i)
+			array::push_back(_unit_resources, (const UnitResource *)NULL);
+	}
 #endif
 
 	post_unit_spawned_events(level->_unit_lookup, ur->num_units);
