@@ -11,6 +11,10 @@ GameBase.game = Game
 GameBase.game_level = nil
 GameBase.show_fps = true
 
+if Device.platform() == "html5" then
+	GameBase.adaptive_render_scale_steps = 4
+end
+
 function Game.init()
 	-- Override default camera's settings
 	local camera = World.camera_instance(GameBase.world, GameBase.camera_unit)

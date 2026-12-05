@@ -4,6 +4,14 @@
 require "core/game/camera"
 require "core/game/virtual_joypad"
 
+local min_render_scale = 0.33333
+local scale_target
+local scale_steps
+local scale_step
+local scale_elapsed
+local scale_frames
+local scale_good_windows
+
 GameBase = GameBase or {
 	world       = nil, -- Default world
 	camera_unit = nil, -- Default camera
@@ -56,6 +64,7 @@ function GameBase.init()
 	if GameBase.touch_controls and Touch then
 		GameBase.virtual_joypad = VirtualJoypad(GameBase.touch_controls)
 	end
+	GameBase.init_adaptive_render_scale()
 end
 
 function GameBase.update(dt)
@@ -79,6 +88,8 @@ function GameBase.update(dt)
 end
 
 function GameBase.render(dt)
+	GameBase.update_adaptive_render_scale()
+
 	if GameBase.game and GameBase.game.render then
 		GameBase.game.render(dt)
 	end
@@ -101,12 +112,85 @@ function GameBase.shutdown()
 		GameBase.game.shutdown()
 	end
 	GameBase.virtual_joypad = nil
+	scale_target = nil
 
 	World.destroy_gui(GameBase.world, GameBase.screen_gui)
 	Device.destroy_world(GameBase.world)
 
 	if GameBase._test_package then
 		Device.destroy_resource_package(GameBase._test_package)
+	end
+end
+
+function GameBase.init_adaptive_render_scale()
+	scale_target = nil
+	local steps = GameBase.adaptive_render_scale_steps
+	if not steps or Window == nil then
+		return
+	end
+
+	local target = Device.target_frame_rate()
+	if target <= 0 then
+		return
+	end
+
+	assert(steps >= 1 and steps < math.huge and steps == math.floor(steps), "steps must be a positive integer")
+
+	Device.set_render_scale(1)
+	scale_target = target
+	scale_steps = steps
+	scale_step = 0
+	scale_elapsed = nil
+	scale_good_windows = 0
+end
+
+function GameBase.update_adaptive_render_scale()
+	if scale_target == nil then
+		return
+	end
+
+	local dt = Device.frame_delta_time()
+	if dt >= 2 then
+		scale_elapsed = nil
+		scale_good_windows = 0
+		return
+	end
+	if scale_elapsed == nil then
+		scale_elapsed, scale_frames = 0, 0
+		return
+	end
+	if dt <= 0 then
+		return
+	end
+
+	scale_elapsed = scale_elapsed + dt
+	scale_frames = scale_frames + 1
+	if scale_elapsed < 1 then
+		return
+	end
+
+	-- Allow one frame of timing variation.
+	local on_target = scale_frames + 1 >= math.floor(scale_elapsed * scale_target + 0.5)
+	scale_elapsed, scale_frames = 0, 0
+
+	local next_step = scale_step
+	if not on_target then
+		scale_good_windows = 0
+		next_step = math.min(scale_step + 1, scale_steps)
+	elseif scale_step > 0 then
+		scale_good_windows = scale_good_windows + 1
+		if scale_good_windows == 5 then
+			next_step = scale_step - 1
+		end
+	end
+
+	if next_step ~= scale_step then
+		scale_step = next_step
+		scale_good_windows = 0
+		scale_elapsed = nil
+		local scale = scale_step == scale_steps and min_render_scale
+			or 1 - (1 - min_render_scale) * scale_step / scale_steps
+		Device.set_render_scale(scale)
 	end
 end
 

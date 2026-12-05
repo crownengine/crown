@@ -39,6 +39,10 @@ GameBase.touch_controls = {
 	buttons = { "a", "b" },
 }
 
+if Device.platform() == "html5" then
+	GameBase.adaptive_render_scale_steps = 4
+end
+
 local function k(bind)
 	if Game.last_input_is_pad then
 		if bind == "f1" then return "start"
