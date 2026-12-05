@@ -111,58 +111,6 @@ bgfx_shaders = {
 				return calc_radiance(n, l, v, h, albedo, radiance, metallic, roughness, f0, brdf);
 			}
 
-			vec3 calc_omni_light(vec3 n, vec3 v, vec3 frag_pos, vec3 color, float intensity, vec3 position, float range, vec3 albedo, float metallic, float roughness, vec3 f0, vec4 brdf)
-			{
-				highp vec3 dpos = position - frag_pos;
-				vec3 l = normalize(dpos);  // Direction to light.
-				vec3 h = normalize(v + l); // Half-vector betwen v and l.
-				float dd = length_squared(dpos);
-				float attenuation_std = 1.0 / max(dd, 0.0001);
-				float range_fade = smooth_range_fade(dd, range*range, 0.15);
-				float attenuation = attenuation_std * range_fade;
-				vec3 radiance = color * intensity * attenuation;
-				return calc_radiance(n, l, v, h, albedo, radiance, metallic, roughness, f0, brdf);
-			}
-
-			vec3 calc_spot_light(vec3 n
-				, vec3 v
-				, vec3 frag_pos
-				, vec3 color
-				, float intensity
-				, vec3 direction
-				, float spot_angle
-				, vec3 position
-				, float range
-				, vec3 albedo
-				, float metallic
-				, float roughness
-				, vec3 f0
-				, vec4 brdf
-				)
-			{
-				highp vec3 dpos = position - frag_pos;
-				vec3 l = normalize(dpos);  // Direction to light.
-				vec3 h = normalize(v + l); // Half-vector betwen v and l.
-				float dd = length_squared(dpos);
-				float ldotd = dot(l, -direction);
-				float attenuation_std = 1.0 / max(dd, 0.0001);
-				float k = 0.03;
-
-				if (ldotd >= cos(spot_angle)) {
-					float r = range / ldotd;
-					float rr = r*r;
-					float a = ldotd - cos(spot_angle);
-					float t = clamp(a/k, 0.0, 1.0);
-					float range_fade = smooth_range_fade(dd, rr, 0.15);
-					float attenuation = attenuation_std * t * range_fade;
-
-					vec3 radiance = color * intensity * attenuation;
-					return calc_radiance(n, l, v, h, albedo, radiance, metallic, roughness, f0, brdf);
-				} else {
-					return vec3_splat(0.0);
-				}
-			}
-
 			float fade_smoothstep(float camera_dist, float fade_dist, float cutoff_dist)
 			{
 				if (cutoff_dist == fade_dist)
@@ -415,24 +363,34 @@ bgfx_shaders = {
 				}
 
 				for (int oi = 0; oi < num_omni; ++oi, loffset += LIGHT_SIZE) {
-					vec3 light_color  = lights_data(loffset + 0).rgb;
-					float intensity   = lights_data(loffset + 0).w;
-					vec3 position     = lights_data(loffset + 1).xyz;
-					float range       = lights_data(loffset + 1).w;
+					vec4 light_position = lights_data(loffset + 1);
+					vec3 position       = light_position.xyz;
+					float range         = light_position.w;
+					highp vec3 to_light = mul(position, tbn) - frag_pos;
+					float dd = length_squared(to_light);
+					float radius_squared = range * range;
+					if (dd >= radius_squared)
+						continue;
+
+					vec3 l = normalize(to_light); // Direction to light.
+					if (dot(n, l) <= 0.0)
+						continue;
+
+					vec4 light_color  = lights_data(loffset + 0);
 					vec3 direction    = lights_data(loffset + 2).xyz;
 					vec4 light_params = lights_data(loffset + 3);
 					bool cast_shadow  = light_params.x == 1.0;
 					bool has_cookie   = light_params.y == 1.0;
-					vec3 light_pos    = mul(position, tbn);
 
-					vec3 local_radiance = calc_omni_light(n
+					float attenuation = rcp(max(dd, 0.0001)) * smooth_range_fade(dd, radius_squared, 0.15);
+					vec3 h = normalize(v + l); // Half-vector between v and l.
+					vec3 incident = light_color.rgb * light_color.w * attenuation;
+					vec3 local_radiance = calc_radiance(n
+						, l
 						, v
-						, frag_pos
-						, light_color
-						, intensity
-						, light_pos
-						, range
+						, h
 						, diffuse
+						, incident
 						, metallic
 						, roughness
 						, f0
@@ -455,12 +413,12 @@ bgfx_shaders = {
 						float atlas_half_y = signed_atlas_size*0.5;
 						float atlas_lower_y = min(atlas_half_y, 0.0);
 
-						vec3 l = normalize(position - world_pos);
+						vec3 shadow_light_dir = normalize(position - world_pos);
 						float receiver_distance = length(world_pos - position);
 						float world_texel_size = receiver_distance * shadow_texel_scale;
 						vec3 biased_world_pos = shadow_bias_position(world_pos
 							, geometric_n
-							, l
+							, shadow_light_dir
 							, world_texel_size
 							, normal_bias
 							);
@@ -544,26 +502,39 @@ bgfx_shaders = {
 				}
 
 				for (int si = 0; si < num_spot; ++si, loffset += LIGHT_SIZE) {
-					vec3 light_color  = lights_data(loffset + 0).rgb;
-					float intensity   = lights_data(loffset + 0).w;
-					vec3 position     = lights_data(loffset + 1).xyz;
-					float range       = lights_data(loffset + 1).w;
-					vec3 direction    = lights_data(loffset + 2).xyz;
-					float spot_angle  = lights_data(loffset + 2).w;
+					vec4 light_position  = lights_data(loffset + 1);
+					vec3 position        = light_position.xyz;
+					float range          = light_position.w;
+					vec4 light_direction = lights_data(loffset + 2);
+					highp vec3 to_light = mul(position, tbn) - frag_pos;
+					vec3 l = normalize(to_light); // Direction to light.
+					float ldotd = dot(l, -mul(light_direction.xyz, tbn));
+					float edge = ldotd - cos(light_direction.w);
+					if (!(edge > 0.0) || dot(n, l) <= 0.0)
+						continue;
+
+					float dd = length_squared(to_light);
+					float radius = range / ldotd;
+					float radius_squared = radius * radius;
+					if (dd >= radius_squared)
+						continue;
+
+					vec4 light_color  = lights_data(loffset + 0);
 					vec4 light_params = lights_data(loffset + 3);
 					bool cast_shadow  = light_params.x == 1.0;
 					bool has_cookie   = light_params.y == 1.0;
 
-					vec3 local_radiance = calc_spot_light(n
+					float attenuation = rcp(max(dd, 0.0001))
+						* saturate(edge / 0.03)
+						* smooth_range_fade(dd, radius_squared, 0.15);
+					vec3 h = normalize(v + l); // Half-vector between v and l.
+					vec3 incident = light_color.rgb * light_color.w * attenuation;
+					vec3 local_radiance = calc_radiance(n
+						, l
 						, v
-						, frag_pos
-						, light_color
-						, intensity
-						, mul(direction, tbn)
-						, spot_angle
-						, mul(position, tbn)
-						, range
+						, h
 						, diffuse
+						, incident
 						, metallic
 						, roughness
 						, f0
@@ -589,12 +560,12 @@ bgfx_shaders = {
 							vec4 atlas_shadow_pos0 = atlas_shadow_coord(light_clip, shadow_atlas_offset);
 
 							if (shadow_coord_inside_atlas_tile(atlas_shadow_pos0, shadow_atlas_offset)) {
-								vec3 l = normalize(position - world_pos);
+								vec3 shadow_light_dir = normalize(position - world_pos);
 								float receiver_depth = abs(light_clip.w);
 								float world_texel_size = receiver_depth * shadow_texel_scale;
 								vec3 biased_world_pos = shadow_bias_position(world_pos
 									, geometric_n
-									, l
+									, shadow_light_dir
 									, world_texel_size
 									, normal_bias
 									);
