@@ -16,6 +16,9 @@ namespace time
 	/// Returns the current time in ticks.
 	s64 now();
 
+	/// Returns the number of clock ticks per second.
+	s64 frequency();
+
 	/// Returns the ticks in seconds.
 	f64 seconds(s64 ticks);
 

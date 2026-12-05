@@ -33,6 +33,7 @@ BootConfig::BootConfig(Allocator &a)
 	, aspect_ratio(-1.0f)
 	, vsync(true)
 	, fullscreen(false)
+	, target_frame_rate(-1)
 	, physics_settings({ 60, 4, 10, 0.01f })
 	, render_settings(a)
 {
@@ -122,6 +123,8 @@ static void parse_renderer_settings(BootConfig *config, const char *json)
 			config->vsync = sjson::parse_bool(cur->second);
 		} else if (cur->first == "fullscreen") {
 			config->fullscreen = sjson::parse_bool(cur->second);
+		} else if (cur->first == "target_frame_rate") {
+			config->target_frame_rate = sjson::parse_int(cur->second);
 		} else {
 			logw(BOOT_CONFIG
 				, "Unknown renderer property '%.*s'"

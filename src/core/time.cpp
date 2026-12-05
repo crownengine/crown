@@ -37,7 +37,7 @@ namespace time
 #endif
 	}
 
-	inline s64 frequency()
+	s64 frequency()
 	{
 #if CROWN_PLATFORM_WINDOWS
 		LARGE_INTEGER freq;

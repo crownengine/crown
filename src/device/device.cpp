@@ -67,6 +67,7 @@
 #include <bx/math.h>
 #if CROWN_PLATFORM_EMSCRIPTEN
 	#include <emscripten/emscripten.h>
+	#include <emscripten/html5.h>
 #endif
 
 #define CROWN_MAX_SUBSYSTEMS_HEAP (8*1024*1024)
@@ -536,8 +537,51 @@ void Device::set_timestep_smoothing(u32 num_samples, u32 num_outliers, f32 avera
 	_delta_time_filter.set_smoothing(num_samples, num_outliers, average_cap);
 }
 
+bool FramePacer::begin_frame(s64 now)
+{
+	if (now < _deadline)
+		return false;
+
+	// Drop missed frames after falling a full interval behind.
+	if (_deadline == 0 || now - _deadline >= _interval)
+		_deadline = now;
+
+	_deadline += _interval;
+	return true;
+}
+
+void FramePacer::wait()
+{
+#if !CROWN_PLATFORM_EMSCRIPTEN
+	const s64 frequency = time::frequency();
+	const s64 min_margin = frequency / 2000;
+	const s64 max_margin = frequency*16 / 1000;
+	_sleep_margin = max(min_margin, _sleep_margin - frequency / 10000);
+
+	s64 now = time::now();
+	for (;;) {
+		const s64 sleep_ms = (_deadline - now - _sleep_margin)*1000 / frequency;
+		if (sleep_ms <= 0)
+			break;
+
+		os::sleep(u32(sleep_ms));
+		const s64 woke = time::now();
+		const s64 overshoot = woke - now - sleep_ms*frequency / 1000;
+		// Limit how much a scheduler stall can increase the spin time.
+		_sleep_margin = clamp(overshoot + min_margin, _sleep_margin, max_margin);
+		now = woke;
+	}
+
+	while (now < _deadline)
+		now = time::now();
+#endif // if !CROWN_PLATFORM_EMSCRIPTEN
+}
+
 bool Device::frame()
 {
+	if (!CROWN_PLATFORM_EMSCRIPTEN && _frame_pacer._interval > 0)
+		_frame_pacer.begin_frame(time::now());
+
 	if (CE_UNLIKELY(process_events() || _quit != 0))
 		return true;
 
@@ -704,6 +748,10 @@ bool Device::frame()
 		const f64 frame_ms = 1000.0*time::seconds(time::now() - time);
 		if (frame_ms < 250.0)
 			os::sleep(u32(250.0 - frame_ms));
+		if (!CROWN_PLATFORM_EMSCRIPTEN)
+			_frame_pacer._deadline = 0;
+	} else if (_frame_pacer._interval > 0) {
+		_frame_pacer.wait();
 	}
 
 	return false;
@@ -721,7 +769,28 @@ static void device_frame(void *user_data)
 		emscripten_force_exit(dev->_exit_code);
 	}
 }
-#endif
+
+static bool animation_device_frame(f64 timestamp_ms, void *user_data)
+{
+	Device &dev = *(Device *)user_data;
+	const s64 now = s64(timestamp_ms*f64(time::frequency()) / 1000.0);
+	if (dev._frame_pacer.begin_frame(now))
+		device_frame(user_data);
+	return true;
+}
+
+static void timed_device_frame(void *user_data)
+{
+	Device &dev = *(Device *)user_data;
+	if (dev._frame_pacer.begin_frame(time::now()))
+		device_frame(user_data);
+
+	const s64 frequency = time::frequency();
+	const s64 remaining = max(s64(0), dev._frame_pacer._deadline - time::now());
+	const s64 delay_ms = (remaining*1000 + frequency - 1) / frequency;
+	emscripten_set_timeout(timed_device_frame, f64(delay_ms), user_data);
+}
+#endif // if CROWN_PLATFORM_EMSCRIPTEN
 
 int Device::main_loop()
 {
@@ -1031,7 +1100,19 @@ int Device::main_loop()
 	_prev_height = _height;
 	_last_time = time::now();
 
+	if (_boot_config.target_frame_rate > 0 && !_options._pumped) {
+		const s64 fps = _boot_config.target_frame_rate;
+		_frame_pacer._interval = max(s64(1), (time::frequency() + fps / 2) / fps);
+	}
+
 #if CROWN_PLATFORM_EMSCRIPTEN
+	if (_frame_pacer._interval > 0) {
+		if (g_platform_data._has_animation_frame)
+			emscripten_request_animation_frame_loop(animation_device_frame, this);
+		else
+			emscripten_set_timeout(timed_device_frame, 0.0, this);
+		emscripten_exit_with_live_runtime();
+	}
 	emscripten_set_main_loop_arg(device_frame, this, 0, true);
 #else
 	while (!frame()) { }

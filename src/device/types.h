@@ -21,6 +21,7 @@ struct PlatformData
 	void *_android_obb_path;           ///< Android OBB path.
 	void *_android_java_vm;
 	char *_user_agent;                 ///< Application user agent.
+	bool _has_animation_frame;         ///< Whether the HTML5 engine thread supports animation frame callbacks.
 };
 
 struct OsEventType

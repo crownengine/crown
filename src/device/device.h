@@ -33,6 +33,20 @@ namespace crown
 struct BgfxAllocator;
 struct BgfxCallback;
 
+/// Maintains a frame timeline in clock ticks.
+struct FramePacer
+{
+	s64 _interval = 0;
+	s64 _deadline = 0;
+	s64 _sleep_margin = 0;
+
+	/// Advances the timeline if a frame is due.
+	bool begin_frame(s64 now);
+
+	/// Sleeps and then spins until the next deadline.
+	void wait();
+};
+
 /// This is the place where to look for accessing all of
 /// the engine subsystems and related stuff.
 ///
@@ -79,6 +93,8 @@ struct Device
 	u16 _last_paused : 1;
 
 	std::atomic_int _needs_draw;
+
+	FramePacer _frame_pacer;
 
 	///
 	bool process_events();

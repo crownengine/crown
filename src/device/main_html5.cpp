@@ -1172,6 +1172,11 @@ static int run(int argc, char **argv)
 
 	if (ec == EXIT_SUCCESS) {
 		crown_js_user_agent();
+		// code-format off
+		g_platform_data._has_animation_frame = EM_ASM_INT({
+			return typeof requestAnimationFrame === 'function';
+		}) != 0;
+		// code-format on
 
 		s_emscripten_device = CE_NEW(default_allocator(), EmscriptenDevice)(default_allocator());
 		ec = s_emscripten_device->run(&opts);
