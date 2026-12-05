@@ -233,13 +233,9 @@ class ObjectsSetEditor : Gtk.Box
 		if (_definition.fixed_set || is_read_only())
 			return;
 
-		Guid object_id = Guid.new_guid();
 		Guid owner_id = _grid._component_id != GUID_ZERO ? _grid._component_id : _grid._id;
-		_object_id = object_id;
-
-		_grid._db.create(object_id, _definition.object_type);
-		_grid._db.add_to_set(owner_id, _grid._db.property_index(owner_id, StringId64(_definition.name)), object_id);
-		_grid._db.add_restore_point((int)ActionType.CREATE_OBJECTS, { object_id }, ActionTypeFlags.FROM_OBJECTS_SET_EDITOR);
+		_object_id = Guid.new_guid();
+		_grid._database_editor.create_set_item(owner_id, _definition, _object_id, ActionTypeFlags.FROM_OBJECTS_SET_EDITOR);
 	}
 
 	public void on_remove_clicked()
