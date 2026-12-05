@@ -102,6 +102,12 @@ Interface to access global application-level functionalities.
 **resolution** () : float, float
 	Returns the main window backbuffer width and height in pixels.
 
+**target_frame_rate** () : int
+	Returns the target frame rate, or ``-1`` if frame pacing is disabled.
+
+**frame_delta_time** () : float
+	Returns the unsmoothed frame time in seconds.
+
 **create_world** () : World
 	Creates a new world.
 

@@ -472,6 +472,7 @@ Device::Device(const DeviceOptions &opts, ConsoleServer &cs)
 	, _stat_config_package(NULL)
 	, _width(CROWN_DEFAULT_WINDOW_WIDTH)
 	, _height(CROWN_DEFAULT_WINDOW_HEIGHT)
+	, _frame_delta_time(0.0f)
 	, _exit_code(EXIT_SUCCESS)
 	, _quit(0)
 	, _paused(0)
@@ -628,6 +629,7 @@ bool Device::frame()
 	const f32 raw_dt = f32(time::seconds(raw_dt_ticks));
 	const f32 smoothed_dt = _delta_time_filter.filter(raw_dt_ticks);
 	_last_time = time;
+	_frame_delta_time = raw_dt;
 
 	profiler_globals::clear();
 	ENTER_PROFILE_SCOPE("Device::frame");
@@ -1100,10 +1102,9 @@ int Device::main_loop()
 	_prev_height = _height;
 	_last_time = time::now();
 
-	if (_boot_config.target_frame_rate > 0 && !_options._pumped) {
-		const s64 fps = _boot_config.target_frame_rate;
+	const s64 fps = target_frame_rate();
+	if (fps > 0)
 		_frame_pacer._interval = max(s64(1), (time::frequency() + fps / 2) / fps);
-	}
 
 #if CROWN_PLATFORM_EMSCRIPTEN
 	if (_frame_pacer._interval > 0) {
@@ -1217,6 +1218,19 @@ void Device::resolution(u16 &width, u16 &height)
 {
 	width = _width;
 	height = _height;
+}
+
+s32 Device::target_frame_rate() const
+{
+	return _options._pumped || _boot_config.target_frame_rate <= 0
+		? -1
+		: _boot_config.target_frame_rate
+		;
+}
+
+f32 Device::frame_delta_time() const
+{
+	return _frame_delta_time;
 }
 
 void Device::render(World &world, UnitId camera_unit)

@@ -46,6 +46,7 @@ Changelog
 * Lua: added ``World.set_sound_pitch()`` to change the playback pitch of a sound.
 * Lua: added ``Device.user_agent()`` to query the browser's user agent on HTML5.
 * Lua: added ``Window.pixel_density()`` to convert window coordinates to backbuffer pixels.
+* Lua: added ``Device.target_frame_rate()`` and ``Device.frame_delta_time()`` to query the target frame rate and unsmoothed frame time.
 * Samples: added touchscreen controls to the physics and animation samples.
 
 **Fixes**

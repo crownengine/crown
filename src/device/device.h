@@ -86,6 +86,7 @@ struct Device
 	u16 _prev_width;
 	u16 _prev_height;
 	s64 _last_time;
+	f32 _frame_delta_time;
 
 	u16 _exit_code   : 8;
 	u16 _quit        : 1;
@@ -152,6 +153,12 @@ struct Device
 
 	/// Returns the main window resolution.
 	void resolution(u16 &width, u16 &height);
+
+	/// Returns the effective frame pacing target or -1 if pacing is disabled.
+	s32 target_frame_rate() const;
+
+	/// Returns the unsmoothed frame interval.
+	f32 frame_delta_time() const;
 
 	/// Renders @a world using @a camera.
 	void render(World &world, UnitId camera_unit);

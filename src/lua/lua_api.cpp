@@ -4052,6 +4052,16 @@ void load_api(LuaEnvironment &env)
 			stack.push_int(h);
 			return 2;
 		});
+	env.add_module_function("Device", "target_frame_rate", [](lua_State *L) {
+			LuaStack stack(L, +1);
+			stack.push_int(device()->target_frame_rate());
+			return 1;
+		});
+	env.add_module_function("Device", "frame_delta_time", [](lua_State *L) {
+			LuaStack stack(L, +1);
+			stack.push_float(device()->frame_delta_time());
+			return 1;
+		});
 	env.add_module_function("Device", "create_world", [](lua_State *L) {
 			LuaStack stack(L, +1);
 			stack.push_pointer(device()->create_world());
