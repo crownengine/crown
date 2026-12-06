@@ -279,6 +279,7 @@ jobs:
 
   finalize:
     outputs:
+      version_name: ${{ steps.version.outputs.version_name }}
       crown_version: ${{ steps.version.outputs.crown_version }}
       commit: ${{ steps.version.outputs.commit }}
       revision: ${{ steps.version.outputs.revision }}
@@ -341,6 +342,7 @@ jobs:
           DIST_DIR="dist/${VERSIONNAME}"
           echo "DIST_DIR=$DIST_DIR" >> $GITHUB_ENV
           echo "VERSIONNAME=$VERSIONNAME" >> $GITHUB_ENV
+          echo "version_name=${VERSIONNAME}" >> "$GITHUB_OUTPUT"
           echo "crown_version=${CROWN_VER}" >> $GITHUB_OUTPUT
           echo "commit=${COMMIT}" >> $GITHUB_OUTPUT
           echo "revision=$(git rev-list --count HEAD)" >> $GITHUB_OUTPUT
@@ -582,6 +584,84 @@ jobs:
             fi
           done
           exit 1
+
+  publish-play:
+    needs: finalize
+    if: github.repository == 'crownengine/crown' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - name: install-deps
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rclone libgtk-3-0 libc6-i386 lib32gcc-s1
+          git clone https://github.com/emscripten-core/emsdk.git
+          emsdk/emsdk install latest
+          emsdk/emsdk activate latest
+      - name: download-nightly
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION_NAME: ${{ needs.finalize.outputs.version_name }}
+          RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.GDRIVE_PARENT_FOLDER_ID }}
+          RCLONE_CONFIG_GDRIVE_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GDRIVE_KEY }}
+          RCLONE_CONFIG_GDRIVE_TYPE: drive
+        run: |
+          set -euo pipefail
+          appimage="$VERSION_NAME-linux-x64.AppImage"
+          sums="$VERSION_NAME.sha256"
+          rclone copy "gdrive:$VERSION_NAME" . --include "/$appimage" --include "/$sums"
+          awk -v file="$appimage" '$2 == file' "$sums" | sha256sum --check
+          chmod +x "$appimage"
+          "./$appimage" --appimage-extract > /dev/null
+      - name: package-samples
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          sdk="$PWD/squashfs-root/opt/crown"
+          packager="$PWD/emsdk/upstream/emscripten/tools/file_packager"
+          runtime="$sdk/platforms/wasm/bin/crown-release"
+          for sample in 01-physics 04-vehicle; do
+            bundle="$PWD/bundle/$sample"
+            output="$PWD/play-packages/${sample#*-}"
+            mkdir -p "$bundle" "$output"
+            ./squashfs-root/AppRun runtime --compile --bundle --strip --platform html5 \
+              --source-dir "$sdk/samples/$sample" --map-source-dir core "$sdk" \
+              --data-dir "$bundle/compiled" --bundle-dir "$bundle"
+            (cd "$bundle" && "$packager" "$output/data.bin" --preload ./data --js-output="$output/data.js")
+            cp "$runtime.js" "$runtime.wasm" "$output/"
+            test ! -f "$runtime.worker.js" || cp "$runtime.worker.js" "$output/"
+          done
+      - name: checkout-play
+        uses: actions/checkout@v6
+        with:
+          repository: crownengine/play.crownengine.org
+          ref: master
+          token: ${{ secrets.PLAY_WEBSITE_TOKEN }}
+      - name: publish-samples
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for demo in physics vehicle; do
+            test -f "$demo/index.html"
+            for file in "${RUNNER_TEMP}/play-packages/$demo/"*; do
+              test -s "$file"
+              cp "$file" "$demo/"
+              git add -- "$demo/${file##*/}"
+            done
+          done
+          git diff --cached --quiet && exit 0
+          current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/master" --jq .object.sha)
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "Skipping publication because Crown master has moved."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update play samples from Crown ${GITHUB_SHA:0:7}"
+          git push origin HEAD:master
 
   aur-source:
     needs: finalize
