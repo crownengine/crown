@@ -8,6 +8,7 @@ local BUTTON_POSITIONS = { { 252, 156 }, { 156, 220 }, { 156, 316 } }
 local STICK_RADIUS = 64
 local OUTER_RADIUS = 96
 local STICK_CENTER = 180
+local CONTROL_Y_OFFSET = 20
 
 function VirtualJoypad:init(controls)
 	self.visible = false
@@ -67,6 +68,7 @@ function VirtualJoypad:update()
 	local scale = math.min(width, height) / 600
 	local radius = STICK_RADIUS * scale
 	local center = STICK_CENTER * scale
+	local center_y = (STICK_CENTER + CONTROL_Y_OFFSET) * scale
 	local button_radius = 40 * scale
 	local visible = self.visible
 	local pixel_density = Window.pixel_density()
@@ -92,12 +94,12 @@ function VirtualJoypad:update()
 			if pressed then
 				self.visible = true
 				local control
-				if left and (x - center)^2 + (y - center)^2 <= radius^2 then
+				if left and (x - center)^2 + (y - center_y)^2 <= radius^2 then
 					control = left
 				else
 					for id = 0, #BUTTON_POSITIONS - 1 do
 						local offset = BUTTON_POSITIONS[id + 1]
-						local bx, by = width - offset[1] * scale, offset[2] * scale
+						local bx, by = width - offset[1] * scale, (offset[2] + CONTROL_Y_OFFSET) * scale
 						if self._buttons[id] and (x - bx)^2 + (y - by)^2 <= button_radius^2 then
 							control = self._buttons[id]
 							break
@@ -121,7 +123,7 @@ function VirtualJoypad:update()
 
 			local axis = pointer.control
 			if axis and (axis == left or axis == right) then
-				local cx, cy = center, center
+				local cx, cy = center, center_y
 				if axis == right then
 					cx, cy = pointer.origin_x, pointer.origin_y
 				end
@@ -196,15 +198,16 @@ function VirtualJoypad:draw(gui)
 	end
 	local scale = math.min(self._width, self._height) / 600
 	local center = STICK_CENTER * scale
+	local center_y = (STICK_CENTER + CONTROL_Y_OFFSET) * scale
 	local radius = STICK_RADIUS * scale
 	if self._axes[AXIS_IDS.left] then
 		local trigger_left = self._axes[AXIS_IDS.trigger_left]
 		if trigger_left then
 			local color = trigger_left.z ~= 0 and Color4(255, 255, 255, 150) or Color4(255, 255, 255, 70)
-			circle(gui, center, center, OUTER_RADIUS * scale, color, -1, 2 * scale)
+			circle(gui, center, center_y, OUTER_RADIUS * scale, color, -1, 2 * scale)
 		end
-		circle(gui, center, center, radius, Color4(255, 255, 255, 55), -1)
-		circle(gui, center + self._stick_x * radius, center + self._stick_y * radius
+		circle(gui, center, center_y, radius, Color4(255, 255, 255, 55), -1)
+		circle(gui, center + self._stick_x * radius, center_y + self._stick_y * radius
 			, 24 * scale, Color4(255, 255, 255, 120), -2)
 	end
 	local right = self._axes[AXIS_IDS.right]
@@ -219,7 +222,7 @@ function VirtualJoypad:draw(gui)
 		local button = self._buttons[id]
 		if button then
 			local offset = BUTTON_POSITIONS[id + 1]
-			local bx, by = self._width - offset[1] * scale, offset[2] * scale
+			local bx, by = self._width - offset[1] * scale, (offset[2] + CONTROL_Y_OFFSET) * scale
 			local color = button.down and Color4(255, 255, 255, 160) or Color4(255, 255, 255, 70)
 			circle(gui, bx, by, 40 * scale, color, -1)
 			local label = string.upper(button.name)
