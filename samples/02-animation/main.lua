@@ -22,7 +22,7 @@ GameBase.touch_controls = {
 }
 
 if Device.platform() == "html5" then
-	GameBase.adaptive_render_scale_steps = 4
+	GameBase.adaptive_render_scales = { 0.33333, 0.66666, 0.75, 1.0 }
 	Device.set_timestep_policy("smoothed")
 end
 

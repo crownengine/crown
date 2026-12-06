@@ -4,11 +4,9 @@
 require "core/game/camera"
 require "core/game/virtual_joypad"
 
-local min_render_scale = 0.33333
-local render_scale
 local scale_target
-local scale_steps
-local scale_step
+local scale_values
+local scale_index
 local scale_elapsed
 local scale_frames
 local scale_good_windows
@@ -126,8 +124,8 @@ end
 
 function GameBase.init_adaptive_render_scale()
 	scale_target = nil
-	local steps = GameBase.adaptive_render_scale_steps
-	if not steps or Window == nil then
+	local scales = GameBase.adaptive_render_scales
+	if not scales or Window == nil then
 		return
 	end
 
@@ -136,16 +134,22 @@ function GameBase.init_adaptive_render_scale()
 		return
 	end
 
-	assert(steps >= 1 and steps < math.huge and steps == math.floor(steps), "steps must be a positive integer")
+	assert(type(scales) == "table" and #scales > 0, "render scales must be a non-empty table")
+	local previous_scale = 0
+	for i = 1, #scales do
+		local scale = scales[i]
+		assert(type(scale) == "number" and scale >= 0.25 and scale <= 1 and scale > previous_scale,
+			"render scales must be strictly increasing numbers between 0.25 and 1")
+		previous_scale = scale
+	end
 
-	render_scale = 1
-	Device.set_render_scale(render_scale)
 	scale_target = target
-	scale_steps = steps
-	scale_step = 0
+	scale_values = scales
+	scale_index = #scale_values
 	scale_elapsed, scale_frames = 0, 0
 	scale_good_windows = 0
 	scale_skip_frames = 2
+	Device.set_render_scale(scale_values[scale_index])
 end
 
 function GameBase.update_adaptive_render_scale()
@@ -179,24 +183,22 @@ function GameBase.update_adaptive_render_scale()
 	local on_target = scale_frames + 1 >= math.floor(scale_elapsed * scale_target + 0.5)
 	scale_elapsed, scale_frames = 0, 0
 
-	local next_step = scale_step
+	local next_index = scale_index
 	if not on_target then
 		scale_good_windows = 0
-		next_step = math.min(scale_step + 1, scale_steps)
-	elseif scale_step > 0 then
+		next_index = math.max(scale_index - 1, 1)
+	elseif scale_index < #scale_values then
 		scale_good_windows = scale_good_windows + 1
 		if scale_good_windows == 5 then
-			next_step = scale_step - 1
+			next_index = scale_index + 1
 		end
 	end
 
-	if next_step ~= scale_step then
-		scale_step = next_step
+	if next_index ~= scale_index then
+		scale_index = next_index
 		scale_good_windows = 0
 		scale_skip_frames = 2
-		render_scale = scale_step == scale_steps and min_render_scale
-			or 1 - (1 - min_render_scale) * scale_step / scale_steps
-		Device.set_render_scale(render_scale)
+		Device.set_render_scale(scale_values[scale_index])
 	end
 end
 
@@ -256,7 +258,7 @@ function GameBase.draw_fps(dt, gui)
 	local scale = Window and Window.pixel_density() or 1
 	local fps = string.format("dt: %.2f ms  FPS: %.1f", dt * 1000, dt > 0 and 1 / dt or 0)
 	if scale_target then
-		fps = fps .. string.format("  Scale: %.2f", render_scale)
+		fps = fps .. string.format("  Scale: %.2f", scale_values[scale_index])
 		scale = math.min(scale, window_w / 720)
 	end
 	local font_size = 16 * scale
