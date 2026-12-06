@@ -5,12 +5,14 @@ require "core/game/camera"
 require "core/game/virtual_joypad"
 
 local min_render_scale = 0.33333
+local render_scale
 local scale_target
 local scale_steps
 local scale_step
 local scale_elapsed
 local scale_frames
 local scale_good_windows
+local scale_skip_frames
 
 GameBase = GameBase or {
 	world       = nil, -- Default world
@@ -136,12 +138,14 @@ function GameBase.init_adaptive_render_scale()
 
 	assert(steps >= 1 and steps < math.huge and steps == math.floor(steps), "steps must be a positive integer")
 
-	Device.set_render_scale(1)
+	render_scale = 1
+	Device.set_render_scale(render_scale)
 	scale_target = target
 	scale_steps = steps
 	scale_step = 0
-	scale_elapsed = nil
+	scale_elapsed, scale_frames = 0, 0
 	scale_good_windows = 0
+	scale_skip_frames = 2
 end
 
 function GameBase.update_adaptive_render_scale()
@@ -151,12 +155,14 @@ function GameBase.update_adaptive_render_scale()
 
 	local dt = Device.frame_delta_time()
 	if dt >= 2 then
-		scale_elapsed = nil
+		scale_elapsed, scale_frames = 0, 0
 		scale_good_windows = 0
+		scale_skip_frames = math.max(1, scale_skip_frames)
 		return
 	end
-	if scale_elapsed == nil then
-		scale_elapsed, scale_frames = 0, 0
+	-- Skip the scale reset and the interval after the first frame at the new scale.
+	if scale_skip_frames > 0 then
+		scale_skip_frames = scale_skip_frames - 1
 		return
 	end
 	if dt <= 0 then
@@ -187,10 +193,10 @@ function GameBase.update_adaptive_render_scale()
 	if next_step ~= scale_step then
 		scale_step = next_step
 		scale_good_windows = 0
-		scale_elapsed = nil
-		local scale = scale_step == scale_steps and min_render_scale
+		scale_skip_frames = 2
+		render_scale = scale_step == scale_steps and min_render_scale
 			or 1 - (1 - min_render_scale) * scale_step / scale_steps
-		Device.set_render_scale(scale)
+		Device.set_render_scale(render_scale)
 	end
 end
 
@@ -248,10 +254,14 @@ function GameBase.draw_fps(dt, gui)
 	gui = gui or GameBase.screen_gui
 	local window_w, window_h = Device.resolution()
 	local scale = Window and Window.pixel_density() or 1
+	local fps = string.format("dt: %.2f ms  FPS: %.1f", dt * 1000, dt > 0 and 1 / dt or 0)
+	if scale_target then
+		fps = fps .. string.format("  Scale: %.2f", render_scale)
+		scale = math.min(scale, window_w / 720)
+	end
 	local font_size = 16 * scale
 	local font = "core/game/hud/debug"
 	local material = "core/game/hud/debug"
-	local fps = string.format("dt: %.2f ms  FPS: %.1f", dt * 1000, dt > 0 and 1 / dt or 0)
 	local extents = Gui.text_extents(gui, font_size, fps, font)
 	local position = Vector2(window_w - extents.x - 10 * scale, window_h - font_size - 10 * scale)
 
