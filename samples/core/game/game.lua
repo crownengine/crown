@@ -9,6 +9,7 @@ local scale_values
 local scale_index
 local scale_elapsed
 local scale_frames
+local scale_missed_window
 local scale_skip_frames
 
 GameBase = GameBase or {
@@ -146,6 +147,7 @@ function GameBase.init_adaptive_render_scale()
 	scale_values = scales
 	scale_index = #scale_values
 	scale_elapsed, scale_frames = 0, 0
+	scale_missed_window = false
 	scale_skip_frames = 2
 	Device.set_render_scale(scale_values[scale_index])
 end
@@ -158,6 +160,7 @@ function GameBase.update_adaptive_render_scale()
 	local dt = Device.frame_delta_time()
 	if dt >= 2 then
 		scale_elapsed, scale_frames = 0, 0
+		scale_missed_window = false
 		scale_skip_frames = math.max(1, scale_skip_frames)
 		return
 	end
@@ -180,10 +183,13 @@ function GameBase.update_adaptive_render_scale()
 	local on_target = scale_frames + 1 >= math.floor(scale_elapsed * scale_target + 0.5)
 	scale_elapsed, scale_frames = 0, 0
 
-	if not on_target then
+	if not on_target and scale_missed_window then
 		scale_index = scale_index - 1
+		scale_missed_window = false
 		scale_skip_frames = 2
 		Device.set_render_scale(scale_values[scale_index])
+	else
+		scale_missed_window = not on_target
 	end
 end
 
