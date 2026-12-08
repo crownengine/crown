@@ -474,7 +474,7 @@ Device::Device(const DeviceOptions &opts, ConsoleServer &cs)
 	, _stat_config_package(NULL)
 	, _width(CROWN_DEFAULT_WINDOW_WIDTH)
 	, _height(CROWN_DEFAULT_WINDOW_HEIGHT)
-	, _frame_delta_time(0.0f)
+	, _frame_delta_time(-1.0f)
 	, _render_scale_override(0.0f)
 	, _exit_code(EXIT_SUCCESS)
 	, _quit(0)
@@ -640,7 +640,13 @@ bool Device::frame()
 	const s64 time = time::now();
 	const s64 raw_dt_ticks = time - _last_time;
 	const f32 raw_dt = f32(time::seconds(raw_dt_ticks));
-	const f32 smoothed_dt = _delta_time_filter.filter(raw_dt_ticks);
+	s64 sample_dt_ticks = raw_dt_ticks;
+	if (CE_UNLIKELY(_frame_delta_time == -1.0f)) {
+		// Exclude the startup interval from frame smoothing.
+		const s64 interval = _frame_pacer._interval;
+		sample_dt_ticks = interval > 0 ? interval : max(s64(1), (time::frequency() + 30) / 60);
+	}
+	const f32 smoothed_dt = _delta_time_filter.filter(sample_dt_ticks);
 	_last_time = time;
 	_frame_delta_time = raw_dt;
 
@@ -1243,7 +1249,7 @@ s32 Device::target_frame_rate() const
 
 f32 Device::frame_delta_time() const
 {
-	return _frame_delta_time;
+	return _frame_delta_time == -1.0f ? 0.0f : _frame_delta_time;
 }
 
 void Device::set_render_scale(f32 scale)
