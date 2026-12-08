@@ -6,6 +6,10 @@ Changelog
 :ref:`0.65.9 --- DD MMM YYYY <v0.65.9>`
 ---------------------------------------
 
+**Fixes**
+
+* Runtime: fixed smoothed timestep spikes at startup.
+
 .. _v0.65.8:
 
 :ref:`0.65.8 --- 05 Dec 2026 <v0.65.8>`

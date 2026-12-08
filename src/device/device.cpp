@@ -514,7 +514,11 @@ bool Device::frame()
 	const s64 time = time::now();
 	const s64 raw_dt_ticks = time - _last_time;
 	const f32 raw_dt = f32(time::seconds(raw_dt_ticks));
-	const f32 smoothed_dt = _delta_time_filter.filter(raw_dt_ticks);
+	// Exclude the startup interval from frame smoothing.
+	s64 sample_dt_ticks = raw_dt_ticks;
+	if (CE_UNLIKELY(_delta_time_filter._simulated_time == 0))
+		sample_dt_ticks = s64(1.0 / (60.0 * time::seconds(1)) + 0.5);
+	const f32 smoothed_dt = _delta_time_filter.filter(sample_dt_ticks);
 	_last_time = time;
 
 	profiler_globals::clear();
