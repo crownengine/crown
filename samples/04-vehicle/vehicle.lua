@@ -449,7 +449,7 @@ function Vehicle:update(dt, throttle, steering, brake, handbrake)
 
 	self._tire_squeal_volume = self._tire_squeal_volume
 		+ (math.min(1, squeal) - self._tire_squeal_volume) * (1 - math.exp(-36 * dt))
-	local volume = self._tire_squeal_volume * 0.3
+	local volume = self._tire_squeal_volume * 0.1
 
 	local sound = self._tire_squeal
 	if sound and not SoundWorld.is_playing(World.sound_world(self._world), sound) then
