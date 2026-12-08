@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-12-05T06:52:12+00:00" /><meta property="og:title" content="Changelog" />
+    <meta property="article:modified_time" content="2026-12-08T16:15:33+00:00" /><meta property="og:title" content="Changelog" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/changelog.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -288,6 +288,7 @@
 <li><p>Runtime: HTML5: fixed startup audio staying silent after the player interacts with the page.</p></li>
 <li><p>Runtime: fixed child transforms lagging behind physics-driven parents.</p></li>
 <li><p>Runtime: fixed a crash when loading levels without units in builds with resource reloading enabled.</p></li>
+<li><p>Runtime: fixed smoothed timestep spikes at startup.</p></li>
 <li><p>Data Compiler: texture <code class="docutils literal notranslate"><span class="pre">mip_skip_largest</span></code> now skips the largest mip levels; unused <code class="docutils literal notranslate"><span class="pre">mip_skip_smallest</span></code> settings produce a warning.</p></li>
 <li><p>Data Compiler: fixed a crash when restoring projects with large dependency lists.</p></li>
 <li><p>Data Compiler: fixed a buffer overflow when compiling shaders with overly long uniform names.</p></li>
@@ -1443,7 +1444,7 @@
 
   <div role="contentinfo">
     <p>&#169; <a href="copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 05, 2026.
+      <span class="lastupdated">Last updated on Dec 08, 2026.
       </span></p>
   </div>
 
