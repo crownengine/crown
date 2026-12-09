@@ -38,6 +38,20 @@ LOG_SYSTEM(WORLD, "world")
 
 namespace crown
 {
+static void script_update(ScriptWorld &sw, const char *function_name, f32 dt)
+{
+	ArgType::Enum arg_types[2] = { ArgType::POINTER, ArgType::FLOAT };
+	Arg args[2];
+	args[0].pointer_value = sw._world;
+	args[1].float_value = dt;
+	script_world::broadcast(sw, function_name, arg_types, args, countof(args));
+}
+
+static void physics_update(f32 dt, void *user_data)
+{
+	script_update(*(ScriptWorld *)user_data, "physics_update", dt);
+}
+
 static void create_components(World &w
 	, const UnitResource *ur
 	, const UnitId *unit_lookup
@@ -453,12 +467,8 @@ void World::update_scene(f32 dt)
 		, array::begin(_changed_world)
 		);
 
-	TaskManager &tasks = task_manager();
-	const u32 physics_and_sound_update = tasks.begin_add_empty();
-	tasks.begin_add(_physics_world->update_task(dt), physics_and_sound_update);
-	tasks.begin_add(_sound_world->update_task(), physics_and_sound_update);
-	tasks.finish_add(physics_and_sound_update);
-	tasks.wait(physics_and_sound_update);
+	_physics_world->update(dt, physics_update, _script_world);
+	_sound_world->update();
 
 	// Process physics transform events.
 	{
@@ -637,11 +647,7 @@ void World::update_scene(f32 dt)
 		array::clear(events);
 	}
 
-	ArgType::Enum arg_types[2] = { ArgType::POINTER, ArgType::FLOAT };
-	Arg args[2];
-	args[0].pointer_value = this;
-	args[1].float_value = dt;
-	script_world::broadcast(*_script_world, "update", arg_types, args, countof(args));
+	script_update(*_script_world, "update", dt);
 }
 
 void World::update_render_transforms()

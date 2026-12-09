@@ -18,7 +18,7 @@ function UnitsVehicleVehicle.spawned(world, units)
 	end
 end
 
-function UnitsVehicleVehicle.update(world, dt)
+function UnitsVehicleVehicle.physics_update(world, dt)
 	local world_data = data[world]
 	if world_data == nil then
 		return
@@ -43,7 +43,18 @@ function UnitsVehicleVehicle.update(world, dt)
 	end
 
 	for _, unit_data in pairs(world_data) do
-		unit_data.vehicle:update(dt, throttle, steering, brake, handbrake)
+		unit_data.vehicle:physics_update(dt, throttle, steering, brake, handbrake)
+	end
+end
+
+function UnitsVehicleVehicle.update(world, dt)
+	local world_data = data[world]
+	if world_data == nil then
+		return
+	end
+
+	for _, unit_data in pairs(world_data) do
+		unit_data.vehicle:update(dt)
 	end
 end
 

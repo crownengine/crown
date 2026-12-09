@@ -42,6 +42,7 @@ local function reset_drivetrain(self)
 	self._gear = 1
 	self._rpm = IDLE_RPM
 	self._shift_time = 0
+	self._shift_gain = 1
 	self._high_rev_time = 0
 	self._engine_load = 0
 end
@@ -228,6 +229,7 @@ function Vehicle:init(world, unit, camera)
 			front = front,
 			left = mount.x < 0,
 			min_distance = front and 0.80 or 0.77,
+			distance = self._suspension_rest_distance,
 			spin = 0
 		}
 	end
@@ -289,31 +291,15 @@ function Vehicle:reset()
 	self._camera_yaw = nil
 end
 
-function Vehicle:update(dt, throttle, steering, brake, handbrake)
-	if dt <= 0 then
-		return
-	end
-
+function Vehicle:physics_update(dt, throttle, steering, brake, handbrake)
 	local pw = self._physics_world
 	local actor = PhysicsWorld.actor_instance(pw, self._unit)
 	local pose = PhysicsWorld.actor_world_pose(pw, actor)
-	local transform = SceneGraph.instance(self._scene_graph, self._unit)
-	local position = Matrix4x4.translation(pose)
 	local rotation = Matrix4x4.rotation(pose)
 	local up = Matrix4x4.z(pose)
 	local center = PhysicsWorld.actor_center_of_mass(pw, actor)
 	local velocity = PhysicsWorld.actor_linear_velocity(pw, actor)
 	local angular_velocity = PhysicsWorld.actor_angular_velocity(pw, actor)
-	self._previous_velocity:store(velocity)
-	self._previous_angular_velocity:store(angular_velocity)
-	self._crash_timer = math.max(0, self._crash_timer - dt)
-	if self._crash_impact > 0 and self._crash_timer == 0 then
-		local sound = "sfx/crash_hard_" .. math.random(4)
-		local volume = 0.5 * math.min(1, 0.15 + self._crash_impact / 8)
-		World.play_sound(self._world, sound, false, volume, 70, position)
-		self._crash_impact = 0
-		self._crash_timer = 0.1
-	end
 	local chassis_forward = Matrix4x4.y(pose)
 	local longitudinal_speed = Vector3.dot(velocity, chassis_forward)
 	local speed_magnitude = Vector3.length(velocity)
@@ -417,15 +403,7 @@ function Vehicle:update(dt, throttle, steering, brake, handbrake)
 		if not wheel_handbrake then
 			wheel.spin = (wheel.spin - forward_speed / self._tire_radius * dt) % (2 * math.pi)
 		end
-		local spin_rotation = Quaternion(Vector3(1, 0, 0), wheel.spin)
-		local wheel_rotation = wheel.front and Quaternion.multiply(steer_rotation, spin_rotation) or spin_rotation
-		if wheel.left then
-			wheel_rotation = Quaternion.multiply(wheel_rotation, self._left_wheel_rotation:unbox())
-		end
-		local wheel_transform = SceneGraph.instance(self._scene_graph, wheel.unit)
-		local wheel_distance = math.max(wheel.min_distance, distance) - self._tire_radius
-		SceneGraph.set_local_position(self._scene_graph, wheel_transform, mount_offset - Vector3.up() * wheel_distance)
-		SceneGraph.set_local_rotation(self._scene_graph, wheel_transform, wheel_rotation)
+		wheel.distance = distance
 	end
 
 	-- Feed rolling speed and traction back to the drivetrain.
@@ -436,19 +414,49 @@ function Vehicle:update(dt, throttle, steering, brake, handbrake)
 		throttle = 0
 	end
 	local wheel_force, shift_gain = update_drivetrain(self, dt, wheel_speed, coupling, throttle, speed_magnitude < 0.25)
+	self._shift_gain = shift_gain
 
-	-- Apply each wheel's force to the chassis.
+	-- Apply each wheel's impulse to the chassis.
 	for _, wheel in ipairs(grounded_wheels) do
 		local force = wheel.force
 		if wheel.drive_direction then
 			force = force + wheel.drive_direction * wheel_force
 		end
-		PhysicsWorld.actor_push_at(pw, actor, force, 1, wheel.mount)
+		PhysicsWorld.actor_add_impulse_at(pw, actor, force * dt, wheel.mount)
 	end
-	update_engine_sound(self, position, shift_gain)
-
 	self._tire_squeal_volume = self._tire_squeal_volume
 		+ (math.min(1, squeal) - self._tire_squeal_volume) * (1 - math.exp(-36 * dt))
+end
+
+function Vehicle:update(dt)
+	local pw = self._physics_world
+	local actor = PhysicsWorld.actor_instance(pw, self._unit)
+	local position = PhysicsWorld.actor_world_position(pw, actor)
+	self._previous_velocity:store(PhysicsWorld.actor_linear_velocity(pw, actor))
+	self._previous_angular_velocity:store(PhysicsWorld.actor_angular_velocity(pw, actor))
+	local steer_rotation = Quaternion(Vector3.up(), -self._steer_angle)
+	for _, wheel in ipairs(self._wheels) do
+		local spin_rotation = Quaternion(Vector3(1, 0, 0), wheel.spin)
+		local wheel_rotation = wheel.front and Quaternion.multiply(steer_rotation, spin_rotation) or spin_rotation
+		if wheel.left then
+			wheel_rotation = Quaternion.multiply(wheel_rotation, self._left_wheel_rotation:unbox())
+		end
+		local wheel_transform = SceneGraph.instance(self._scene_graph, wheel.unit)
+		local wheel_distance = math.max(wheel.min_distance, wheel.distance) - self._tire_radius
+		SceneGraph.set_local_position(self._scene_graph, wheel_transform, wheel.mount:unbox() - Vector3.up() * wheel_distance)
+		SceneGraph.set_local_rotation(self._scene_graph, wheel_transform, wheel_rotation)
+	end
+
+	self._crash_timer = math.max(0, self._crash_timer - dt)
+	if self._crash_impact > 0 and self._crash_timer == 0 then
+		local sound = "sfx/crash_hard_" .. math.random(4)
+		local volume = 0.5 * math.min(1, 0.15 + self._crash_impact / 8)
+		World.play_sound(self._world, sound, false, volume, 70, position)
+		self._crash_impact = 0
+		self._crash_timer = 0.1
+	end
+	update_engine_sound(self, position, self._shift_gain)
+
 	local volume = self._tire_squeal_volume * 0.1
 
 	local sound = self._tire_squeal
@@ -472,6 +480,7 @@ function Vehicle:update(dt, throttle, steering, brake, handbrake)
 
 	-- Ease the chase camera into turns.
 	if self._camera then
+		local transform = SceneGraph.instance(self._scene_graph, self._unit)
 		local render_pose = SceneGraph.world_pose(self._scene_graph, transform)
 		local chassis_forward = Matrix4x4.y(render_pose)
 		chassis_forward.z = 0

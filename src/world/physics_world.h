@@ -7,7 +7,6 @@
 
 #include "core/math/types.h"
 #include "core/event_stream.h"
-#include "core/thread/types.h"
 #include "resource/types.h"
 #include "world/types.h"
 
@@ -20,6 +19,8 @@ struct PhysicsWorldImpl;
 /// @ingroup World
 struct PhysicsWorld
 {
+	typedef void (*TickFunction)(f32 dt, void *user_data);
+
 	u32 _marker;
 	Allocator *_allocator;
 	PhysicsWorldImpl *_impl;
@@ -409,11 +410,8 @@ struct PhysicsWorld
 	///
 	void update_actor_world_poses(const UnitId *begin, const UnitId *end, const Matrix4x4 *begin_world);
 
-	/// Updates the physics simulation.
-	void update(f32 dt);
-
-	/// Returns a task that updates the physics simulation.
-	TaskData16 update_task(f32 dt);
+	/// Updates the physics simulation and calls @a on_tick after each substep, if supplied.
+	void update(f32 dt, TickFunction on_tick = NULL, void *user_data = NULL);
 
 	/// Rebuilds colliders that reference the reloaded mesh.
 	void reload_meshes(const MeshResource *old_resource, const MeshResource *new_resource);

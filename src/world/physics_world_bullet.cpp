@@ -22,7 +22,6 @@
 #include "core/murmur.h"
 #include "core/profiler.h"
 #include "core/profiler.inl"
-#include "core/thread/task_manager.h"
 #include "core/strings/dynamic_string.inl"
 #include "core/strings/string.h"
 #include "core/strings/string_id.inl"
@@ -1388,6 +1387,8 @@ struct PhysicsWorldImpl
 	MyFilterCallback _filter_callback;
 	btGhostPairCallback _ghost_pair_callback;
 	btDiscreteDynamicsWorld *_dynamics_world;
+	PhysicsWorld::TickFunction _on_tick;
+	void *_tick_user_data;
 	SceneGraph *_scene_graph;
 	MyDebugDrawer _debug_drawer;
 
@@ -1423,6 +1424,8 @@ struct PhysicsWorldImpl
 		, _mover(*_allocator)
 		, _joints(*_allocator)
 		, _dynamics_world(NULL)
+		, _on_tick(NULL)
+		, _tick_user_data(NULL)
 		, _scene_graph(&sg)
 		, _debug_drawer(dl)
 		, _events(*_allocator)
@@ -3450,12 +3453,18 @@ struct PhysicsWorldImpl
 		}
 	}
 
-	void update(f32 dt)
+	void update(f32 dt, PhysicsWorld::TickFunction on_tick, void *user_data)
 	{
+		_on_tick = on_tick;
+		_tick_user_data = user_data;
+
 		_dynamics_world->stepSimulation(dt
 			, physics_globals::_settings.max_substeps
 			, 1.0f/physics_globals::_settings.step_frequency
 			);
+
+		_on_tick = NULL;
+		_tick_user_data = NULL;
 
 		// Bullet disables broken constraints but leaves their collision exclusions in place.
 		for (u32 i = 0; i < array::size(_joints); ++i) {
@@ -3621,8 +3630,11 @@ struct PhysicsWorldImpl
 		b._idx = (pair & 0xffffffff00000000) >> 32;
 	}
 
-	void tick_callback(btDynamicsWorld *world, btScalar /*dt*/)
+	void tick_callback(btDynamicsWorld *world, btScalar dt)
 	{
+		if (_on_tick != NULL)
+			_on_tick(f32(dt), _tick_user_data);
+
 		// Limit bodies velocity.
 		for (u32 i = 0; i < array::size(_actor); ++i) {
 			CE_ENSURE(NULL != _actor[i].body);
@@ -4420,43 +4432,11 @@ void PhysicsWorld::update_actor_world_poses(const UnitId *begin, const UnitId *e
 	_impl->update_actor_world_poses(begin, end, begin_world);
 }
 
-void PhysicsWorld::update(f32 dt)
+void PhysicsWorld::update(f32 dt, TickFunction on_tick, void *user_data)
 {
 	ScopedProfileScope scope("PhysicsWorld::update");
 
-	_impl->update(dt);
-}
-
-struct PhysicsUpdateData
-{
-	PhysicsWorld *world;
-	f32 dt;
-};
-
-static void update_physics_task(u32 task_id, void *data)
-{
-	CE_UNUSED(task_id);
-	PhysicsUpdateData &task = *(PhysicsUpdateData *)data;
-	task.world->update(task.dt);
-}
-
-TaskData16 PhysicsWorld::update_task(f32 dt)
-{
-	struct PhysicsUpdateTaskData
-	{
-		TaskFunction func;
-		PhysicsUpdateData data;
-	};
-	union PhysicsUpdateTask
-	{
-		TaskData16 task;
-		PhysicsUpdateTaskData data;
-	};
-	CE_STATIC_ASSERT(sizeof(PhysicsUpdateTask) == sizeof(TaskData16));
-
-	PhysicsUpdateTask task = {};
-	task.data = { update_physics_task, { this, dt } };
-	return task.task;
+	_impl->update(dt, on_tick, user_data);
 }
 
 void PhysicsWorld::reload_meshes(const MeshResource *old_resource, const MeshResource *new_resource)
