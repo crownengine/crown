@@ -107,6 +107,13 @@ attached to it.
 This allows for efficient bulk updates, state sharing and it also make profiling
 code easier.
 
+Updating during physics
+-----------------------
+
+Crown calls ``physics_update(world, dt)`` after each physics tick, once per
+loaded unit script that defines it. The value of ``dt`` is the tick duration
+in seconds. A frame can run zero or more physics ticks.
+
 Receiving collision events
 --------------------------
 

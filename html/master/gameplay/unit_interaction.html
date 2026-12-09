@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-07-13T00:04:45+00:00" /><meta property="og:title" content="Interacting with Units" />
+    <meta property="article:modified_time" content="2026-12-09T15:52:34+00:00" /><meta property="og:title" content="Interacting with Units" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/gameplay/unit_interaction.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -121,6 +121,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#getting-unit-handles">Getting Unit handles</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#the-script-component">The Script component</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#creating-a-unit-script">Creating a Unit script</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#updating-during-physics">Updating during physics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#receiving-collision-events">Receiving collision events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#mover-collisions">Mover collisions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#triggers">Triggers</a></li>
@@ -270,6 +271,12 @@ attached to it.</p>
 <p>This allows for efficient bulk updates, state sharing and it also make profiling
 code easier.</p>
 </section>
+<section id="updating-during-physics">
+<h2>Updating during physics<a class="headerlink" href="#updating-during-physics" title="Permalink to this headline">¶</a></h2>
+<p>Crown calls <code class="docutils literal notranslate"><span class="pre">physics_update(world,</span> <span class="pre">dt)</span></code> after each physics tick, once per
+loaded unit script that defines it. The value of <code class="docutils literal notranslate"><span class="pre">dt</span></code> is the tick duration
+in seconds. A frame can run zero or more physics ticks.</p>
+</section>
 <section id="receiving-collision-events">
 <h2>Receiving collision events<a class="headerlink" href="#receiving-collision-events" title="Permalink to this headline">¶</a></h2>
 <p>To get physics collision notification events, implement any of the following
@@ -345,7 +352,7 @@ with the value returned by <code class="docutils literal notranslate"><span clas
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Jul 13, 2026.
+      <span class="lastupdated">Last updated on Dec 09, 2026.
       </span></p>
   </div>
 
