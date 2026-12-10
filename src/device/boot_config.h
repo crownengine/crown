@@ -49,6 +49,7 @@ struct BootConfig
 	float aspect_ratio;
 	bool vsync;
 	bool fullscreen;
+	bool splash;
 	s32 target_frame_rate;
 	PhysicsSettings physics_settings;
 	HashMap<StringId32, Value> render_settings;

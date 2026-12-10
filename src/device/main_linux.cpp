@@ -2470,7 +2470,7 @@ struct WindowX11 : public Window
 		}
 
 		XSetWMProtocols(_x11->display, _x11->window, &_x11->wm_delete_window, 1);
-		if (parent == 0)
+		if (parent == 0 && device()->_boot_config.splash)
 			_x11->splash.open(_x11->display, _x11->window, width, height);
 	}
 
@@ -2740,7 +2740,7 @@ struct WindowWayland : public Window
 		surface = wl_compositor_create_surface(_wl->compositor);
 		CE_ENSURE(surface != NULL);
 		_wl->content_surface = surface;
-		if (parent == 0)
+		if (parent == 0 && device()->_boot_config.splash)
 			_wl->splash.open(_wl->display, _wl->compositor, _wl->subcompositor, _wl->shm, surface);
 
 		wl_surface_add_listener(surface, &surface_listener, this);

@@ -33,6 +33,7 @@ BootConfig::BootConfig(Allocator &a)
 	, aspect_ratio(-1.0f)
 	, vsync(true)
 	, fullscreen(false)
+	, splash(true)
 	, target_frame_rate(-1)
 	, physics_settings({ 60, 4, 10, 0.01f })
 	, render_settings(a)
@@ -190,6 +191,8 @@ bool BootConfig::parse(const char *json)
 			boot_package_name = sjson::parse_resource_name(cur->second);
 		} else if (cur->first == "window_title") {
 			sjson::parse_string(window_title, cur->second);
+		} else if (cur->first == "splash") {
+			splash = sjson::parse_bool(cur->second);
 		} else if (cur->first == "render_config") {
 			render_config_name = sjson::parse_resource_name(cur->second);
 		} else if (cur->first == "stat_config") {

@@ -571,9 +571,6 @@ struct WindowsDevice
 		if (_options->_parent_window != 0)
 			SetParent(_hwnd, (HWND)(UINT_PTR)_options->_parent_window);
 
-		if (!_options->_hidden && _options->_parent_window == 0)
-			_splash.open(_hwnd);
-
 		RAWINPUTDEVICE rid;
 		rid.usUsagePage = 0x01;
 		rid.usUsage = 0x06;
@@ -672,6 +669,9 @@ struct WindowsDevice
 			return 0;
 
 		case WM_USER + 2:
+			if (wparam == 1 && lparam > 1)
+				_splash.open(hwnd);
+
 			if (_splash._hwnd != NULL) {
 				if (wparam == (WPARAM)lparam)
 					_splash.close();
@@ -983,7 +983,13 @@ void splash_progress(u32 completed, u32 total)
 {
 	const DeviceOptions &opts = *s_windows_device->_options;
 
-	if (!opts._headless && !opts._hidden && opts._parent_window == 0)
+	if (opts._headless || opts._hidden || opts._parent_window != 0 || !device()->_boot_config.splash)
+		return;
+
+	// Create the splash after boot config loads and before showing the window.
+	if (completed == 1 && total > 1)
+		SendMessageA(s_windows_device->_hwnd, WM_USER + 2, completed, total);
+	else
 		PostMessageA(s_windows_device->_hwnd, WM_USER + 2, completed, total);
 }
 

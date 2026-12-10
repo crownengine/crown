@@ -930,6 +930,9 @@ int Device::main_loop()
 		_resource_manager->unload(RESOURCE_TYPE_CONFIG, config_name);
 	}
 
+	if (_options._no_splash)
+		_boot_config.splash = false;
+
 	_renderer_type = _options._renderer_type.has_changed()
 		? _options._renderer_type.value()
 		: _boot_config.renderer_type
