@@ -1256,6 +1256,21 @@ bgfx_shaders = {
 		"""
 	}
 
+	flipbook = {
+		includes = [ "common" ]
+		code = """
+			// Frames run left to right, starting in the top-left cell.
+			vec2 flipbook_uv(vec2 uv, int columns, int rows, float fps, float time_seconds)
+			{
+				vec2 grid = vec2(columns, rows);
+				float frame = mod(floor(time_seconds * fps), grid.x * grid.y);
+				float column = mod(frame, grid.x);
+				float row = floor(frame / grid.x);
+				return (uv + vec2(column, row)) / grid;
+			}
+		"""
+	}
+
 	skinning = {
 		code = """
 			vec4 skin(vec3 vertex)
