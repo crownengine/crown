@@ -582,6 +582,7 @@ RenderWorld::RenderWorld(Allocator &a
 	, _unit_manager(&um)
 	, _pipeline(&pl)
 	, _scene_graph(&sg)
+	, _time_origin(pl._elapsed_time)
 	, _debug_drawing(false)
 	, _mesh_manager(a, this)
 	, _sprite_manager(a, this)
@@ -1852,6 +1853,7 @@ static void draw_mesh(RenderWorld &rw
 		bind_lighting(*rw._pipeline, rw._fog_desc, rw._global_lighting_desc, lighting);
 		const RenderWorld::MeshManager::MaterialBinding &binding = mesh._data.bindings[i];
 		mesh.set_instance_data(object_id, *rw._scene_graph, binding.index_offset, binding.num_indices);
+		rw._pipeline->set_time_uniform(rw._time_origin);
 		binding.material->bind(view_id, depth);
 	}
 }
@@ -2644,6 +2646,7 @@ void RenderWorld::render(f32 dt
 					, object_id
 					, sprite_slot
 					);
+				_pipeline->set_time_uniform(_time_origin);
 				_sprite_manager._data.material[object_id]->bind(_sprite_manager._data.layer[object_id] + View::SPRITE_0
 					, _sprite_manager._data.depth[object_id]
 					);

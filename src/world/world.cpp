@@ -199,7 +199,7 @@ World::World(Allocator &a
 	_mesh_animation_player = CE_NEW(*_allocator, MeshAnimationPlayer)(*_allocator);
 	_animation_state_machine = CE_NEW(*_allocator, AnimationStateMachine)(*_allocator, rm, um, *_sprite_animation_player, *_mesh_animation_player, *this);
 
-	_gui_buffer.create();
+	_gui_buffer.create(pl, _render_world->_time_origin);
 
 	list::init_head(_guis);
 	list::init_head(_levels);

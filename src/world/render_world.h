@@ -905,6 +905,7 @@ struct RenderWorld
 	UnitManager *_unit_manager;
 	Pipeline *_pipeline;
 	SceneGraph *_scene_graph;
+	f64 _time_origin;
 
 	bool _debug_drawing;
 	MeshManager _mesh_manager;

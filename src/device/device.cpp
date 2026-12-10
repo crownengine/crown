@@ -665,6 +665,7 @@ bool Device::frame()
 	}
 
 	if (CE_LIKELY(_paused == 0)) {
+		_pipeline->_elapsed_time += dt;
 		_resource_manager->complete_requests();
 
 		{

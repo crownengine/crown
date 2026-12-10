@@ -116,6 +116,8 @@ struct Pipeline
 	bgfx::TextureHandle _color_textures[2];
 	bgfx::TextureHandle _depth_texture;
 	bgfx::FrameBufferHandle _colors[2];
+	f64 _elapsed_time;
+	bgfx::UniformHandle _time_data;
 	bgfx::UniformHandle _color_map;
 	bgfx::UniformHandle _depth_map;
 
@@ -277,6 +279,9 @@ struct Pipeline
 
 	///
 	void set_global_lighting_params(GlobalLightingDesc *global_lighting);
+
+	/// Set the elapsed game time for the current world.
+	void set_time_uniform(f64 time_origin) const;
 };
 
 } // namespace crown

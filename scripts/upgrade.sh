@@ -194,6 +194,11 @@ update_bgfx () {
 		echo "	common = {"
 		echo "		code = \"\"\""
 		sed 's/^/\t\t\t/' "${DEST}"/src/bgfx_shader.sh "${DEST}"/examples/common/shaderlib.sh
+		echo "			#ifndef u_time"
+		echo "			// Game seconds since world creation."
+		echo "			uniform vec4 _time_data;"
+		echo "			#define u_time _time_data.x"
+		echo "			#endif"
 		echo "		\"\"\""
 		echo "	}"
 		echo "}"

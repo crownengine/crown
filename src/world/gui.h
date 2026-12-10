@@ -19,6 +19,8 @@ namespace crown
 {
 struct GuiBuffer
 {
+	const Pipeline *_pipeline;
+	f64 _time_origin;
 	ShaderManager *_shader_manager;
 	bgfx::VertexLayout _pos_tex_col;
 	bgfx::TransientVertexBuffer _vertex_buffer;
@@ -34,7 +36,7 @@ struct GuiBuffer
 	void *index_buffer();
 
 	///
-	void create();
+	void create(const Pipeline &pipeline, f64 time_origin);
 
 	///
 	bool allocate(u32 num_vertices, u32 num_indices);

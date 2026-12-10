@@ -218,7 +218,7 @@ namespace stat_globals
 		_enabled_panels = 0;
 
 		_gui_buffer = CE_NEW(a, GuiBuffer)(sm);
-		_gui_buffer->create();
+		_gui_buffer->create(pl, 0.0);
 		_gui = gui::create_screen_gui(a
 			, *_gui_buffer
 			, rm

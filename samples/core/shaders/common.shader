@@ -1248,6 +1248,10 @@ bgfx_shaders = {
 				return wpos.xyz / wpos.w;
 			}
 
+			// Game seconds since world creation.
+			uniform vec4 _time_data;
+			#define u_time _time_data.x
+
 			#endif // __SHADERLIB_SH__
 		"""
 	}

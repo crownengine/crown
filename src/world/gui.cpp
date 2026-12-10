@@ -49,8 +49,10 @@ void *GuiBuffer::index_buffer()
 	return _index_buffer.data;
 }
 
-void GuiBuffer::create()
+void GuiBuffer::create(const Pipeline &pipeline, f64 time_origin)
 {
+	_pipeline = &pipeline;
+	_time_origin = time_origin;
 	_pos_tex_col.begin();
 	_pos_tex_col.add(bgfx::Attrib::Position,  3, bgfx::AttribType::Float);
 	_pos_tex_col.add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float, true);
@@ -84,6 +86,7 @@ void GuiBuffer::submit_with_material(u32 num_vertices, u32 num_indices, const Ma
 	bgfx::setIndexBuffer(&_index_buffer, 0, num_indices);
 	bgfx::setTransform(to_float_ptr(world));
 
+	_pipeline->set_time_uniform(_time_origin);
 	material->bind(view, depth);
 }
 

@@ -173,6 +173,8 @@ Pipeline::Pipeline(ShaderManager &sm)
 	, _render_width(0)
 	, _render_height(0)
 	, _depth_texture(BGFX_INVALID_HANDLE)
+	, _elapsed_time(0.0)
+	, _time_data(BGFX_INVALID_HANDLE)
 	, _color_map(BGFX_INVALID_HANDLE)
 	, _depth_map(BGFX_INVALID_HANDLE)
 	, _selection_texture(BGFX_INVALID_HANDLE)
@@ -245,6 +247,7 @@ void Pipeline::create(u16 width
 	_output = output;
 	_export_path = export_path;
 
+	_time_data = bgfx::createUniform("_time_data", bgfx::UniformType::Vec4);
 	_color_map = bgfx::createUniform("s_color_map", bgfx::UniformType::Sampler);
 
 	if (selection_enabled()) {
@@ -478,6 +481,8 @@ void Pipeline::destroy()
 		_selection_texture = BGFX_INVALID_HANDLE;
 	}
 
+	bgfx::destroy(_time_data);
+	_time_data = BGFX_INVALID_HANDLE;
 	bgfx::destroy(_color_map);
 	_color_map = BGFX_INVALID_HANDLE;
 
@@ -1482,6 +1487,12 @@ void Pipeline::set_global_lighting_params(GlobalLightingDesc *global_lighting)
 	params.w = global_lighting->shadow_distance;
 
 	bgfx::setUniform(_lighting_params, &params, sizeof(params)/sizeof(Vector4));
+}
+
+void Pipeline::set_time_uniform(f64 time_origin) const
+{
+	const Vector4 time = { f32(_elapsed_time - time_origin), 0.0f, 0.0f, 0.0f };
+	bgfx::setUniform(_time_data, &time);
 }
 
 } // namespace crown
