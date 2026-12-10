@@ -29,7 +29,7 @@ Changelog
 * Runtime: HTML5: added keyboard locking with a confirmation fallback when leaving the page.
 * Runtime: added an asynchronous HTTP(S) client.
 * Runtime: added ``--bundle-url`` to load bundles over HTTP(S).
-* Runtime: added a splashscreen while the runtime is starting.
+* Runtime: added a splashscreen while the runtime is starting. On Linux and Windows, skip it with ``--no-splash`` or ``splash = false`` in ``boot.config``.
 * Runtime: improved rendering performance with cascaded shadows.
 * Runtime: improved rendering performance by reusing material lighting calculations.
 * Runtime: reduced directional shadow projection overhead.
