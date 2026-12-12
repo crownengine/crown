@@ -38,6 +38,7 @@ Changelog
 * Runtime: reduced OpenAL overhead by caching some data.
 * Runtime: HTML5: canvas rendering now uses the browser's device pixel ratio by default.
 * Runtime: added the ``target_frame_rate`` boot setting.
+* Runtime: exposed game time in seconds since world creation to material shaders as ``u_time``.
 * Data Compiler: added ``--strip`` to remove Lua debug symbols.
 * Lua: ``Material.set_texture()`` now accepts ``nil`` to bind the default texture.
 * Lua: added ``Window.has_focus()``.
