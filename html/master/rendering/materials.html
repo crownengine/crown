@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-08-06T07:54:27+00:00" /><meta property="og:title" content="Materials" />
+    <meta property="article:modified_time" content="2026-12-12T13:44:36+00:00" /><meta property="og:title" content="Materials" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/rendering/materials.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -108,6 +108,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#creating-materials">Creating Materials</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#assigning-materials-to-units">Assigning Materials to Units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#modifying-material-properties">Modifying Material properties</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#predefined-shader-uniforms">Predefined shader uniforms</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="shading_environment.html">Shading Environment</a></li>
@@ -225,6 +226,85 @@ and pick the desired material from the list.</p>
 <p>Once a material is assigned, you can modify its properties dynamically from Lua
 scripts using the <a class="reference internal" href="../lua_api.html#lua-material"><span class="std std-ref">Material</span></a> API.</p>
 </section>
+<section id="predefined-shader-uniforms">
+<h2>Predefined shader uniforms<a class="headerlink" href="#predefined-shader-uniforms" title="Permalink to this headline">¶</a></h2>
+<p>The renderer supplies the following uniforms to shaders that include the
+<code class="docutils literal notranslate"><span class="pre">common</span></code> block from <code class="docutils literal notranslate"><span class="pre">core/shaders/common.shader</span></code>.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Shader type</p></th>
+<th class="head"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_viewRect</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vec4</span></code></p></td>
+<td><p>Viewport origin and size in pixels, as <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">width,</span> <span class="pre">height)</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_viewTexel</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vec4</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.xy</span></code> contains <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">/</span> <span class="pre">width,</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">height)</span></code> for the viewport.
+Only these two components are defined.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_view</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>World space to view space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_invView</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>View space to world space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_proj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>View space to clip space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_invProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Clip space to view space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_viewProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>World space to clip space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_invViewProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Clip space to world space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_model</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4[BGFX_CONFIG_MAX_BONES]</span></code></p></td>
+<td><p>Model-to-world transforms for the draw. Use <code class="docutils literal notranslate"><span class="pre">u_model[0]</span></code> for the
+first transform.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_modelView</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Model space to view space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_invModelView</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>View space to model space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_modelViewProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Model space to clip space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_alphaRef</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td><p>Alpha reference value from the draw’s render state, normalized to
+the range 0–1.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_time</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td><p>Elapsed game time in seconds since the world was created.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
 </section>
 
 
@@ -239,7 +319,7 @@ scripts using the <a class="reference internal" href="../lua_api.html#lua-materi
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Aug 06, 2026.
+      <span class="lastupdated">Last updated on Dec 12, 2026.
       </span></p>
   </div>
 

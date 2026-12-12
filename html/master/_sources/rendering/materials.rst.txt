@@ -57,3 +57,61 @@ Modifying Material properties
 
 Once a material is assigned, you can modify its properties dynamically from Lua
 scripts using the :ref:`Material <lua_material>` API.
+
+Predefined shader uniforms
+==========================
+
+The renderer supplies the following uniforms to shaders that include the
+``common`` block from ``core/shaders/common.shader``.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Name
+     - Shader type
+     - Value
+   * - ``u_viewRect``
+     - ``vec4``
+     - Viewport origin and size in pixels, as ``(x, y, width, height)``.
+   * - ``u_viewTexel``
+     - ``vec4``
+     - ``.xy`` contains ``(1 / width, 1 / height)`` for the viewport.
+       Only these two components are defined.
+   * - ``u_view``
+     - ``mat4``
+     - World space to view space.
+   * - ``u_invView``
+     - ``mat4``
+     - View space to world space.
+   * - ``u_proj``
+     - ``mat4``
+     - View space to clip space.
+   * - ``u_invProj``
+     - ``mat4``
+     - Clip space to view space.
+   * - ``u_viewProj``
+     - ``mat4``
+     - World space to clip space.
+   * - ``u_invViewProj``
+     - ``mat4``
+     - Clip space to world space.
+   * - ``u_model``
+     - ``mat4[BGFX_CONFIG_MAX_BONES]``
+     - Model-to-world transforms for the draw. Use ``u_model[0]`` for the
+       first transform.
+   * - ``u_modelView``
+     - ``mat4``
+     - Model space to view space.
+   * - ``u_invModelView``
+     - ``mat4``
+     - View space to model space.
+   * - ``u_modelViewProj``
+     - ``mat4``
+     - Model space to clip space.
+   * - ``u_alphaRef``
+     - ``float``
+     - Alpha reference value from the draw's render state, normalized to
+       the range 0–1.
+   * - ``u_time``
+     - ``float``
+     - Elapsed game time in seconds since the world was created.
