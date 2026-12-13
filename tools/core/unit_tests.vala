@@ -1975,8 +1975,21 @@ private static void test_inherited_lod_levels()
 	}
 }
 
+public static void test_input_expression()
+{
+	stdout.printf("test_input_expression\n");
+
+	double number;
+	assert(InputExpression.parse_literal(out number, " -2.5e-2 ") && number == -0.025);
+	assert(!InputExpression.parse_literal(out number, "2 * intensity"));
+	assert(!InputExpression.parse_literal(out number, "1+2"));
+	assert(!InputExpression.parse_literal(out number, ""));
+	assert(!InputExpression.parse_literal(out number, "nan"));
+}
+
 public static int main_unit_tests()
 {
+	test_input_expression();
 	test_string();
 	test_sjson();
 	test_json();

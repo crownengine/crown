@@ -833,6 +833,8 @@ public class PropertyGrid : Gtk.Grid
 		pi = 0;
 		foreach (PropertyDefinition def in properties) {
 			int group_index = property_groups[pi++];
+			bool expression = def.type == PropertyType.STRING
+				&& (def.editor == PropertyEditorType.EXPRESSION || def.editor == PropertyEditorType.ANGLE);
 
 			// Create input field.
 			InputField? p = null;
@@ -854,7 +856,13 @@ public class PropertyGrid : Gtk.Grid
 						);
 				break;
 			case PropertyType.STRING:
-				if (def.editor == PropertyEditorType.ENUM)
+				if (expression)
+					p = new InputExpression((string)def.deffault
+						, def.min == null ? -double.MAX : (double)def.min
+						, def.max == null ? double.MAX : (double)def.max
+						, def.editor == PropertyEditorType.ANGLE ? InputExpression.Mode.ANGLE : InputExpression.Mode.NUMBER
+						);
+				else if (def.editor == PropertyEditorType.ENUM)
 					p = new InputEnum((string)def.deffault, def.enum_labels, def.enum_values);
 				else
 					p = new InputString();
@@ -979,7 +987,7 @@ public class PropertyGrid : Gtk.Grid
 						input_size_group = (Gtk.SizeGroup)group_input_size_groups[group_index];
 					}
 
-					bool axis = def.type == PropertyType.DOUBLE
+					bool axis = (def.type == PropertyType.DOUBLE || expression)
 						&& (suffix == "x" || suffix == "y" || suffix == "z" || suffix == "w")
 						;
 
