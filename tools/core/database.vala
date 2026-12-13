@@ -19,12 +19,13 @@ public enum PropertyType
 
 public enum PropertyEditorType
 {
-	DEFAULT,  ///< Default editor for the property type.
-	ENUM,     ///< A string selected from a list.
-	RESOURCE, ///< A resource name selected from a project.
-	ANGLE,    ///< An angle value displayed in degrees.
-	COLOR,    ///< A color from a color picker.
-	VECTOR,   ///< Raw quaternion components displayed as numeric inputs.
+	DEFAULT,    ///< Default editor for the property type.
+	ENUM,       ///< A string selected from a list.
+	RESOURCE,   ///< A resource name selected from a project.
+	ANGLE,      ///< An angle value displayed in degrees.
+	COLOR,      ///< A color from a color picker.
+	VECTOR,     ///< Raw quaternion components displayed as numeric inputs.
+	EXPRESSION, ///< Numeric literal or expression.
 }
 
 public enum InputDoubleFlags

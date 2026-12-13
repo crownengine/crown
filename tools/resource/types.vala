@@ -2422,6 +2422,7 @@ public static void create_object_types(Database database)
 		{
 			type = PropertyType.STRING,
 			name = "weight",
+			editor = PropertyEditorType.EXPRESSION,
 			tooltip = _("Expression to evaluate the animation weight."),
 		}
 	};
@@ -2495,6 +2496,7 @@ public static void create_object_types(Database database)
 		{
 			type = PropertyType.STRING,
 			name = "speed",
+			editor = PropertyEditorType.EXPRESSION,
 			tooltip = _("Expression to evaluate the animation speed."),
 		},
 		PropertyDefinition()
