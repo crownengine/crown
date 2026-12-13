@@ -592,6 +592,14 @@ public class ObjectTree : Gtk.Box
 		_selection_changed_blocked = false;
 	}
 
+	public void append_set_add(GLib.Menu menu, Guid owner_id, PropertyDefinition def, string label)
+	{
+		GLib.MenuItem item = new GLib.MenuItem(label, null);
+		item.set_action_and_target_value("database.add"
+			, new GLib.Variant.tuple({ owner_id.to_string(), def.name }));
+		menu.append_item(item);
+	}
+
 	public void on_button_pressed(int n_press, double x, double y)
 	{
 		uint button = _gesture_click.get_current_button();
@@ -707,11 +715,7 @@ public class ObjectTree : Gtk.Box
 				assert(set_index < object_definition.length);
 				assert(object_definition[set_index].type == PropertyType.OBJECTS_SET);
 
-				GLib.MenuItem mi = new GLib.MenuItem(_("Add"), null);
-				mi.set_action_and_target_value("database.add"
-					, new GLib.Variant.tuple({ set_owner_id.to_string(), object_definition[set_index].name })
-					);
-				menu_model.append_item(mi);
+				append_set_add(menu_model, set_owner_id, object_definition[set_index], _("Add"));
 			}
 
 			if (allow_add && selected_count == 1 && selected_object_ids.length == 1) {
@@ -728,22 +732,14 @@ public class ObjectTree : Gtk.Box
 				}
 
 				if (flattened_set_count == 1) {
-					GLib.MenuItem mi = new GLib.MenuItem(_("Add"), null);
-					mi.set_action_and_target_value("database.add"
-						, new GLib.Variant.tuple({ owner_id.to_string(), object_definition[flattened_set_index].name })
-						);
-					menu_model.append_item(mi);
+					append_set_add(menu_model, owner_id, object_definition[flattened_set_index], _("Add"));
 				} else if (flattened_set_count > 1) {
 					GLib.Menu add_menu = new GLib.Menu();
 					for (int i = 0; i < object_definition.length; ++i) {
 						if (object_definition[i].type != PropertyType.OBJECTS_SET || !objects_set_flattened(object_type, i))
 							continue;
 
-						GLib.MenuItem mi = new GLib.MenuItem(camel_case(object_definition[i].label), null);
-						mi.set_action_and_target_value("database.add"
-							, new GLib.Variant.tuple({ owner_id.to_string(), object_definition[i].name })
-							);
-						add_menu.append_item(mi);
+						append_set_add(add_menu, owner_id, object_definition[i], camel_case(object_definition[i].label));
 					}
 					menu_model.append_submenu(_("Add"), add_menu);
 				}
