@@ -105,6 +105,7 @@ static void test_memory()
 				PoolAllocator pool(a, 2, (u32)bs, (u32)align);
 				char *a = (char *)pool.allocate((u32)bs, (u32)align);
 				char *b = (char *)pool.allocate((u32)bs, (u32)align);
+				ENSURE(b == memory::align_top(a + bs, max(u32(align), u32(alignof(uintptr_t)))));
 				memset(a, 'A', bs);
 				memset(b, 'B', bs);
 

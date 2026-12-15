@@ -17,7 +17,8 @@ struct PoolHeader
 
 static PoolHeader *make_pool(Allocator &backing, u32 num_blocks, u32 block_size, u32 block_align)
 {
-	const u32 actual_block_size = block_size + block_align - (block_size & (block_align - 1));
+	block_align = max(block_align, u32(alignof(uintptr_t)));
+	const u32 actual_block_size = (block_size + block_align - 1) & ~(block_align - 1);
 	const u32 total_pool_size = sizeof(PoolHeader)
 		+ block_align
 		+ num_blocks * actual_block_size
