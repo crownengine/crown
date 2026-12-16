@@ -102,7 +102,7 @@ inline StringId32 STRING_ID_32(const char *str, const u32 id)
 inline StringId64 STRING_ID_64(const char *str, const u64 id)
 {
 	StringId64 sid(str);
-	CE_ASSERT(sid._id = id, "Hash mismatch");
+	CE_ASSERT(sid._id == id, "Hash mismatch");
 	return sid;
 }
 #endif
