@@ -7,8 +7,16 @@ namespace Crown
 {
 public static SetEditor? create_set_editor(PropertyGrid grid, PropertyDefinition definition)
 {
-	if (grid._database_editor == null || grid._max_subobject_depth == 0)
+	if (grid._database_editor == null)
 		return null;
+
+	if (definition.editor == PropertyEditorType.CURVE) {
+		var fields = new CurveFields(grid._db.object_definition(definition.object_type));
+		if (fields.is_valid())
+			return new CurveSetEditor(grid, definition, fields);
+	} else if (grid._max_subobject_depth == 0) {
+		return null;
+	}
 
 	return new ObjectsSetEditor(grid, definition);
 }

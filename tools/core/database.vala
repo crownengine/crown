@@ -26,6 +26,7 @@ public enum PropertyEditorType
 	COLOR,      ///< A color from a color picker.
 	VECTOR,     ///< Raw quaternion components displayed as numeric inputs.
 	EXPRESSION, ///< Numeric literal or expression.
+	CURVE,      // Plot the first two double properties of each set member.
 }
 
 public enum InputDoubleFlags
