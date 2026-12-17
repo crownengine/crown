@@ -2440,7 +2440,7 @@ namespace bgfx
 			uint32_t offset   = bx::strideAlign(m_vboffset, _stride);
 			uint32_t vboffset = offset + _num * _stride;
 			vboffset = bx::min<uint32_t>(vboffset, g_caps.limits.maxTransientVbSize);
-			uint32_t num = (vboffset-offset)/_stride;
+			uint32_t num = bx::uint32_satsub(vboffset, offset)/_stride;
 			return num;
 		}
 
