@@ -610,6 +610,10 @@ namespace sjson
 		TempAllocator64 ta;
 		JsonArray arr(ta);
 		sjson::parse_array(arr, json);
+		if (array::size(arr) < 3) {
+			fatal("Expected three components for Vector3");
+			return {};
+		}
 
 		Vector3 v;
 		v.x = sjson::parse_float(arr[0]);
@@ -637,6 +641,10 @@ namespace sjson
 		TempAllocator64 ta;
 		JsonArray arr(ta);
 		sjson::parse_array(arr, json);
+		if (array::size(arr) < 4) {
+			fatal("Expected four components for Quaternion");
+			return {};
+		}
 
 		Quaternion q;
 		q.x = sjson::parse_float(arr[0]);
