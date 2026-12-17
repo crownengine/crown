@@ -54,6 +54,7 @@ function UnitBox:init(world, id, unit_id, prefab)
 	self._selectable = true
 	self._mesh_visible = true
 	self._sprite_visible = true
+	self._decal_visible = true
 	self._obb = { pose = Matrix4x4Box(), half_extents = Vector3Box(), dirty = true }
 	self._children = nil
 
@@ -108,6 +109,10 @@ function UnitBox:is_light()
 	return self._prefab == "core/units/light"
 end
 
+function UnitBox:is_decal()
+	return self._prefab == "core/units/decal"
+end
+
 function UnitBox:unit_id()
 	return self._unit_id
 end
@@ -152,6 +157,12 @@ function UnitBox:set_hidden(hidden)
 		if sprite then
 			local visible = child_id ~= self._unit_id or self._sprite_visible
 			RenderWorld.sprite_set_visible(self._rw, sprite, visible and not self._hidden)
+		end
+
+		local decal = RenderWorld.decal_instance(self._rw, child_id)
+		if decal then
+			local visible = child_id ~= self._unit_id or self._decal_visible
+			RenderWorld.decal_set_visible(self._rw, decal, visible and not self._hidden)
 		end
 	end
 end
@@ -270,76 +281,42 @@ function UnitBox:on_selected(selected)
 	self._selected = selected
 end
 
-function UnitBox:mesh_tree_obb()
-	local obb_tm = Matrix4x4Box()
-	local obb_he = Vector3Box()
-
-	do
-		local nv, nq, nm = Device.temp_count()
-		obb_tm:store(self:local_pose())
-		obb_he:store(Vector3.zero())
-		Device.set_temp_count(nv, nq, nm)
-	end
-
-	for _, child_id in ipairs(self:children()) do
-		local mesh = RenderWorld.mesh_instance(self._rw, child_id)
-		if mesh then
-			local nv, nq, nm = Device.temp_count()
-			local merged_tm, merged_he = Math.obb_merge(obb_tm:unbox()
-				, obb_he:unbox()
-				, RenderWorld.mesh_obb(self._rw, mesh)
-				)
-			obb_tm:store(merged_tm)
-			obb_he:store(merged_he)
-			Device.set_temp_count(nv, nq, nm)
-		end
-	end
-
-	return obb_tm:unbox(), obb_he:unbox()
-end
-
-function UnitBox:sprite_tree_obb()
-	local obb_tm = Matrix4x4Box()
-	local obb_he = Vector3Box()
-
-	do
-		local nv, nq, nm = Device.temp_count()
-		obb_tm:store(self:local_pose())
-		obb_he:store(Vector3.zero())
-		Device.set_temp_count(nv, nq, nm)
-	end
-
-	for _, child_id in ipairs(self:children()) do
-		local sprite = RenderWorld.sprite_instance(self._rw, child_id)
-		if sprite then
-			local nv, nq, nm = Device.temp_count()
-			local merged_tm, merged_he = Math.obb_merge(obb_tm:unbox()
-				, obb_he:unbox()
-				, RenderWorld.sprite_obb(self._rw, sprite)
-				)
-			obb_tm:store(merged_tm)
-			obb_he:store(merged_he)
-			Device.set_temp_count(nv, nq, nm)
-		end
-	end
-
-	return obb_tm:unbox(), obb_he:unbox()
-end
-
--- Returns the Oriented Bounding-Box of the unit.
+-- Returns the oriented bounding box of all renderable components in the tree.
 function UnitBox:obb()
 	if self._obb.dirty then
-		local obb_tm, obb_he = self:mesh_tree_obb()
-		obb_tm, obb_he = Math.obb_merge(obb_tm, obb_he, self:sprite_tree_obb())
-		self._obb.pose:store(obb_tm)
-		self._obb.half_extents:store(obb_he)
+		local nv, nq, nm = Device.temp_count()
+		self._obb.pose:store(self:world_pose())
+		self._obb.half_extents:store(Vector3.zero())
+		Device.set_temp_count(nv, nq, nm)
+
+		for _, child_id in ipairs(self:children()) do
+			local mesh = RenderWorld.mesh_instance(self._rw, child_id)
+			local sprite = RenderWorld.sprite_instance(self._rw, child_id)
+			local decal = RenderWorld.decal_instance(self._rw, child_id)
+			if mesh or sprite or decal then
+				local tm, he = self._obb.pose:unbox(), self._obb.half_extents:unbox()
+				if mesh then
+					tm, he = Math.obb_merge(tm, he, RenderWorld.mesh_obb(self._rw, mesh))
+				end
+				if sprite then
+					tm, he = Math.obb_merge(tm, he, RenderWorld.sprite_obb(self._rw, sprite))
+				end
+				if decal then
+					tm, he = Math.obb_merge(tm, he, RenderWorld.decal_obb(self._rw, decal))
+				end
+				self._obb.pose:store(tm)
+				self._obb.half_extents:store(he)
+				Device.set_temp_count(nv, nq, nm)
+			end
+		end
+
 		self._obb.dirty = false
 	end
 
 	return self._obb.pose:unbox(), self._obb.half_extents:unbox()
 end
 
-function UnitBox:raycast_mesh_tree(pos, dir)
+function UnitBox:raycast_mesh_and_decal_tree(pos, dir)
 	local t_min = math.huge
 
 	for _, child_id in ipairs(self:children()) do
@@ -349,6 +326,16 @@ function UnitBox:raycast_mesh_tree(pos, dir)
 			if t ~= -1.0 then
 				t_min = math.min(t, t_min)
 			end
+		end
+
+		local decal = RenderWorld.decal_instance(self._rw, child_id)
+		if decal then
+			local nv, nq, nm = Device.temp_count()
+			local t = Math.ray_obb_intersection(pos, dir, RenderWorld.decal_obb(self._rw, decal))
+			if t ~= -1.0 then
+				t_min = math.min(t, t_min)
+			end
+			Device.set_temp_count(nv, nq, nm)
 		end
 	end
 
@@ -385,7 +372,7 @@ function UnitBox:raycast(pos, dir)
 		return obb_t
 	end
 
-	local t = self:raycast_mesh_tree(pos, dir)
+	local t = self:raycast_mesh_and_decal_tree(pos, dir)
 	if t ~= -1.0 then
 		return t
 	end
@@ -406,6 +393,28 @@ function UnitBox:draw()
 	local light = RenderWorld.light_instance(self._rw, self._unit_id)
 	if light then
 		RenderWorld.light_debug_draw(self._rw, light, LevelEditor._lines, false)
+	end
+
+	local decal = RenderWorld.decal_instance(self._rw, self._unit_id)
+	if decal then
+		local nv, nq, nm = Device.temp_count()
+		local tm, half_extents = RenderWorld.decal_obb(self._rw, decal)
+		local lines = LevelEditor._lines
+		local color = Color4.yellow()
+		DebugLine.add_obb(lines, tm, half_extents, color)
+
+		local center = Matrix4x4.translation(tm)
+		local x = Matrix4x4.x(tm)*0.1
+		local y = Matrix4x4.y(tm)*0.1
+		local z = Matrix4x4.z(tm)
+		local tip = center - z*0.5
+		local base = tip + z*0.2
+		DebugLine.add_line(lines, center + z*0.5, tip, color)
+		DebugLine.add_line(lines, base + x, tip, color)
+		DebugLine.add_line(lines, base - x, tip, color)
+		DebugLine.add_line(lines, base + y, tip, color)
+		DebugLine.add_line(lines, base - y, tip, color)
+		Device.set_temp_count(nv, nq, nm)
 	end
 
 	local camera = World.camera_instance(self._world, self._unit_id)
@@ -518,6 +527,31 @@ function UnitBox:set_light(type, range, intensity, angle, cr, cg, cb, bias, bias
 	Device.set_temp_count(nv, nq, nm)
 end
 
+function UnitBox:set_decal(texture, cr, cg, cb, opacity, sort_order, visible, cull_mask)
+	self._decal_visible = visible
+
+	local nv, nq, nm = Device.temp_count()
+	local decal = RenderWorld.decal_instance(self._rw, self._unit_id)
+	if decal then
+		RenderWorld.decal_set_texture(self._rw, decal, texture)
+		RenderWorld.decal_set_color(self._rw, decal, Vector3(cr, cg, cb))
+		RenderWorld.decal_set_opacity(self._rw, decal, opacity)
+		RenderWorld.decal_set_sort_order(self._rw, decal, sort_order)
+	else
+		decal = RenderWorld.decal_create(self._rw
+			, self._unit_id
+			, texture
+			, Vector3(cr, cg, cb)
+			, opacity
+			, sort_order
+			)
+		self:invalidate_obb()
+	end
+	RenderWorld.decal_set_visible(self._rw, decal, visible and not self._hidden)
+	RenderWorld.decal_set_cull_mask(self._rw, decal, cull_mask)
+	Device.set_temp_count(nv, nq, nm)
+end
+
 function UnitBox:set_animation_state_machine(state_machine_resource)
 	local animation_state_machine = World.animation_state_machine(self._world)
 	local state_machine = AnimationStateMachine.instance(animation_state_machine, self._unit_id)
@@ -616,7 +650,7 @@ function UnitBox:set_lod_group(level, mode)
 	end
 end
 
-function UnitBox:set_mesh(mesh_resource, geometry, visible, cast_shadows)
+function UnitBox:set_mesh(mesh_resource, geometry, visible, cast_shadows, render_layer)
 	self._mesh_visible = visible
 
 	local mesh = RenderWorld.mesh_instance(self._rw, self._unit_id)
@@ -625,6 +659,7 @@ function UnitBox:set_mesh(mesh_resource, geometry, visible, cast_shadows)
 		RenderWorld.mesh_set_material(self._rw, mesh, "default", "core/components/noop")
 		RenderWorld.mesh_set_visible(self._rw, mesh, visible and not self._hidden)
 		RenderWorld.mesh_set_cast_shadows(self._rw, mesh, cast_shadows)
+		RenderWorld.mesh_set_render_layer(self._rw, mesh, render_layer)
 		self:invalidate_obb()
 	end
 end

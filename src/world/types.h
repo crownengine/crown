@@ -338,6 +338,7 @@ INSTANCE_ID(MoverId)
 INSTANCE_ID(JointId)
 INSTANCE_ID(ScriptId)
 INSTANCE_ID(StateMachineId)
+INSTANCE_ID(DecalId)
 
 #undef INSTANCE_ID
 
@@ -357,7 +358,7 @@ struct MeshRendererDesc
 	StringId32 geometry_name;     ///< Name of geometry inside .mesh resource.
 	u32 flags;                    ///< RenderableFlags::Enum
 	u32 num_materials;           ///< Number of MaterialDesc entries following this header.
-	u32 _pad;
+	u32 render_layer;
 };
 
 /// Sprite renderer description.
@@ -415,6 +416,20 @@ struct LightDesc
 	f32 shadow_bias_normal; ///< Normalized shadow normal-offset bias.
 	u32 flags;         ///< RenderableFlags::Enum
 	Vector3 cookie_transform; ///< Scale followed by the local X/Y offsets.
+	u32 _pad;
+};
+
+/// Color projected along the negative local Z axis of a transform.
+///
+/// @ingroup World
+struct DecalDesc
+{
+	StringId64 texture;
+	Vector3 color;
+	f32 opacity;
+	u32 sort_order;
+	u32 flags;
+	u32 cull_mask;
 	u32 _pad;
 };
 

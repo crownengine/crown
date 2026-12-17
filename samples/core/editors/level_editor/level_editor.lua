@@ -1833,12 +1833,12 @@ function LevelEditor:add_camera_component(id, component_id, projection, fov, far
 	World.camera_set_orthographic_size(self._world, camera, orthographic_size)
 end
 
-function LevelEditor:add_mesh_component(id, component_id, mesh_resource, geometry_name, visible, cast_shadows)
+function LevelEditor:add_mesh_component(id, component_id, mesh_resource, geometry_name, visible, cast_shadows, render_layer)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
 	if RenderWorld.mesh_instance(self._rw, unit_id) ~= nil then return end
 	RenderWorld.mesh_create(self._rw, unit_id, mesh_resource, geometry_name, "core/components/noop", visible)
-	unit_box:set_mesh(mesh_resource, geometry_name, visible, cast_shadows)
+	unit_box:set_mesh(mesh_resource, geometry_name, visible, cast_shadows, render_layer)
 end
 
 function LevelEditor:add_sprite_component(id, component_id, sprite_resource, material_resource, layer, depth, visible, flip_x, flip_y)
@@ -2093,6 +2093,12 @@ function LevelEditor:unit_destroy_component_type(id, component_type)
 	elseif component_type == "light" then
 		local inst = RenderWorld.light_instance(self._rw, unit_id)
 		if inst then RenderWorld.light_destroy(self._rw, inst) end
+	elseif component_type == "decal" then
+		local inst = RenderWorld.decal_instance(self._rw, unit_id)
+		if inst then
+			RenderWorld.decal_destroy(self._rw, inst)
+			unit_box:invalidate_obb()
+		end
 	elseif component_type == "fog" then
 		local inst = RenderWorld.fog_instance(self._rw, unit_id)
 		if inst then RenderWorld.fog_destroy(self._rw, inst) end
@@ -2227,7 +2233,7 @@ function LevelEditor:align_to_camera_view()
 
 	local camera_pose = self._camera:local_pose()
 	local target_pose = camera_pose
-	if selected:is_light() then
+	if selected:is_light() or selected:is_decal() then
 		target_pose = Matrix4x4.from_axes(Matrix4x4.x(camera_pose)
 			, Matrix4x4.z(camera_pose)
 			, -Matrix4x4.y(camera_pose)

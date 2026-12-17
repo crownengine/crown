@@ -34,8 +34,6 @@ render_settings = {
 
 	// Whether cookie textures are enabled for lights (sun and local lights alike).
 	// lights_cookie_enabled = true
-	// Fixed total size of the shared atlas that light cookies are packed into.
-	// lights_cookie_atlas_size = [ 1024 1024 ]
 
 	// Distance from camera at which local lights start to fade.
 	// local_lights_distance_culling_fade = 30
@@ -59,6 +57,12 @@ render_settings = {
 	// Render the scene at a lower resolution and upscales it to fill the window.
 	// 0.5 means half the width and height.
 	// render_scale = 1
+
+	// Fixed size of the RGBA8 atlas shared by light cookies and decals.
+	// projection_atlas_size = [ 1024 1024 ]
+
+	// Whether decals projection is enabled.
+	// decals_enabled = true
 }
 
 // Shader libraries to load at boot.

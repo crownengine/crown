@@ -20,6 +20,7 @@ struct TextureResource
 	bgfx::TextureHandle handle;
 	u16 width;
 	u16 height;
+	u64 generation;
 };
 
 } // namespace crown

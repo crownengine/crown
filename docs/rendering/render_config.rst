@@ -20,6 +20,13 @@ This block contains a number of global rendering settings. Each setting in this
 block can be overridden via the :ref:`Boot Config <boot.config reference>` on a
 general or per-platform basis.
 
+Light cookies and :ref:`Decals` share a texture atlas. Set
+``projection_atlas_size`` to ``[width height]`` in pixels. Textures that
+do not fit in the atlas are skipped.
+
+Use ``lights_cookie_enabled`` and ``decals_enabled`` to enable or disable
+light cookies and decals independently.
+
 The shaders block
 -----------------
 

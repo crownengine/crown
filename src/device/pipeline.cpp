@@ -63,7 +63,7 @@ bgfx::VertexLayout PosTexCoord0Vertex::ms_layout;
  * Copyright 2011-2017 Branimir Karadzic. All rights reserved.
  * License: https://github.com/bkaradzic/bgfx#license-bsd-2-clause
  */
-void screenSpaceQuad(float _textureWidth, float _textureHeight, float _texelHalf, bool _originBottomLeft, float _width = 1.0f, float _height = 1.0f)
+static bool screenSpaceQuad(float _textureWidth, float _textureHeight, float _texelHalf, bool _originBottomLeft, float _width = 1.0f, float _height = 1.0f)
 {
 	if (3 == bgfx::getAvailTransientVertexBuffer(3, PosTexCoord0Vertex::ms_layout)) {
 		bgfx::TransientVertexBuffer tvb;
@@ -113,7 +113,10 @@ void screenSpaceQuad(float _textureWidth, float _textureHeight, float _texelHalf
 		vertex[2].m_v = minv;
 
 		bgfx::setVertexBuffer(0, &tvb);
+		return true;
 	}
+
+	return false;
 }
 
 struct PosVertex
@@ -192,7 +195,7 @@ Pipeline::Pipeline(ShaderManager &sm)
 	, _sun_shadow_map_frame_buffer(BGFX_INVALID_HANDLE)
 	, _local_lights_shadow_map_texture(BGFX_INVALID_HANDLE)
 	, _local_lights_shadow_map_frame_buffer(BGFX_INVALID_HANDLE)
-	, _lights_data_buffer {Array<Vector4>(default_allocator()), Array<Vector4>(default_allocator())}
+	, _lights_data_buffer()
 	, _lights_cpu(&_lights_data_buffer[0])
 	, _lights_gpu(&_lights_data_buffer[1])
 	, _bones_data_sampler(BGFX_INVALID_HANDLE)
@@ -203,11 +206,7 @@ Pipeline::Pipeline(ShaderManager &sm)
 	, _bones_data {Array<Matrix4x4>(default_allocator()), Array<Matrix4x4>(default_allocator())}
 	, _bones_cpu(&_bones_data[0])
 	, _bones_gpu(&_bones_data[1])
-	, _u_lights_cookie_atlas(BGFX_INVALID_HANDLE)
-	, _lights_cookie_atlas_texture(BGFX_INVALID_HANDLE)
-	, _lights_cookie_atlas_frame_buffer(BGFX_INVALID_HANDLE)
-	, _lights_cookie_atlas_packer(NULL)
-	, _lights_cookie_atlas_packer_nodes(NULL)
+	, _projection_atlas()
 	, _bloom_map(BGFX_INVALID_HANDLE)
 	, _map_pixel_size(BGFX_INVALID_HANDLE)
 	, _bloom_params(BGFX_INVALID_HANDLE)
@@ -284,10 +283,11 @@ void Pipeline::create(u16 width
 	_u_local_lights_params = bgfx::createUniform("u_local_lights_params", bgfx::UniformType::Vec4);
 
 	_lights_num = bgfx::createUniform("u_lights_num", bgfx::UniformType::Vec4, 1);
+	_decal_indices = bgfx::createUniform("u_decal_indices", bgfx::UniformType::Vec4, MAX_NUM_DECALS/4);
 	_lights_data = bgfx::createUniform("u_lights_data", bgfx::UniformType::Sampler);
 	_ambient_color = bgfx::createUniform("u_ambient_color", bgfx::UniformType::Vec4);
 	_lights_data_texture = bgfx::createTexture2D(MAX_NUM_LIGHTS * LIGHT_SIZE
-		, 1
+		, 2
 		, false
 		, 1
 		, bgfx::TextureFormat::RGBA32F
@@ -302,38 +302,7 @@ void Pipeline::create(u16 width
 	_bones_texture_height = min(u32(16384), u32(bgfx::getCaps()->limits.maxTextureSize));
 	CE_ASSERT(bgfx::getCaps()->limits.maxTextureSize >= 64, "Bone texture requires a minimum width of 64 texels");
 
-	_u_lights_cookie_atlas = bgfx::createUniform("u_lights_cookie_atlas", bgfx::UniformType::Sampler);
-	if ((_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) != 0
-		&& !bgfx::isTextureValid(0, false, 1, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_RT)
-		) {
-		// Renderer does not support RGBA8 render targets; fall back to no cookies.
-		_render_settings.flags &= ~RenderSettingsFlags::LIGHTS_COOKIE;
-	}
-	if ((_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) != 0) {
-		const u16 atlas_w = (u16)_render_settings.lights_cookie_atlas_size.x;
-		const u16 atlas_h = (u16)_render_settings.lights_cookie_atlas_size.y;
-		_lights_cookie_atlas_texture = bgfx::createTexture2D(atlas_w
-			, atlas_h
-			, false
-			, 1
-			, bgfx::TextureFormat::RGBA8
-			, BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP
-			);
-		_lights_cookie_atlas_frame_buffer = bgfx::createFrameBuffer(1, &_lights_cookie_atlas_texture);
-		_lights_cookie_atlas_packer = (stbrp_context *)default_allocator().allocate(sizeof(stbrp_context));
-		_lights_cookie_atlas_packer_nodes = (stbrp_node *)default_allocator().allocate(sizeof(stbrp_node) * atlas_w);
-	} else {
-		// Keep the sampler valid when light cookies are disabled or unsupported.
-		const u32 pixel = 0x00000000;
-		_lights_cookie_atlas_texture = bgfx::createTexture2D(1
-			, 1
-			, false
-			, 1
-			, bgfx::TextureFormat::RGBA8
-			, BGFX_TEXTURE_NONE
-			, bgfx::copy(&pixel, sizeof(pixel))
-			);
-	}
+	_projection_atlas.create(_render_settings);
 
 	_bloom_map = bgfx::createUniform("s_bloom_map", bgfx::UniformType::Sampler);
 	_map_pixel_size = bgfx::createUniform("u_map_pixel_size", bgfx::UniformType::Vec4);
@@ -380,23 +349,12 @@ void Pipeline::destroy()
 	_lights_data = BGFX_INVALID_HANDLE;
 	bgfx::destroy(_ambient_color);
 	_ambient_color = BGFX_INVALID_HANDLE;
+	bgfx::destroy(_decal_indices);
+	_decal_indices = BGFX_INVALID_HANDLE;
 	bgfx::destroy(_lights_num);
 	_lights_num = BGFX_INVALID_HANDLE;
 
-	// Destroy light cookie resources.
-	bgfx::destroy(_u_lights_cookie_atlas);
-	_u_lights_cookie_atlas = BGFX_INVALID_HANDLE;
-	if (bgfx::isValid(_lights_cookie_atlas_frame_buffer))
-		bgfx::destroy(_lights_cookie_atlas_frame_buffer);
-	_lights_cookie_atlas_frame_buffer = BGFX_INVALID_HANDLE;
-	bgfx::destroy(_lights_cookie_atlas_texture);
-	_lights_cookie_atlas_texture = BGFX_INVALID_HANDLE;
-	if (_lights_cookie_atlas_packer != NULL) {
-		default_allocator().deallocate(_lights_cookie_atlas_packer);
-		default_allocator().deallocate(_lights_cookie_atlas_packer_nodes);
-		_lights_cookie_atlas_packer = NULL;
-		_lights_cookie_atlas_packer_nodes = NULL;
-	}
+	_projection_atlas.destroy();
 
 	// Destroy local-lights shadow map resources.
 	bgfx::destroy(_u_local_lights_params);
@@ -534,23 +492,39 @@ void Pipeline::destroy_exports()
 
 void Pipeline::begin_frame()
 {
-	array::clear(*_lights_cpu);
+	_projection_atlas._num_cached = _projection_atlas._num_requests;
+	_projection_atlas._num_requests = 0;
+	_projection_atlas._num_resolved = 0;
+	_lights_cpu->num_light_vectors = 0;
+	_lights_cpu->num_decal_vectors = 0;
 	_bones_row = 0;
 	array::clear(*_bones_cpu);
 }
 
 void Pipeline::end_frame()
 {
-	if (array::size(*_lights_cpu) != 0) {
-		exchange(_lights_cpu, _lights_gpu);
+	exchange(_lights_cpu, _lights_gpu);
+	if (_lights_gpu->num_light_vectors != 0) {
 		bgfx::updateTexture2D(_lights_data_texture
 			, 0
 			, 0
 			, 0
 			, 0
-			, (u16)array::size(*_lights_gpu)
+			, (u16)_lights_gpu->num_light_vectors
 			, 1
-			, bgfx::makeRef(array::begin(*_lights_gpu), array::size(*_lights_gpu) * sizeof(Vector4))
+			, bgfx::makeRef(_lights_gpu->lights, _lights_gpu->num_light_vectors * sizeof(Vector4))
+			);
+	}
+
+	if (_lights_gpu->num_decal_vectors != 0) {
+		bgfx::updateTexture2D(_lights_data_texture
+			, 0
+			, 0
+			, 0
+			, 1
+			, (u16)_lights_gpu->num_decal_vectors
+			, 1
+			, bgfx::makeRef(_lights_gpu->decals, _lights_gpu->num_decal_vectors * sizeof(Vector4))
 			);
 	}
 
@@ -572,11 +546,12 @@ void Pipeline::add_lights_data(const Vector4 *data, u32 num)
 {
 	CE_ASSERT(num > 0, "Light data must not be empty");
 	CE_ASSERT(num % LIGHT_SIZE == 0, "Light data must contain complete lights");
-	CE_ASSERT(array::size(*_lights_cpu) + num <= MAX_NUM_LIGHTS * LIGHT_SIZE, "Lights data texture capacity exceeded");
-	const u32 offset = array::size(*_lights_cpu);
-	array::push(*_lights_cpu, data, num);
+	const u32 offset = _lights_cpu->num_light_vectors;
+	CE_ASSERT(offset + num <= countof(_lights_cpu->lights), "Lights data texture capacity exceeded");
+	memcpy(_lights_cpu->lights + offset, data, num * sizeof(Vector4));
+	_lights_cpu->num_light_vectors += num;
 	for (u32 i = offset; i < offset + num; i += LIGHT_SIZE)
-		(*_lights_cpu)[i] = to_linear((*_lights_cpu)[i]);
+		_lights_cpu->lights[i] = to_linear(_lights_cpu->lights[i]);
 }
 
 void Pipeline::add_bones_data(u32 &row, const Matrix4x4 *bones, u32 num_bones)
@@ -859,28 +834,12 @@ void Pipeline::reset(u16 width, u16 height)
 		} else if (id >= View::SM_LOCAL_0 && id < View::SM_LOCAL_LAST) {
 			view_name = "sm_local_lights";
 			bgfx::setViewFrameBuffer(id, _local_lights_shadow_map_frame_buffer);
-		} else if (id == View::LOCAL_LIGHTS_COOKIE_ATLAS_CLEAR) {
-			view_name = "lights_cookie_atlas_clear";
-			if ((_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) != 0) {
-				bgfx::setViewFrameBuffer(id, _lights_cookie_atlas_frame_buffer);
-				bgfx::setViewRect(id
-					, 0
-					, 0
-					, (u16)_render_settings.lights_cookie_atlas_size.x
-					, (u16)_render_settings.lights_cookie_atlas_size.y
-					);
-				bgfx::setViewClear(id, BGFX_CLEAR_COLOR, 0x00000000, 1.0f, 0);
-			}
-		} else if (id >= View::LOCAL_LIGHTS_COOKIE_ATLAS_0 && id < View::LOCAL_LIGHTS_COOKIE_ATLAS_LAST) {
-			view_name = "lights_cookie_atlas";
-			if ((_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) != 0) {
-				bgfx::setViewFrameBuffer(id, _lights_cookie_atlas_frame_buffer);
+		} else if (id >= View::PROJECTION_ATLAS_0 && id < View::PROJECTION_ATLAS_LAST) {
+			view_name = "projection_atlas";
+			if (bgfx::isValid(_projection_atlas._frame_buffer)) {
+				bgfx::setViewFrameBuffer(id, _projection_atlas._frame_buffer);
 				bgfx::setViewTransform(id, NULL, ortho);
 			}
-		} else if (id == View::LIGHTS) {
-			view_name = "lights_data";
-			if (_output == PipelineOutput::OFFSCREEN)
-				bgfx::setViewFrameBuffer(id, _colors[0]);
 		} else if (id == View::MESH) {
 			view_name = "mesh";
 			bgfx::setViewClear(id, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x080808ff, 1.0f, 0);
@@ -1411,56 +1370,191 @@ void Pipeline::render(u16 width, u16 height, const Matrix4x4 &view, const Matrix
 	}
 }
 
-void Pipeline::begin_light_cookie_atlas()
+void ProjectionAtlas::create(RenderSettings &settings)
 {
-	if ((_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) == 0)
-		return;
+	_sampler = bgfx::createUniform("u_projection_atlas", bgfx::UniformType::Sampler);
+	_frame_buffer = BGFX_INVALID_HANDLE;
+	_num_requests = 0;
+	_num_resolved = 0;
+	_num_cached = 0;
+	_num_packed = 0;
+	_repack_next_frame = false;
 
-	const u16 width = (u16)_render_settings.lights_cookie_atlas_size.x;
-	const u16 height = (u16)_render_settings.lights_cookie_atlas_size.y;
-	stbrp_init_target(_lights_cookie_atlas_packer
-		, width
-		, height
-		, _lights_cookie_atlas_packer_nodes
-		, width
+	const u32 features = RenderSettingsFlags::LIGHTS_COOKIE | RenderSettingsFlags::DECALS;
+	const bgfx::Caps *caps = bgfx::getCaps();
+	if ((settings.flags & features) == 0
+		|| settings.projection_atlas_size.x > caps->limits.maxTextureSize
+		|| settings.projection_atlas_size.y > caps->limits.maxTextureSize
+		|| !bgfx::isTextureValid(0, false, 1, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_RT)
+		) {
+		settings.flags &= ~features;
+		// The mesh shader still requires a valid sampler.
+		const u32 pixel = 0;
+		_texture = bgfx::createTexture2D(1
+			, 1
+			, false
+			, 1
+			, bgfx::TextureFormat::RGBA8
+			, BGFX_TEXTURE_NONE
+			, bgfx::copy(&pixel, sizeof(pixel))
+			);
+		return;
+	}
+
+	_width = (u16)settings.projection_atlas_size.x;
+	_height = (u16)settings.projection_atlas_size.y;
+	_texture = bgfx::createTexture2D(_width
+		, _height
+		, false
+		, 1
+		, bgfx::TextureFormat::RGBA8
+		, BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP
 		);
-	bgfx::touch(View::LOCAL_LIGHTS_COOKIE_ATLAS_CLEAR);
+	_frame_buffer = bgfx::createFrameBuffer(1, &_texture);
+
+	_packer = (stbrp_context *)default_allocator().allocate(sizeof(stbrp_context));
+	_nodes = (stbrp_node *)default_allocator().allocate(sizeof(stbrp_node)*_width);
+	stbrp_init_target(_packer, _width, _height, _nodes, _width);
+
+	// Index by GPU handle and check the generation in case the handle was reused.
+	_entries = (Entry *)default_allocator().allocate(sizeof(Entry)*caps->limits.maxTextures);
+	memset(_entries, 0, sizeof(Entry)*caps->limits.maxTextures);
 }
 
-Vector4 Pipeline::add_light_cookie(u16 &view, bgfx::TextureHandle texture, u16 width, u16 height)
+void ProjectionAtlas::destroy()
 {
-	if ((_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) == 0)
-		return VECTOR4_ZERO;
+	if (bgfx::isValid(_frame_buffer)) {
+		bgfx::destroy(_frame_buffer);
+		default_allocator().deallocate(_packer);
+		default_allocator().deallocate(_nodes);
+		default_allocator().deallocate(_entries);
+	}
+	bgfx::destroy(_texture);
+	bgfx::destroy(_sampler);
+}
 
-	stbrp_rect packed = { 0, width, height, 0, 0, 0 };
-	stbrp_pack_rects(_lights_cookie_atlas_packer, &packed, 1);
-	if (!packed.was_packed)
-		return VECTOR4_ZERO;
+u32 ProjectionAtlas::request(const ProjectionTexture &texture)
+{
+	if (!bgfx::isValid(texture.handle)
+		|| texture.width > _width
+		|| texture.height > _height
+		)
+		return UINT32_MAX;
 
-	CE_ASSERT(view < View::LOCAL_LIGHTS_COOKIE_ATLAS_LAST, "Too many light cookies");
-	bgfx::setViewRect(view, packed.x, packed.y, width, height);
-	const u32 sampler_flags = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
-	bgfx::setTexture(0, _color_map, texture, sampler_flags);
-	screenSpaceQuad(width, height, 0.0f, bgfx::getCaps()->originBottomLeft);
-	bgfx::setState(_blit_shader.state);
-	bgfx::submit(view++, _blit_shader.program);
+	for (u32 i = 0; i < _num_requests; ++i) {
+		if (_requests[i].tile.generation == texture.generation)
+			return i;
+	}
 
-	const f32 atlas_w = _render_settings.lights_cookie_atlas_size.x;
-	const f32 atlas_h = _render_settings.lights_cookie_atlas_size.y;
-	const f32 min_v = bgfx::getCaps()->originBottomLeft
-		? atlas_h - f32(packed.y) - f32(height) + 0.5f
-		: f32(packed.y) + 0.5f
-		;
-	const f32 max_v = bgfx::getCaps()->originBottomLeft
-		? atlas_h - f32(packed.y) - 0.5f
-		: f32(packed.y) + f32(height) - 0.5f
-		;
-	return {
-		(f32(packed.x) + 0.5f) / atlas_w,
-		min_v / atlas_h,
-		(f32(packed.x) + f32(width) - 0.5f) / atlas_w,
-		max_v / atlas_h
-	};
+	if (_num_requests == MAX_NUM_PROJECTIONS)
+		return UINT32_MAX;
+
+	Request &r = _requests[_num_requests];
+	if (_num_requests >= _num_cached || r.tile.generation != texture.generation) {
+		r.tile = { texture.generation, 0, 0, texture.width, texture.height };
+		r.texture = texture.handle;
+		_num_cached = 0;
+	}
+	return _num_requests++;
+}
+
+void ProjectionAtlas::resolve(Pipeline &pipeline)
+{
+	const u32 num = _num_requests;
+	const u32 first = _num_resolved;
+	_num_resolved = num;
+
+	// Reuse the matching prefix of last frame's requests, including misses.
+	bool repack = first == 0 && _repack_next_frame;
+	if (first == num || (!repack && num <= _num_cached))
+		return;
+
+	const bool flip = bgfx::getCaps()->originBottomLeft;
+	for (u32 i = first; i < num; ) {
+		if (repack && i == 0) {
+			// The skyline packer cannot free individual tiles. Start over
+			// with just the visible set in priority order.
+			stbrp_init_target(_packer, _width, _height, _nodes, _width);
+			_num_cached = 0;
+			_num_packed = 0;
+			_repack_next_frame = false;
+		}
+
+		Request &r = _requests[i];
+		Entry &tile = r.tile;
+		const Entry &old = _entries[r.texture.idx];
+		if (!repack && tile.width == old.width && tile.height == old.height) {
+			tile.x = old.x;
+			tile.y = old.y;
+		} else {
+			stbrp_rect packed = { 0, tile.width, tile.height, 0, 0, 0 };
+			stbrp_pack_rects(_packer, &packed, 1);
+			if (!packed.was_packed) {
+				if (!repack && first == 0) {
+					repack = true;
+					i = 0;
+					continue;
+				}
+
+				// Earlier worlds already reference their tiles. Defer a repack
+				// until the next frame only if there are unused tiles to reclaim.
+				if (first != 0 && !_repack_next_frame) {
+					u32 used = 0;
+					for (u32 j = 0; j < i; ++j)
+						used += _requests[j].rect.z != 0.0f;
+					_repack_next_frame = used < _num_packed;
+				}
+
+				r.rect = VECTOR4_ZERO;
+				++i;
+				continue;
+			}
+			++_num_packed;
+			tile.x = packed.x;
+			tile.y = packed.y;
+		}
+
+		r.blit = old.generation != tile.generation || old.x != tile.x || old.y != tile.y;
+		const u16 y = flip ? _height - tile.y - tile.height : tile.y;
+		r.rect = {
+			(tile.x + 0.5f) / _width,
+			(y + 0.5f) / _height,
+			(tile.x + tile.width - 0.5f) / _width,
+			(y + tile.height - 0.5f) / _height
+		};
+		++i;
+	}
+
+	if (repack)
+		memset(_entries, 0, sizeof(Entry)*bgfx::getCaps()->limits.maxTextures);
+
+	u16 view = View::PROJECTION_ATLAS_0 + first;
+	for (u32 i = first; i < num; ++i) {
+		Request &r = _requests[i];
+		if (r.rect.z == 0.0f)
+			continue;
+
+		const Entry &tile = r.tile;
+		if (r.blit && !screenSpaceQuad(tile.width, tile.height, 0.0f, flip)) {
+			r.rect = VECTOR4_ZERO;
+			_repack_next_frame = true;
+			continue;
+		}
+
+		_entries[r.texture.idx] = tile;
+		if (!r.blit)
+			continue;
+
+		bgfx::setViewRect(view, tile.x, tile.y, tile.width, tile.height);
+		bgfx::setTexture(0, pipeline._color_map, r.texture, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
+		bgfx::setState(pipeline._blit_shader.state);
+		bgfx::submit(view++, pipeline._blit_shader.program);
+	}
+}
+
+Vector4 ProjectionAtlas::rect(u32 request) const
+{
+	return request == UINT32_MAX ? VECTOR4_ZERO : _requests[request].rect;
 }
 
 void Pipeline::reload_shaders(const ShaderResource *old_resource, const ShaderResource *new_resource)

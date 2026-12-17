@@ -347,6 +347,11 @@ public GLib.Menu make_spawn_menu()
 	mi.set_detailed_action("app.sound-source");
 	ms.append_item(mi);
 
+	mi = new GLib.MenuItem(_("Decal"), null);
+	mi.set_detailed_action("app.set-placeable");
+	mi.set_attribute_value("target", new GLib.Variant.tuple({ OBJECT_TYPE_UNIT, "core/units/decal" }));
+	ms.append_item(mi);
+
 	menu.append_section(null, ms);
 	ms = new GLib.Menu();
 

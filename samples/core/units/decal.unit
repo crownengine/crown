@@ -1,0 +1,41 @@
+_guid = "408e8fc2-7788-4981-999f-85d8fff5c476"
+_type = "unit"
+components = [
+	{
+		_guid = "25b5c1e8-d951-4b20-83d5-2ed6e8eaa7ed"
+		_type = "transform"
+		data = {
+			position = [ 0 0 0 ]
+			rotation = [ 0 0 0 1 ]
+			scale = [ 1 1 1 ]
+		}
+	}
+	{
+		_guid = "bd139b16-58bf-47d7-a1ef-fd269db5ecf2"
+		_type = "decal"
+		data = {
+			color = [ 1 1 1 ]
+			opacity = 1
+			sort_order = 0
+			visible = true
+		}
+	}
+	{
+		_guid = "bbd70c19-2e48-4afd-9395-928a27b50f5d"
+		_type = "mesh_renderer"
+		data = {
+			cast_shadows = false
+			geometry_name = "Decal"
+			material = "core/units/decal"
+			mesh_resource = "core/units/decal"
+			visible = true
+		}
+	}
+	{
+		_guid = "bdad9992-f6fe-4b43-b892-7a48fc17bf5b"
+		_type = "script"
+		data = {
+			script_resource = "core/units/common"
+		}
+	}
+]

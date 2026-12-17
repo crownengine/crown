@@ -101,9 +101,30 @@ namespace render_settings
 			} else if (cur->first == "local_lights_shadow_map_size") {
 				Value v; v.type = Value::VECTOR2; v.value.v2 = RETURN_IF_ERROR(sjson::parse_vector2(cur->second));
 				hash_map::set(rs, cur->first.to_string_id(), v);
-			} else if (cur->first == "lights_cookie_atlas_size") {
-				Value v; v.type = Value::VECTOR2; v.value.v2 = RETURN_IF_ERROR(sjson::parse_vector2(cur->second));
-				hash_map::set(rs, cur->first.to_string_id(), v);
+			} else if (cur->first == "projection_atlas_size" || cur->first == "lights_cookie_atlas_size") {
+				// Canonicalize the alias per block, before applying platform and user overrides.
+				if (cur->first == "lights_cookie_atlas_size" && json_object::has(obj, "projection_atlas_size"))
+					continue;
+
+				JsonArray dimensions(ta);
+				RETURN_IF_ERROR(sjson::parse_array(dimensions, cur->second));
+				if (array::size(dimensions) != 2) {
+					loge(RENDER_CONFIG_RESOURCE, "Expected two dimensions for projection_atlas_size");
+					return -1;
+				}
+
+				Value v;
+				v.type = Value::VECTOR2;
+				v.value.v2.x = RETURN_IF_ERROR(sjson::parse_float(dimensions[0]));
+				v.value.v2.y = RETURN_IF_ERROR(sjson::parse_float(dimensions[1]));
+				const Vector2 size = v.value.v2;
+				if (size.x < 1.0f || size.x > UINT16_MAX || size.x != (u16)size.x
+					|| size.y < 1.0f || size.y > UINT16_MAX || size.y != (u16)size.y
+					) {
+					loge(RENDER_CONFIG_RESOURCE, "Expected positive integer dimensions for projection_atlas_size");
+					return -1;
+				}
+				hash_map::set(rs, STRING_ID_32("projection_atlas_size", UINT32_C(0x7f68aa18)), v);
 			} else if (cur->first == "lights_cookie_enabled") {
 				Value v; v.type = Value::BOOL; v.value.b = RETURN_IF_ERROR(sjson::parse_bool(cur->second));
 				hash_map::set(rs, cur->first.to_string_id(), v);
@@ -144,6 +165,9 @@ namespace render_settings
 				hash_map::set(rs, cur->first.to_string_id(), v);
 			} else if (cur->first == "render_scale") {
 				Value v; v.type = Value::FLOAT; v.value.f = RETURN_IF_ERROR(sjson::parse_float(cur->second));
+				hash_map::set(rs, cur->first.to_string_id(), v);
+			} else if (cur->first == "decals_enabled") {
+				Value v; v.type = Value::BOOL; v.value.b = RETURN_IF_ERROR(sjson::parse_bool(cur->second));
 				hash_map::set(rs, cur->first.to_string_id(), v);
 			} else {
 				logw(RENDER_CONFIG_RESOURCE
@@ -201,8 +225,8 @@ namespace render_settings
 				rs.local_lights_shadow_map_size = v.value.v2;
 				rs.shadow_map_params[0].z = 1.0f / v.value.v2.x;
 				rs.shadow_map_params[0].w = 1.0f / v.value.v2.y;
-			} else if (key == STRING_ID_32("lights_cookie_atlas_size", UINT32_C(0x007deecb))) {
-				rs.lights_cookie_atlas_size = v.value.v2;
+			} else if (key == STRING_ID_32("projection_atlas_size", UINT32_C(0x7f68aa18))) {
+				rs.projection_atlas_size = v.value.v2;
 			} else if (key == STRING_ID_32("lights_cookie_enabled", UINT32_C(0x9b57d075))) {
 				set_flag(rs.flags, RenderSettingsFlags::LIGHTS_COOKIE, v.value.b);
 			} else if (key == STRING_ID_32("local_lights_shadow_map_quality", UINT32_C(0xb6891b6e))) {
@@ -229,6 +253,8 @@ namespace render_settings
 				rs.lod_fade_duration = v.value.f;
 			} else if (key == STRING_ID_32("render_scale", UINT32_C(0x5fd07d23))) {
 				rs.render_scale = clamp(v.value.f, 0.25f, 1.0f);
+			} else if (key == STRING_ID_32("decals_enabled", UINT32_C(0xed52ff60))) {
+				set_flag(rs.flags, RenderSettingsFlags::DECALS, v.value.b);
 			} else {
 				logw(RENDER_CONFIG_RESOURCE
 					, "Unknown render_settings property 0x%08x"
@@ -280,6 +306,7 @@ namespace render_config_resource_internal
 			| RenderSettingsFlags::SUN_SHADOW_CONTRIBUTION_CULLING
 			| RenderSettingsFlags::BLOOM
 			| RenderSettingsFlags::LIGHTS_COOKIE
+			| RenderSettingsFlags::DECALS
 			;
 		rcr.render_settings.sun_shadow_map_size = { 4096.0f, 4096.0f };
 		rcr.render_settings.local_lights_shadow_map_size = { 2048.0f, 2048.0f };
@@ -306,7 +333,7 @@ namespace render_config_resource_internal
 		rcr.render_settings.local_lights_distance_culling_cutoff = 60.0f;
 		rcr.render_settings.lod_fade_duration = 0.2f;
 		rcr.render_settings.msaa_quality = msaa_quality_samples(STRING_ID_32("ultra", UINT32_C(0xf13839af)));
-		rcr.render_settings.lights_cookie_atlas_size = { 1024.0f, 1024.0f };
+		rcr.render_settings.projection_atlas_size = { 1024.0f, 1024.0f };
 		rcr.render_settings.render_scale = 1.0f;
 
 		// Parse.
@@ -340,7 +367,7 @@ namespace render_config_resource_internal
 		opts.write(rcr.render_settings.local_lights_distance_culling_cutoff);
 		opts.write(rcr.render_settings.lod_fade_duration);
 		opts.write(rcr.render_settings.msaa_quality);
-		opts.write(rcr.render_settings.lights_cookie_atlas_size);
+		opts.write(rcr.render_settings.projection_atlas_size);
 		opts.write(rcr.render_settings.render_scale);
 
 		return 0;

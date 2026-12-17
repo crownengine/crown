@@ -6,6 +6,7 @@
 #pragma once
 
 #include "core/containers/types.h"
+#include "device/types.h"
 #include "resource/material_resource.h"
 #include "resource/render_config_resource.h"
 #include "resource/shader_resource.h"
@@ -27,7 +28,12 @@ struct stbrp_node;
 #define LOCAL_LIGHTS_MAX_SHADOW_CASTERS 16 // Maximum number of local shadow-casting lights per frame.
 CE_STATIC_ASSERT(LOCAL_LIGHTS_MAX_SHADOW_CASTERS <= MAX_NUM_LIGHTS);
 #define LOCAL_LIGHTS_SM_MAX_VIEWS (LOCAL_LIGHTS_MAX_SHADOW_CASTERS * 4) // Worst case all omni casters.
-#define LOCAL_LIGHTS_COOKIE_ATLAS_SLOT 13
+#define DECAL_SIZE 5 // Size of a decal in vec4 units.
+#define MAX_NUM_DECALS 32
+CE_STATIC_ASSERT(MAX_NUM_DECALS * DECAL_SIZE <= MAX_NUM_LIGHTS * LIGHT_SIZE);
+CE_STATIC_ASSERT(MAX_NUM_DECALS % 4 == 0);
+#define MAX_NUM_PROJECTIONS (MAX_NUM_LIGHTS + MAX_NUM_DECALS)
+#define PROJECTION_ATLAS_SLOT 13
 #define BLOOM_MIPS 6
 
 struct View
@@ -36,21 +42,19 @@ struct View
 	{
 		CASCADE_CLEAR,
 		CASCADE_0,
-		CASCADE_LAST                    = CASCADE_0 + MAX_NUM_CASCADES,
-		SM_LOCAL_CLEAR                  = CASCADE_LAST,
+		CASCADE_LAST          = CASCADE_0 + MAX_NUM_CASCADES,
+		SM_LOCAL_CLEAR        = CASCADE_LAST,
 		SM_LOCAL_0,
-		SM_LOCAL_LAST                   = SM_LOCAL_0 + LOCAL_LIGHTS_SM_MAX_VIEWS,
-		LOCAL_LIGHTS_COOKIE_ATLAS_CLEAR = SM_LOCAL_LAST,
-		LOCAL_LIGHTS_COOKIE_ATLAS_0,
-		LOCAL_LIGHTS_COOKIE_ATLAS_LAST  = LOCAL_LIGHTS_COOKIE_ATLAS_0 + MAX_NUM_LIGHTS,
-		LIGHTS                          = LOCAL_LIGHTS_COOKIE_ATLAS_LAST,
-		MESH,
+		SM_LOCAL_LAST         = SM_LOCAL_0 + LOCAL_LIGHTS_SM_MAX_VIEWS,
+		PROJECTION_ATLAS_0    = SM_LOCAL_LAST,
+		PROJECTION_ATLAS_LAST = PROJECTION_ATLAS_0 + MAX_NUM_PROJECTIONS,
+		MESH                  = PROJECTION_ATLAS_LAST,
 		TRANSPARENT,
 		BLOOM_COPY,
 		BLOOM_DOWNSAMPLE_0,
-		BLOOM_DOWNSAMPLE_LAST           = BLOOM_DOWNSAMPLE_0 + BLOOM_MIPS - 1,
+		BLOOM_DOWNSAMPLE_LAST = BLOOM_DOWNSAMPLE_0 + BLOOM_MIPS - 1,
 		BLOOM_UPSAMPLE_0,
-		BLOOM_UPSAMPLE_LAST             = BLOOM_UPSAMPLE_0 + BLOOM_MIPS - 1,
+		BLOOM_UPSAMPLE_LAST   = BLOOM_UPSAMPLE_0 + BLOOM_MIPS - 1,
 		BLOOM_COMBINE,
 		VIGNETTE,
 		TONEMAP,
@@ -89,6 +93,64 @@ struct ExportBuffer
 	u32 generation;
 	u32 id;
 	State state;
+};
+
+/// Cached per light and decal so rendering never has to follow a resource pointer.
+struct ProjectionTexture
+{
+	bgfx::TextureHandle handle;
+	u16 width;
+	u16 height;
+	u64 generation;
+};
+
+/// Persistent texture tiles shared by light cookies and decals.
+struct ProjectionAtlas
+{
+	struct Entry
+	{
+		u64 generation;
+		u16 x, y;
+		u16 width, height;
+	};
+
+	struct Request
+	{
+		Entry tile;
+		bgfx::TextureHandle texture;
+		Vector4 rect;
+		bool blit;
+	};
+
+	bgfx::UniformHandle _sampler;
+	bgfx::TextureHandle _texture;
+	bgfx::FrameBufferHandle _frame_buffer;
+	stbrp_context *_packer;
+	stbrp_node *_nodes;
+	Entry *_entries;
+	Request _requests[MAX_NUM_PROJECTIONS];
+	u32 _num_requests;
+	u32 _num_resolved;
+	u32 _num_cached;
+	u32 _num_packed;
+	bool _repack_next_frame;
+	u16 _width;
+	u16 _height;
+
+	///
+	void create(RenderSettings &settings);
+
+	///
+	void destroy();
+
+	/// Request textures in descending priority. Repeated requests share a tile.
+	u32 request(const ProjectionTexture &texture);
+
+	/// Finish packing before any shader reads this frame's texture coordinates.
+	void resolve(Pipeline &pipeline);
+
+	/// Normalized texel-center bounds, or zero if the projection is unavailable.
+	Vector4 rect(u32 request) const;
 };
 
 /// Render pipeline.
@@ -147,13 +209,22 @@ struct Pipeline
 	bgfx::UniformHandle _u_local_lights_params;
 
 	// Lighting.
+	struct LightingData
+	{
+		Vector4 lights[MAX_NUM_LIGHTS * LIGHT_SIZE];
+		Vector4 decals[MAX_NUM_DECALS * DECAL_SIZE];
+		u32 num_light_vectors;
+		u32 num_decal_vectors;
+	};
+
 	bgfx::UniformHandle _lights_num;
+	bgfx::UniformHandle _decal_indices;
 	bgfx::UniformHandle _lights_data;
 	bgfx::UniformHandle _ambient_color;
 	bgfx::TextureHandle _lights_data_texture;
-	Array<Vector4> _lights_data_buffer[2]; // bgfx::makeRef needs the source to survive two bgfx::frame() calls.
-	Array<Vector4> *_lights_cpu;
-	Array<Vector4> *_lights_gpu;
+	LightingData _lights_data_buffer[2]; // Keep bgfx::makeRef data alive for two frames.
+	LightingData *_lights_cpu;
+	LightingData *_lights_gpu;
 	bgfx::UniformHandle _fog_data;
 	bgfx::UniformHandle _lighting_params;
 
@@ -167,12 +238,7 @@ struct Pipeline
 	Array<Matrix4x4> *_bones_cpu;
 	Array<Matrix4x4> *_bones_gpu;
 
-	// Light cookies.
-	bgfx::UniformHandle _u_lights_cookie_atlas;
-	bgfx::TextureHandle _lights_cookie_atlas_texture;
-	bgfx::FrameBufferHandle _lights_cookie_atlas_frame_buffer;
-	stbrp_context *_lights_cookie_atlas_packer; // Re-initialized every frame.
-	stbrp_node *_lights_cookie_atlas_packer_nodes; // Sized once for fixed atlas width.
+	ProjectionAtlas _projection_atlas;
 
 	// Bloom.
 	bgfx::FrameBufferHandle _bloom_frame_buffers[BLOOM_MIPS];
@@ -263,13 +329,6 @@ struct Pipeline
 
 	///
 	void draw_local_lights_stencil(u16 tile_size, u16 tile_cols);
-
-	///
-	void begin_light_cookie_atlas();
-
-	/// Packs @a texture into the atlas, renders it and returns its normalized
-	/// texel-center bounds. Returns zero if it does not fit.
-	Vector4 add_light_cookie(u16 &view, bgfx::TextureHandle texture, u16 width, u16 height);
 
 	///
 	void reload_shaders(const ShaderResource *old_resource, const ShaderResource *new_resource);

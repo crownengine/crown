@@ -756,6 +756,7 @@ public struct Unit
 				, unit.get_component_string(component_id, unit._db.property_index(component_id, STRING_ID_64("data.geometry_name", 0x040a59886a3e4a2d)))
 				, unit.get_component_bool  (component_id, unit._db.property_index(component_id, STRING_ID_64("data.visible", 0xad0490cc1fffda48)))
 				, unit.get_component_bool  (component_id, unit._db.property_index(component_id, STRING_ID_64("data.cast_shadows", 0xc2b3140260446694)), true)
+				, unit.get_component_uint32(component_id, unit._db.property_index(component_id, STRING_ID_64("data.render_layer", 0x772c837f69f258e5)), 1)
 				);
 			sb.append(s);
 			generate_mesh_material_commands(sb, unit_id, component_id, db);
@@ -922,6 +923,8 @@ public struct Unit
 				, unit.get_component_double (component_id, unit._db.property_index(component_id, STRING_ID_64("data.center_x", 0x6a91eb6d1e54a28c)))
 				, unit.get_component_double (component_id, unit._db.property_index(component_id, STRING_ID_64("data.center_y", 0x4cd541a241263696)))
 				));
+		} else if (component_type == STRING_ID_64(OBJECT_TYPE_DECAL, 0x130f2a9240fb2cb3)) {
+			generate_set_component_commands(sb, unit_id, component_id, db);
 		}
 	}
 
@@ -1146,6 +1149,7 @@ public struct Unit
 				, unit.get_component_string(component_id, unit._db.property_index(component_id, STRING_ID_64("data.geometry_name", 0x040a59886a3e4a2d)))
 				, unit.get_component_bool  (component_id, unit._db.property_index(component_id, STRING_ID_64("data.visible", 0xad0490cc1fffda48)))
 				, unit.get_component_bool  (component_id, unit._db.property_index(component_id, STRING_ID_64("data.cast_shadows", 0xc2b3140260446694)), true)
+				, unit.get_component_uint32(component_id, unit._db.property_index(component_id, STRING_ID_64("data.render_layer", 0x772c837f69f258e5)), 1)
 				));
 			generate_mesh_material_commands(sb, unit_id, component_id, db);
 		} else if (component_type == STRING_ID_64(OBJECT_TYPE_SPRITE_RENDERER, 0x3d7229ea6a1c2a3b)) {
@@ -1250,6 +1254,15 @@ public struct Unit
 				));
 		} else if (component_type == STRING_ID_64(OBJECT_TYPE_ANIMATION_STATE_MACHINE, 0x0d694773e87992ac)) {
 			/* No sync. */
+		} else if (component_type == STRING_ID_64(OBJECT_TYPE_DECAL, 0x130f2a9240fb2cb3)) {
+			sb.append(LevelEditorApi.set_decal(unit_id
+				, unit.get_component_resource(component_id, unit._db.property_index(component_id, STRING_ID_64("data.texture", 0x917809f6ad2a8c81)))
+				, unit.get_component_vector3(component_id, unit._db.property_index(component_id, STRING_ID_64("data.color", 0xac9624a15a2891c0)), VECTOR3_ONE)
+				, unit.get_component_double(component_id, unit._db.property_index(component_id, STRING_ID_64("data.opacity", 0x2c07d4a6871f2194)), 1.0)
+				, unit.get_component_uint32(component_id, unit._db.property_index(component_id, STRING_ID_64("data.sort_order", 0x4fa6414e858cb70e)))
+				, unit.get_component_bool(component_id, unit._db.property_index(component_id, STRING_ID_64("data.visible", 0xad0490cc1fffda48)), true)
+				, unit.get_component_uint32(component_id, unit._db.property_index(component_id, STRING_ID_64("data.cull_mask", 0x3d0a40748449a58b)), uint32.MAX)
+				));
 		} else {
 			logw("Unregistered component type `%s`".printf(db.type_name(component_type)));
 		}

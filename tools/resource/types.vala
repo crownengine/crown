@@ -58,6 +58,7 @@ const string OBJECT_TYPE_UNIFORM_VECTOR4         = "uniform_vector4";
 const string OBJECT_TYPE_UNIT                    = "unit";
 const string OBJECT_TYPE_VIGNETTE                = "vignette";
 const string OBJECT_TYPE_MESH_MATERIAL           = "mesh_material";
+const string OBJECT_TYPE_DECAL                   = "decal";
 
 // UI order reference table:
 //
@@ -70,6 +71,7 @@ const string OBJECT_TYPE_MESH_MATERIAL           = "mesh_material";
 //   sprite        1103
 //   lod_group     1104
 //   fog           1105
+//   decal         1106
 // physics         2000
 //   collider      2100
 //   actor         2101
@@ -352,6 +354,13 @@ public static void create_object_types(Database database)
 			label = _("Materials"),
 			object_type = STRING_ID_64(OBJECT_TYPE_MESH_MATERIAL, 0x6701353384dd782d),
 			fixed_set = true,
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.UINT32,
+			name = "data.render_layer",
+			deffault = (uint32)1,
+			tooltip = _("The mesh's 32-bit render layer mask."),
 		},
 	};
 	database.create_object_type(OBJECT_TYPE_MESH_RENDERER
@@ -1182,6 +1191,71 @@ public static void create_object_types(Database database)
 		, 1105
 		, _("Rendering")
 		, ObjectTypeFlags.UNIT_COMPONENT
+		);
+
+	properties =
+	{
+		PropertyDefinition()
+		{
+			type = PropertyType.RESOURCE,
+			name = "data.texture",
+			resource_type = OBJECT_TYPE_TEXTURE,
+			tooltip = _("Texture to project along local -Z. Leave empty to disable projection."),
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.VECTOR3,
+			name = "data.color",
+			editor = PropertyEditorType.COLOR,
+			min = VECTOR3_ZERO,
+			max = VECTOR3_ONE,
+			deffault = VECTOR3_ONE,
+			tooltip = _("Tint applied to the projected texture."),
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.DOUBLE,
+			name = "data.opacity",
+			min = 0.0,
+			max = 1.0,
+			deffault = 1.0,
+			tooltip = _("Multiplies the texture's alpha."),
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.UINT32,
+			name = "data.sort_order",
+			tooltip = _("Higher values draw on top of lower values."),
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.BOOL,
+			name = "data.visible",
+			deffault = true,
+			tooltip = _("Enable decal projection."),
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.UINT32,
+			name = "data.cull_mask",
+			deffault = uint32.MAX,
+			tooltip = _("Project onto meshes whose render layer shares a bit with this mask."),
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.DOUBLE,
+			name = "spawn_order",
+			deffault = 1.0,
+			hidden = true,
+			not_serialized = true,
+		},
+	};
+	database.create_object_type(OBJECT_TYPE_DECAL
+		, properties
+		, 1106
+		, _("Rendering")
+		, ObjectTypeFlags.UNIT_COMPONENT
+		, OBJECT_TYPE_TRANSFORM
 		);
 
 	properties =

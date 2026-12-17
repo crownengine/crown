@@ -25,6 +25,7 @@
 #include "resource/mesh_animation_resource.inl"
 #include "resource/mesh_skeleton_resource.h"
 #include "resource/render_config_resource.h"
+#include "resource/resource_loader.h"
 #include "resource/resource_manager.h"
 #include "resource/sprite_resource.inl"
 #include "resource/texture_resource.h"
@@ -87,11 +88,9 @@ static Sphere local_sphere(const RenderWorld::LightManager &lm, u32 i)
 	return s;
 }
 
-static Vector3 prepare_light_cookie(Pipeline &pipeline
-	, RenderWorld::LightManager::ShaderData &shader
-	, const RenderWorld::LightManager::CookieData &cookie
+static Vector3 prepare_light_cookie(RenderWorld::LightManager::ShaderData &shader
 	, const Matrix4x4 &world
-	, u16 &view
+	, const Vector4 &rect
 	)
 {
 	Vector3 light_up = y(world);
@@ -104,14 +103,7 @@ static Vector3 prepare_light_cookie(Pipeline &pipeline
 		bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f
 	};
 
-	shader.cookie_rect = VECTOR4_ZERO;
-	if (bgfx::isValid(cookie.handle)) {
-		shader.cookie_rect = pipeline.add_light_cookie(view
-			, cookie.handle
-			, cookie.width
-			, cookie.height
-			);
-	}
+	shader.cookie_rect = rect;
 	shader.has_cookie = shader.cookie_rect.z > 0.0f ? 1.0f : 0.0f;
 
 	return light_up;
@@ -131,6 +123,9 @@ static Sphere obb_sphere(const OBB &obb)
 	s.r = length(half);
 	return s;
 }
+
+static const OBB s_decal_obb = { MATRIX4X4_IDENTITY, { 0.5f, 0.5f, 0.5f } };
+static const Sphere s_decal_sphere = obb_sphere(s_decal_obb);
 
 struct ConvexPolyhedron
 {
@@ -218,6 +213,27 @@ static void calculate_shadow_region(ConvexPolyhedron &polyhedron
 
 namespace culling_set
 {
+	static void reserve(CullingSet &set, u32 num)
+	{
+		array::reserve(set.sphere_w, num);
+		array::reserve(set.obb_w, num);
+		array::reserve(set.id, num);
+		array::reserve(set.type, num);
+		array::reserve(set.visible, num);
+		array::reserve(set.render, num);
+	}
+
+	// Visible objects are added at sync time, so include pending instances.
+	static void reserve_objects(RenderWorld &rw, u32 num)
+	{
+		const u32 count = rw._mesh_manager._data.size
+			+ rw._sprite_manager._data.size
+			+ rw._lod_group_manager._data.size
+			+ rw._decal_manager._data.size
+			;
+		reserve(rw._cullable_objects, count + num);
+	}
+
 	static u32 find_object(const CullingSet &set, CullableType::Enum type, u32 object_id)
 	{
 		u32 num_objects = array::size(set.id);
@@ -306,6 +322,7 @@ namespace culling_set
 		const RenderWorld::SpriteManager::SpriteInstanceData &sid = rw._sprite_manager._data;
 		const RenderWorld::LodGroupManager::LodGroupInstanceData &lgid = rw._lod_group_manager._data;
 		const RenderWorld::LightManager::LightInstanceData &lid = rw._light_manager._data;
+		const RenderWorld::DecalManager::DecalInstanceData &did = rw._decal_manager._data;
 		const u32 num_objects = array::size(set.id);
 		for (u32 i = 0; i < num_objects; ++i) {
 			const u32 object_id = set.id[i];
@@ -339,6 +356,14 @@ namespace culling_set
 				CE_ASSERT(object_id < lid.size, "Index out of bounds");
 				if ((lid.flag[object_id] & RenderableFlags::DIRTY) != 0)
 					sphere::transform(set.sphere_w[i], local_sphere(rw._light_manager, object_id), lid.world[object_id]);
+				break;
+
+			case CullableType::DECAL:
+				CE_ASSERT(object_id < did.size, "Index out of bounds");
+				if ((did.flags[object_id] & RenderableFlags::DIRTY) != 0) {
+					sphere::transform(set.sphere_w[i], s_decal_sphere, did.world[object_id]);
+					obb::transform(set.obb_w[i], s_decal_obb, did.world[object_id]);
+				}
 				break;
 			}
 		}
@@ -588,6 +613,7 @@ RenderWorld::RenderWorld(Allocator &a
 	, _sprite_manager(a, this)
 	, _lod_group_manager(a, this)
 	, _light_manager(a, this)
+	, _decal_manager(a, this)
 	, _cullable_objects(a)
 	, _cullable_shadow_casters(a)
 	, _cullable_lights(a)
@@ -641,6 +667,7 @@ RenderWorld::~RenderWorld()
 	_sprite_manager.destroy();
 	_lod_group_manager.destroy();
 	_light_manager.destroy();
+	_decal_manager.destroy();
 
 	_marker = 0;
 }
@@ -799,6 +826,12 @@ void RenderWorld::mesh_set_cast_shadows(MeshId mesh, bool cast_shadows)
 
 	_mesh_manager._data.flags[mesh_i] |= RenderableFlags::DIRTY;
 	_mesh_manager._dirty = true;
+}
+
+void RenderWorld::mesh_set_render_layer(MeshId mesh, u32 render_layer)
+{
+	const u32 mesh_i = _mesh_manager.index(mesh);
+	_mesh_manager._data.mesh[mesh_i].render_layer = render_layer;
 }
 
 OBB RenderWorld::mesh_obb(MeshId mesh)
@@ -1170,12 +1203,36 @@ void RenderWorld::light_set_shadow_bias(LightId light, f32 bias_depth, f32 bias_
 	_light_manager._data.shader[light.i].shadow_bias_normal = bias_normal * s_bias_scale[_light_manager._data.type[light.i]].normal_bias;
 }
 
+static const TextureResource *projection_texture(ResourceManager &rm, StringId64 name)
+{
+	if (name == RESOURCE_NAME_INVALID)
+		return NULL;
+
+	// Bundled textures require their owning package. Loose textures can autoload.
+	const u32 flags = rm._resource_loader->_is_bundle
+		? u32(ResourceManager::CanGetFlags::STRICT)
+		: 0u
+		;
+	if (!rm.can_get(RESOURCE_TYPE_TEXTURE, name, flags))
+		return NULL;
+
+	return (const TextureResource *)rm.get(RESOURCE_TYPE_TEXTURE, name);
+}
+
+static ProjectionTexture projection_texture_data(const TextureResource *texture)
+{
+	if (texture == NULL)
+		return { BGFX_INVALID_HANDLE, 0, 0, 0 };
+
+	return { texture->handle, texture->width, texture->height, texture->generation };
+}
+
 void RenderWorld::light_set_cookie(LightId light, StringId64 cookie)
 {
 	CE_ASSERT(light.i < _light_manager._data.size, "Index out of bounds");
 
-	const TextureResource *texture = (const TextureResource *)_resource_manager->get(RESOURCE_TYPE_TEXTURE, cookie);
-	_light_manager._data.cookie_data[light.i] = { texture->handle, texture->width, texture->height };
+	const TextureResource *texture = projection_texture(*_resource_manager, cookie);
+	_light_manager._data.cookie_data[light.i] = projection_texture_data(texture);
 #if CROWN_CAN_RELOAD
 	_light_manager._data.cookie_resource[light.i] = texture;
 #endif
@@ -1183,12 +1240,7 @@ void RenderWorld::light_set_cookie(LightId light, StringId64 cookie)
 
 void RenderWorld::light_remove_cookie(LightId light)
 {
-	CE_ASSERT(light.i < _light_manager._data.size, "Index out of bounds");
-
-	_light_manager._data.cookie_data[light.i] = { BGFX_INVALID_HANDLE, 0, 0 };
-#if CROWN_CAN_RELOAD
-	_light_manager._data.cookie_resource[light.i] = NULL;
-#endif
+	light_set_cookie(light, RESOURCE_NAME_INVALID);
 }
 
 void RenderWorld::light_set_cookie_scale_and_offset(LightId light, f32 scale, const Vector2 &offset)
@@ -1223,6 +1275,83 @@ void RenderWorld::light_debug_draw(LightId light, DebugLine &dl, bool draw_bound
 {
 	CE_ASSERT(light.i < _light_manager._data.size, "Index out of bounds");
 	_light_manager.debug_draw(light.i, 1, dl, draw_bounds);
+}
+
+DecalId RenderWorld::decal_create(UnitId unit, const DecalDesc &desc)
+{
+	const u32 unit_index = 0;
+	_decal_manager.create_instances(&desc, 1, &unit, &unit_index);
+	return decal_instance(unit);
+}
+
+void RenderWorld::decal_destroy(DecalId decal)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+	_decal_manager.destroy(decal);
+}
+
+DecalId RenderWorld::decal_instance(UnitId unit)
+{
+	return _decal_manager.decal(unit);
+}
+
+void RenderWorld::decal_set_texture(DecalId decal, StringId64 texture)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+
+	const TextureResource *resource = projection_texture(*_resource_manager, texture);
+	_decal_manager._data.texture_data[decal.i] = projection_texture_data(resource);
+#if CROWN_CAN_RELOAD
+	_decal_manager._data.texture_resource[decal.i] = resource;
+#endif
+}
+
+void RenderWorld::decal_set_color(DecalId decal, const Vector3 &color)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+	_decal_manager._data.color[decal.i] = color;
+}
+
+void RenderWorld::decal_set_opacity(DecalId decal, f32 opacity)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+	_decal_manager._data.opacity[decal.i] = clamp(opacity, 0.0f, 1.0f);
+}
+
+void RenderWorld::decal_set_sort_order(DecalId decal, u32 sort_order)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+	_decal_manager._data.sort_order[decal.i] = sort_order;
+}
+
+void RenderWorld::decal_set_visible(DecalId decal, bool visible)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+
+	const bool prev_visible = (_decal_manager._data.flags[decal.i] & RenderableFlags::VISIBLE) != 0;
+
+	if (prev_visible == visible)
+		return;
+
+	if (visible)
+		_decal_manager._data.flags[decal.i] |= RenderableFlags::VISIBLE;
+	else
+		_decal_manager._data.flags[decal.i] &= ~RenderableFlags::VISIBLE;
+
+	_decal_manager._data.flags[decal.i] |= RenderableFlags::DIRTY;
+	_decal_manager._dirty = true;
+}
+
+void RenderWorld::decal_set_cull_mask(DecalId decal, u32 cull_mask)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+	_decal_manager._data.cull_mask[decal.i] = cull_mask;
+}
+
+OBB RenderWorld::decal_obb(DecalId decal)
+{
+	CE_ASSERT(decal.i < _decal_manager._data.size, "Index out of bounds");
+	return { _decal_manager._data.world[decal.i], s_decal_obb.half_extents };
 }
 
 void RenderWorld::fog_create_instances(const void *components_data
@@ -1609,6 +1738,7 @@ void RenderWorld::update_transforms(const UnitId *begin, const UnitId *end, cons
 	SpriteManager::SpriteInstanceData &sid = _sprite_manager._data;
 	LightManager::LightInstanceData &lid = _light_manager._data;
 	LodGroupManager::LodGroupInstanceData &lgd = _lod_group_manager._data;
+	DecalManager::DecalInstanceData &did = _decal_manager._data;
 
 	for (; begin != end; ++begin, ++world) {
 		if (_mesh_manager.has(*begin)) {
@@ -1649,6 +1779,13 @@ void RenderWorld::update_transforms(const UnitId *begin, const UnitId *end, cons
 
 			lid.flag[light.i] |= RenderableFlags::DIRTY;
 			_light_manager._dirty = true;
+		}
+
+		if (_decal_manager.has(*begin)) {
+			DecalId decal = _decal_manager.decal(*begin);
+			did.world[decal.i] = *world;
+			did.flags[decal.i] |= RenderableFlags::DIRTY;
+			_decal_manager._dirty = true;
 		}
 	}
 }
@@ -1693,6 +1830,7 @@ void RenderWorld::sync_cullable_sets()
 	SpriteManager::SpriteInstanceData &sid = _sprite_manager._data;
 	LodGroupManager::LodGroupInstanceData &lgid = _lod_group_manager._data;
 	LightManager::LightInstanceData &lid = _light_manager._data;
+	DecalManager::DecalInstanceData &did = _decal_manager._data;
 	bool cullable_objects_dirty = _lod_group_manager._dirty;
 	bool cullable_shadow_casters_dirty = false;
 
@@ -1768,6 +1906,29 @@ void RenderWorld::sync_cullable_sets()
 		}
 	}
 
+	if (_decal_manager._dirty) {
+		for (u32 i = 0; i < did.size; ++i) {
+			if ((did.flags[i] & RenderableFlags::DIRTY) == 0)
+				continue;
+
+			const u32 flags = did.flags[i] & ~RenderableFlags::DIRTY;
+			const u32 prev_flags = did.prev_flags[i] & ~RenderableFlags::DIRTY;
+			const bool visibility_changed = ((flags ^ prev_flags) & RenderableFlags::VISIBLE) != 0;
+			cullable_objects_dirty |= (flags &RenderableFlags::VISIBLE) != 0;
+
+			if (visibility_changed) {
+				if ((flags &RenderableFlags::VISIBLE) != 0)
+					culling_set::add(_cullable_objects
+						, { did.world[i], s_decal_sphere, s_decal_obb, i, CullableType::DECAL }
+						);
+				else
+					culling_set::remove(_cullable_objects, CullableType::DECAL, i);
+			}
+
+			did.prev_flags[i] = flags;
+		}
+	}
+
 	if (cullable_objects_dirty)
 		culling_set::sync_dirty(_cullable_objects, *this);
 	if (cullable_shadow_casters_dirty)
@@ -1797,11 +1958,60 @@ void RenderWorld::sync_cullable_sets()
 		_light_manager._dirty = false;
 	}
 
+	if (_decal_manager._dirty) {
+		for (u32 i = 0; i < did.size; ++i)
+			did.flags[i] &= ~RenderableFlags::DIRTY;
+		_decal_manager._dirty = false;
+	}
+
 	LEAVE_PROFILE_SCOPE();
+}
+
+struct VisibleDecal
+{
+	u32 cull_index;
+	UnitId unit;
+	u32 sort_order;
+	u32 request;
+};
+
+static bool decal_nearer(const DecalSortKey &a, const DecalSortKey &b)
+{
+	return a.distance < b.distance
+		|| (a.distance == b.distance && a.unit._idx < b.unit._idx)
+		;
+}
+
+static bool decal_draw_order(const VisibleDecal &a, const VisibleDecal &b)
+{
+	return a.sort_order < b.sort_order
+		|| (a.sort_order == b.sort_order && a.unit._idx < b.unit._idx)
+		;
+}
+
+// Project the three half axes of a world-space box onto the world axes.
+static AABB world_bounds(const OBB &box)
+{
+	const Vector3 center = translation(box.tm);
+	const Vector3 a = x(box.tm)*box.half_extents.x;
+	const Vector3 b = y(box.tm)*box.half_extents.y;
+	const Vector3 c = z(box.tm)*box.half_extents.z;
+	const Vector3 half = {
+		fabs(a.x) + fabs(b.x) + fabs(c.x),
+		fabs(a.y) + fabs(b.y) + fabs(c.y),
+		fabs(a.z) + fabs(b.z) + fabs(c.z)
+	};
+	return { center - half, center + half };
 }
 
 struct ViewLighting
 {
+	Vector4 lights_num;
+	UnitId skydome_unit;
+	u32 decal_offset;
+	u32 num_decals;
+	AABB decal_bounds[MAX_NUM_DECALS];
+	u32 decal_cull_mask[MAX_NUM_DECALS];
 	Color4 ambient_color;
 	Vector3 sun_color;
 	Matrix4x4 cascaded_lights[MAX_NUM_CASCADES];
@@ -1833,23 +2043,54 @@ static void bind_lighting(Pipeline &pipeline
 	pipeline.set_local_lights_params_uniform();
 	pipeline.set_global_lighting_params(&global_lighting_desc);
 	bgfx::setTexture(LOCAL_LIGHTS_SHADOW_MAP_SLOT, pipeline._u_local_lights_shadow_map, pipeline._local_lights_shadow_map_texture);
-	bgfx::setTexture(LOCAL_LIGHTS_COOKIE_ATLAS_SLOT
-		, pipeline._u_lights_cookie_atlas
-		, pipeline._lights_cookie_atlas_texture
+	bgfx::setTexture(PROJECTION_ATLAS_SLOT
+		, pipeline._projection_atlas._sampler
+		, pipeline._projection_atlas._texture
 		, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP
 		);
 }
 
 static void draw_mesh(RenderWorld &rw
 	, u32 object_id
+	, u32 cull_index
 	, u32 binding_i
 	, u8 view_id
 	, u32 depth
 	, const ViewLighting &lighting
 	)
 {
+	if (binding_i == UINT32_MAX)
+		return;
+
 	RenderWorld::MeshManager &mesh = rw._mesh_manager;
+	Vector4 lights_num = lighting.lights_num;
+	f32 indices[MAX_NUM_DECALS];
+	u32 num_decals = 0;
+	if (lighting.num_decals != 0 && view_id == View::MESH && mesh._data.unit[object_id] != lighting.skydome_unit) {
+		const u32 render_layer = mesh._data.mesh[object_id].render_layer;
+		const AABB bounds = world_bounds(rw._cullable_objects.obb_w[cull_index]);
+		for (u32 i = 0; i < lighting.num_decals; ++i) {
+			if ((render_layer & lighting.decal_cull_mask[i]) == 0u)
+				continue;
+
+			const AABB &decal = lighting.decal_bounds[i];
+			if (bounds.max.x < decal.min.x || bounds.min.x > decal.max.x
+				|| bounds.max.y < decal.min.y || bounds.min.y > decal.max.y
+				|| bounds.max.z < decal.min.z || bounds.min.z > decal.max.z
+				)
+				continue;
+
+			indices[num_decals++] = f32(lighting.decal_offset + i);
+		}
+		lights_num.w = f32(num_decals);
+		for (u32 i = num_decals; i % 4 != 0; ++i)
+			indices[i] = 0.0f;
+	}
+
 	for (u32 i = binding_i; i != UINT32_MAX; i = mesh._data.bindings[i].next_draw) {
+		bgfx::setUniform(rw._pipeline->_lights_num, &lights_num);
+		if (num_decals != 0)
+			bgfx::setUniform(rw._pipeline->_decal_indices, indices, (u16)((num_decals + 3)/4));
 		bind_lighting(*rw._pipeline, rw._fog_desc, rw._global_lighting_desc, lighting);
 		const RenderWorld::MeshManager::MaterialBinding &binding = mesh._data.bindings[i];
 		mesh.set_instance_data(object_id, *rw._scene_graph, binding.index_offset, binding.num_indices);
@@ -1952,17 +2193,6 @@ void RenderWorld::render(f32 dt
 	shadow_frustum.planes[5].d = -shadow_far_distance;
 	const bool shadow_range_valid = shadow_far_distance > shadow_near_distance;
 
-	// Count sprites for transient buffer allocation and select LOD groups once
-	// before render/selection passes consume selected_mesh.
-	u32 num_visible_sprites = 0;
-	for (u32 ii = 0; ii < visible_objects; ++ii) {
-		const u32 i = _cullable_objects.render[ii];
-		if (_cullable_objects.type[i] == CullableType::SPRITE)
-			++num_visible_sprites;
-		else if (_cullable_objects.type[i] == CullableType::LOD_GROUP)
-			_lod_group_manager.select_level(_cullable_objects.id[i], view_proj, dt);
-	}
-
 	const f32 sy = caps->originBottomLeft ? 0.5f : -0.5f;
 	const f32 sz = caps->homogeneousDepth ? 0.5f :  1.0f;
 	const f32 tz = caps->homogeneousDepth ? 0.5f :  0.0f;
@@ -1998,7 +2228,6 @@ void RenderWorld::render(f32 dt
 	array::clear(lm._directional_lights);
 	array::clear(lm._local_lights_spot);
 	array::clear(lm._local_lights_omni);
-	array::resize(lm._sort_keys, max(lid.size, array::size(_cullable_lights.id)));
 	u32 num_lights = 0; // Total lights to render this frame.
 
 	// Collect indices to all directional lights.
@@ -2014,14 +2243,125 @@ void RenderWorld::render(f32 dt
 		, array::end(lm._directional_lights)
 		, LightSort{ array::begin(lm._sort_keys) });
 
-	const bool lights_cookie_enabled = (_pipeline->_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) != 0;
+	Pipeline::LightingData &data = *_pipeline->_lights_cpu;
+	lighting.ambient_color.w = f32(data.num_light_vectors);
+	const u32 available_lights = MAX_NUM_LIGHTS - data.num_light_vectors / LIGHT_SIZE;
+	const u32 num_directional_lights = min(array::size(lm._directional_lights), available_lights);
+	u32 num_local_lights = 0;
+	if (_pipeline->_render_settings.flags & RenderSettingsFlags::LOCAL_LIGHTS) {
+		culling_set::cull_spheres(_cullable_lights, view_frustum, 0, array::size(_cullable_lights.id));
+		culling_set::remove_culled(_cullable_lights);
 
-	u16 cookie_view_id = View::LOCAL_LIGHTS_COOKIE_ATLAS_0;
-	if (lights_cookie_enabled)
-		_pipeline->begin_light_cookie_atlas();
+		// Sort culled lights by distance to camera, retaining the culling-set
+		// index so the bounds computed during culling can be reused below.
+		for (u32 i = 0; i < array::size(_cullable_lights.render); ++i) {
+			const u32 cull_index = _cullable_lights.render[i];
+			const u32 light_id = _cullable_lights.id[cull_index];
+			lm._sort_keys[cull_index] = distance_squared(camera_pos, lid.shader[light_id].position);
+		}
+		std::sort(array::begin(_cullable_lights.render)
+			, array::end(_cullable_lights.render)
+			, LightSort{ array::begin(lm._sort_keys) });
+
+		num_local_lights = min(array::size(_cullable_lights.render), available_lights - num_directional_lights);
+	}
+
+	// Count sprites, select LODs and sort visible decals by distance to the camera.
+	u32 num_visible_sprites = 0;
+	DecalManager &dm = _decal_manager;
+	const DecalManager::DecalInstanceData &did = dm._data;
+	lighting.decal_offset = data.num_decal_vectors / DECAL_SIZE;
+	const u32 available_decals = (_pipeline->_render_settings.flags & RenderSettingsFlags::DECALS)
+		? MAX_NUM_DECALS - lighting.decal_offset
+		: 0
+		;
+	array::clear(dm._sort_keys);
+	for (u32 ii = 0; ii < visible_objects; ++ii) {
+		const u32 ci = _cullable_objects.render[ii];
+		if (_cullable_objects.type[ci] == CullableType::SPRITE) {
+			++num_visible_sprites;
+		} else if (_cullable_objects.type[ci] == CullableType::LOD_GROUP) {
+			_lod_group_manager.select_level(_cullable_objects.id[ci], view_proj, dt);
+		} else if (_cullable_objects.type[ci] == CullableType::DECAL && available_decals != 0) {
+			const u32 i = _cullable_objects.id[ci];
+			const f32 d = distance_squared(camera_pos, _cullable_objects.sphere_w[ci].c);
+			array::push_back(dm._sort_keys, { ci, did.unit[i], d });
+		}
+	}
+	std::sort(array::begin(dm._sort_keys), array::end(dm._sort_keys), decal_nearer);
+
+	// Collect projection textures in priority order before publishing any UVs.
+	ProjectionAtlas &atlas = _pipeline->_projection_atlas;
+	u32 sun_cookie = UINT32_MAX;
+	u32 local_cookies[MAX_NUM_LIGHTS];
+	const bool cookies = (_pipeline->_render_settings.flags & RenderSettingsFlags::LIGHTS_COOKIE) != 0;
+	if (cookies) {
+		if (num_directional_lights != 0)
+			sun_cookie = atlas.request(lid.cookie_data[lm._directional_lights[0]]);
+
+		for (u32 i = 0; i < num_local_lights; ++i) {
+			const u32 light_id = _cullable_lights.id[_cullable_lights.render[i]];
+			local_cookies[i] = atlas.request(lid.cookie_data[light_id]);
+		}
+	}
+
+	// Skip ineligible decals without consuming a slot.
+	VisibleDecal decals[MAX_NUM_DECALS];
+	u32 num_decals = 0;
+	for (u32 i = 0; i < array::size(dm._sort_keys) && num_decals < available_decals; ++i) {
+		const DecalSortKey &key = dm._sort_keys[i];
+		const u32 ci = key.cull_index;
+		const u32 decal_id = _cullable_objects.id[ci];
+		const ProjectionTexture &texture = did.texture_data[decal_id];
+		if (!bgfx::isValid(texture.handle)
+			|| did.opacity[decal_id] == 0.0f
+			|| did.cull_mask[decal_id] == 0u
+			)
+			continue;
+
+		const Matrix4x4 &world = _cullable_objects.obb_w[ci].tm;
+		if (dot(x(world), cross(y(world), z(world))) == 0.0f)
+			continue;
+
+		const u32 request = atlas.request(texture);
+		if (request == UINT32_MAX)
+			continue;
+
+		decals[num_decals++] = { ci, key.unit, did.sort_order[decal_id], request };
+	}
+	atlas.resolve(*_pipeline);
+
+	// Store the second row in blend order so each mesh only filters indices.
+	std::sort(decals, decals + num_decals, decal_draw_order);
+	lighting.skydome_unit = skydome_unit;
+	lighting.num_decals = 0;
+	for (u32 i = 0; i < num_decals; ++i) {
+		const Vector4 rect = atlas.rect(decals[i].request);
+		if (rect.z == 0.0f)
+			continue;
+
+		const u32 ci = decals[i].cull_index;
+		const u32 decal_id = _cullable_objects.id[ci];
+		const Vector3 &color = did.color[decal_id];
+		const OBB &box = _cullable_objects.obb_w[ci];
+		lighting.decal_bounds[lighting.num_decals] = world_bounds(box);
+		lighting.decal_cull_mask[lighting.num_decals] = did.cull_mask[decal_id];
+		++lighting.num_decals;
+
+		// Three affine rows map world positions into the [-0.5, 0.5] box.
+		const Matrix4x4 inv = get_transposed(get_inverted(box.tm));
+		Vector4 *dst = data.decals + data.num_decal_vectors;
+		dst[0] = inv.x;
+		dst[1] = inv.y;
+		dst[2] = inv.z;
+		dst[3] = rect;
+		dst[4] = { color.x, color.y, color.z, did.opacity[decal_id] };
+		data.num_decal_vectors += DECAL_SIZE;
+	}
+	RECORD_FLOAT("world.visible_decals", f32(lighting.num_decals));
 
 	// Render directional lights.
-	for (u32 i = 0; i < array::size(lm._directional_lights) && num_lights < MAX_NUM_LIGHTS; ++i) {
+	for (u32 i = 0; i < num_directional_lights; ++i) {
 		const u32 L = lm._directional_lights[i];
 		const bool cast_shadows = (lid.flag[L] & RenderableFlags::SHADOW_CASTER) != 0;
 		const bool sun_shadows = (_pipeline->_render_settings.flags & RenderSettingsFlags::SUN_SHADOWS) != 0;
@@ -2034,8 +2374,8 @@ void RenderWorld::render(f32 dt
 		lid.shader[L].cookie_rect = VECTOR4_ZERO;
 		lid.shader[L].has_cookie = 0.0f;
 
-		if (i == 0 && lights_cookie_enabled)
-			prepare_light_cookie(*_pipeline, lid.shader[L], lid.cookie_data[L], lid.world[L], cookie_view_id);
+		if (i == 0 && sun_cookie != UINT32_MAX)
+			prepare_light_cookie(lid.shader[L], lid.world[L], atlas.rect(sun_cookie));
 
 		// CSMs are only computed for the brightest directional light (index = 0) in the scene.
 		if (render_shadow) {
@@ -2210,23 +2550,8 @@ void RenderWorld::render(f32 dt
 	}
 
 	// Render local lights.
-	if (_pipeline->_render_settings.flags & RenderSettingsFlags::LOCAL_LIGHTS) {
-		culling_set::cull_spheres(_cullable_lights, view_frustum, 0, array::size(_cullable_lights.id));
-		culling_set::remove_culled(_cullable_lights);
-
-		// Sort culled lights by distance to camera, retaining the culling-set
-		// index so the bounds computed during culling can be reused below.
-		for (u32 i = 0; i < array::size(_cullable_lights.render); ++i) {
-			const u32 cull_index = _cullable_lights.render[i];
-			const u32 light_id = _cullable_lights.id[cull_index];
-			lm._sort_keys[cull_index] = distance_squared(camera_pos, lid.shader[light_id].position);
-		}
-		std::sort(array::begin(_cullable_lights.render)
-			, array::end(_cullable_lights.render)
-			, LightSort{ array::begin(lm._sort_keys) });
-
+	if (num_local_lights != 0) {
 		const bool local_shadows = (_pipeline->_render_settings.flags & RenderSettingsFlags::LOCAL_LIGHTS_SHADOWS) != 0;
-		const u32 num_local_lights = min(array::size(_cullable_lights.render), MAX_NUM_LIGHTS - num_lights);
 
 		// Compute number of visible shadow casters.
 		u32 num_shadow_casters = 0;
@@ -2273,11 +2598,9 @@ void RenderWorld::render(f32 dt
 				&& distance_squared(camera_pos, light_sphere.c) <= shadow_radius*shadow_radius
 				;
 
-			const Vector3 light_up = prepare_light_cookie(*_pipeline
-				, shader
-				, lid.cookie_data[light_id]
+			const Vector3 light_up = prepare_light_cookie(shader
 				, lid.world[light_id]
-				, cookie_view_id
+				, cookies ? atlas.rect(local_cookies[i]) : VECTOR4_ZERO
 				);
 
 			if (lid.type[light_id] == LightType::SPOT) {
@@ -2494,14 +2817,12 @@ void RenderWorld::render(f32 dt
 	}
 	RECORD_FLOAT("world.visible_lights", f32(num_lights));
 
-	// Send lights data to GPU.
-	Vector4 h;
-	h.x = (f32)array::size(lm._directional_lights);
-	h.y = (f32)array::size(lm._local_lights_omni);
-	h.z = (f32)array::size(lm._local_lights_spot);
-	h.w = 0.0f;
-	bgfx::setUniform(_pipeline->_lights_num, &h);
-	bgfx::touch(View::LIGHTS);
+	lighting.lights_num = {
+		f32(num_directional_lights),
+		f32(array::size(lm._local_lights_omni)),
+		f32(array::size(lm._local_lights_spot)),
+		0.0f
+	};
 
 	_pipeline->_bloom = _bloom_desc;
 	_pipeline->_color_grading_desc = _color_grading_desc;
@@ -2555,6 +2876,7 @@ void RenderWorld::render(f32 dt
 			const MeshManager::MeshData &data = _mesh_manager._data.mesh[object_id];
 			draw_mesh(*this
 				, object_id
+				, ci
 				, data.opaque_head
 				, View::MESH
 				, 0
@@ -2565,6 +2887,7 @@ void RenderWorld::render(f32 dt
 				const u32 depth = bx::floatFlip(bx::floatToBits(-center.z));
 				draw_mesh(*this
 					, object_id
+					, ci
 					, data.transparent_head
 					, View::TRANSPARENT
 					, depth
@@ -2602,6 +2925,7 @@ void RenderWorld::render(f32 dt
 			const MeshManager::MeshData &data = _mesh_manager._data.mesh[mesh_i];
 			draw_mesh(*this
 				, mesh_i
+				, ci
 				, data.opaque_head
 				, View::MESH
 				, 0
@@ -2612,6 +2936,7 @@ void RenderWorld::render(f32 dt
 				const u32 depth = bx::floatFlip(bx::floatToBits(-center.z));
 				draw_mesh(*this
 					, mesh_i
+					, ci
 					, data.transparent_head
 					, View::TRANSPARENT
 					, depth
@@ -2669,6 +2994,7 @@ void RenderWorld::render(f32 dt
 			break;
 
 		case CullableType::LIGHT:
+		case CullableType::DECAL:
 			break;
 		}
 	}
@@ -2716,6 +3042,20 @@ void RenderWorld::debug_draw(DebugLine &dl)
 	}
 
 	_light_manager.debug_draw(0, _light_manager._data.size, dl, true);
+
+	for (u32 i = 0; i < _decal_manager._data.size; ++i) {
+		const OBB box = decal_obb({ i });
+		dl.add_obb(box.tm, box.half_extents, COLOR4_YELLOW);
+
+		const Vector3 center = translation(box.tm);
+		const Vector3 tip = center - z(box.tm)*0.5f;
+		const Vector3 base = tip + z(box.tm)*0.2f;
+		dl.add_line(center + z(box.tm)*0.5f, tip, COLOR4_YELLOW);
+		dl.add_line(base + x(box.tm)*0.1f, tip, COLOR4_YELLOW);
+		dl.add_line(base - x(box.tm)*0.1f, tip, COLOR4_YELLOW);
+		dl.add_line(base + y(box.tm)*0.1f, tip, COLOR4_YELLOW);
+		dl.add_line(base - y(box.tm)*0.1f, tip, COLOR4_YELLOW);
+	}
 }
 
 void RenderWorld::enable_debug_drawing(bool enable)
@@ -2770,6 +3110,13 @@ void RenderWorld::unit_destroyed_callback(UnitId unit)
 
 		if (is_valid(first))
 			light_destroy(first);
+	}
+
+	{
+		DecalId first = decal_instance(unit);
+
+		if (is_valid(first))
+			decal_destroy(first);
 	}
 }
 
@@ -2828,18 +3175,29 @@ void RenderWorld::reload_sprites(const SpriteResource *old_resource, const Sprit
 	}
 }
 
-void RenderWorld::reload_light_cookies(const TextureResource *old_resource, const TextureResource *new_resource)
+void RenderWorld::reload_textures(const TextureResource *old_resource, const TextureResource *new_resource)
 {
 #if CROWN_CAN_RELOAD
-	for (u32 i = 0; i < _light_manager._data.size; ++i) {
-		if (_light_manager._data.cookie_resource[i] == old_resource) {
-			_light_manager._data.cookie_resource[i] = new_resource;
-			_light_manager._data.cookie_data[i] = { new_resource->handle, new_resource->width, new_resource->height };
+	const ProjectionTexture texture = projection_texture_data(new_resource);
+
+	LightManager::LightInstanceData &lid = _light_manager._data;
+	for (u32 i = 0; i < lid.size; ++i) {
+		if (lid.cookie_resource[i] == old_resource) {
+			lid.cookie_resource[i] = new_resource;
+			lid.cookie_data[i] = texture;
+		}
+	}
+
+	DecalManager::DecalInstanceData &did = _decal_manager._data;
+	for (u32 i = 0; i < did.size; ++i) {
+		if (did.texture_resource[i] == old_resource) {
+			did.texture_resource[i] = new_resource;
+			did.texture_data[i] = texture;
 		}
 	}
 #else
 	CE_UNUSED_2(old_resource, new_resource);
-#endif
+#endif // if CROWN_CAN_RELOAD
 }
 
 void RenderWorld::MeshManager::allocate(u32 num, u32 num_bindings)
@@ -2923,6 +3281,7 @@ void RenderWorld::MeshManager::create_instances(const void *components_data
 	)
 {
 	const MeshRendererDesc *meshes = (const MeshRendererDesc *)components_data;
+	culling_set::reserve_objects(*_render_world, num);
 
 	for (u32 i = 0; i < num; ++i) {
 		CE_ASSERT(meshes->num_materials > 0, "Mesh requires at least one material");
@@ -2985,7 +3344,13 @@ void RenderWorld::MeshManager::create_instances(const void *components_data
 		_data.unit[last]     = unit;
 		_data.resource[last] = mr;
 		_data.geometry[last] = mg;
-		_data.mesh[last] = { mg->vertex_buffer, mg->index_buffer, UINT32_MAX, UINT32_MAX };
+		_data.mesh[last] = {
+			mg->vertex_buffer,
+			mg->index_buffer,
+			UINT32_MAX,
+			UINT32_MAX,
+			meshes->render_layer
+		};
 		_data.world[last]    = _render_world->_scene_graph->world_pose(ti);
 		_data.obb[last]      = mg->obb;
 		_data.sphere[last]   = mg->sphere;
@@ -3457,6 +3822,7 @@ void RenderWorld::SpriteManager::create_instances(const void *components_data
 	)
 {
 	const SpriteRendererDesc *sprites = (SpriteRendererDesc *)components_data;
+	culling_set::reserve_objects(*_render_world, num);
 
 	for (u32 i = 0; i < num; ++i) {
 		UnitId unit = unit_lookup[unit_index[i]];
@@ -3712,6 +4078,7 @@ void RenderWorld::LodGroupManager::create_instances(const void *components_data
 	)
 {
 	const char *data = (const char *)components_data;
+	culling_set::reserve_objects(*_render_world, num);
 
 	// Create LOD groups.
 	for (u32 i = 0; i < num; ++i) {
@@ -4107,6 +4474,13 @@ void RenderWorld::LightManager::allocate(u32 num)
 {
 	CE_ENSURE(num > _data.size);
 
+	// Reserve the culling and sorting scratch space when the light storage grows.
+	array::resize(_sort_keys, num);
+	array::reserve(_directional_lights, num);
+	array::reserve(_local_lights_omni, min(num, (u32)MAX_NUM_LIGHTS));
+	array::reserve(_local_lights_spot, min(num, (u32)MAX_NUM_LIGHTS));
+	culling_set::reserve(_render_world->_cullable_lights, num);
+
 	const u32 bytes = 0
 		+ num*sizeof(UnitId) + alignof(UnitId)
 		+ num*sizeof(u32) + alignof(u32)
@@ -4116,7 +4490,7 @@ void RenderWorld::LightManager::allocate(u32 num)
 		+ num*sizeof(f32) + alignof(f32)
 		+ num*sizeof(f32) + alignof(f32)
 		+ num*sizeof(u32) + alignof(u32)
-		+ num*sizeof(CookieData) + alignof(CookieData)
+		+ num*sizeof(ProjectionTexture) + alignof(ProjectionTexture)
 #if CROWN_CAN_RELOAD
 		+ num*sizeof(TextureResource *) + alignof(TextureResource *)
 #endif
@@ -4133,7 +4507,7 @@ void RenderWorld::LightManager::allocate(u32 num)
 	new_data.type = (u32 *)memory::align_top(new_data.prev_flags + num, alignof(u32));
 	new_data.world = (Matrix4x4 *)memory::align_top(new_data.type + num, alignof(Matrix4x4));
 	new_data.shader = (ShaderData *)memory::align_top(new_data.world + num, alignof(ShaderData));
-	new_data.cookie_data = (CookieData *)memory::align_top(new_data.shader + num, alignof(CookieData));
+	new_data.cookie_data = (ProjectionTexture *)memory::align_top(new_data.shader + num, alignof(ProjectionTexture));
 #if CROWN_CAN_RELOAD
 	new_data.cookie_resource = (const TextureResource **)memory::align_top(new_data.cookie_data + num, alignof(TextureResource *));
 #endif
@@ -4212,22 +4586,9 @@ void RenderWorld::LightManager::create_instances(const void *components_data
 		_data.shader[last].mvp[2]      = MATRIX4X4_IDENTITY;
 		_data.shader[last].mvp[3]      = MATRIX4X4_IDENTITY;
 
-		if (lights[i].cookie != StringId64()) {
-			const TextureResource *texture = (const TextureResource *)_render_world->_resource_manager->get(RESOURCE_TYPE_TEXTURE, lights[i].cookie);
-			_data.cookie_data[last] = { texture->handle, texture->width, texture->height };
-#if CROWN_CAN_RELOAD
-			_data.cookie_resource[last] = texture;
-#endif
-		} else {
-			_data.cookie_data[last]        = { BGFX_INVALID_HANDLE, 0, 0 };
-#if CROWN_CAN_RELOAD
-			_data.cookie_resource[last]    = NULL;
-#endif
-		}
-		_dirty                         = true;
-
+		_dirty = true;
 		++_data.size;
-
+		_render_world->light_set_cookie({ last }, lights[i].cookie);
 		hash_map::set(_map, unit, last);
 	}
 }
@@ -4311,6 +4672,150 @@ void RenderWorld::LightManager::debug_draw(u32 offset, u32 count, DebugLine &dl,
 			break;
 		}
 	}
+}
+
+void RenderWorld::DecalManager::allocate(u32 num)
+{
+	CE_ENSURE(num > _data.size);
+
+	array::reserve(_sort_keys, num);
+
+	const u32 bytes = 0
+		+ num*sizeof(UnitId) + alignof(UnitId)
+		+ num*sizeof(u32) + alignof(u32)
+		+ num*sizeof(u32) + alignof(u32)
+		+ num*sizeof(Matrix4x4) + alignof(Matrix4x4)
+		+ num*sizeof(ProjectionTexture) + alignof(ProjectionTexture)
+		+ num*sizeof(Vector3) + alignof(Vector3)
+		+ num*sizeof(f32) + alignof(f32)
+		+ num*sizeof(u32) + alignof(u32)
+		+ num*sizeof(u32) + alignof(u32)
+#if CROWN_CAN_RELOAD
+		+ num*sizeof(TextureResource *) + alignof(TextureResource *)
+#endif
+;
+
+	DecalInstanceData new_data;
+	new_data.size = _data.size;
+	new_data.capacity = num;
+	new_data.buffer = _allocator->allocate(bytes);
+
+	new_data.unit = (UnitId *)memory::align_top(new_data.buffer, alignof(UnitId));
+	new_data.flags = (u32 *)memory::align_top(new_data.unit + num, alignof(u32));
+	new_data.prev_flags = (u32 *)memory::align_top(new_data.flags + num, alignof(u32));
+	new_data.world = (Matrix4x4 *)memory::align_top(new_data.prev_flags + num, alignof(Matrix4x4));
+	new_data.texture_data = (ProjectionTexture *)memory::align_top(new_data.world + num, alignof(ProjectionTexture));
+	new_data.color = (Vector3 *)memory::align_top(new_data.texture_data + num, alignof(Vector3));
+	new_data.opacity = (f32 *)memory::align_top(new_data.color + num, alignof(f32));
+	new_data.sort_order = (u32 *)memory::align_top(new_data.opacity + num, alignof(u32));
+	new_data.cull_mask = (u32 *)memory::align_top(new_data.sort_order + num, alignof(u32));
+#if CROWN_CAN_RELOAD
+	new_data.texture_resource = (const TextureResource **)memory::align_top(new_data.cull_mask + num, alignof(TextureResource *));
+#endif
+
+	if (_data.size != 0) {
+		memcpy(new_data.unit, _data.unit, _data.size * sizeof(*new_data.unit));
+		memcpy(new_data.flags, _data.flags, _data.size * sizeof(*new_data.flags));
+		memcpy(new_data.prev_flags, _data.prev_flags, _data.size * sizeof(*new_data.prev_flags));
+		memcpy(new_data.world, _data.world, _data.size * sizeof(*new_data.world));
+		memcpy(new_data.texture_data, _data.texture_data, _data.size * sizeof(*new_data.texture_data));
+		memcpy(new_data.color, _data.color, _data.size * sizeof(*new_data.color));
+		memcpy(new_data.opacity, _data.opacity, _data.size * sizeof(*new_data.opacity));
+		memcpy(new_data.sort_order, _data.sort_order, _data.size * sizeof(*new_data.sort_order));
+		memcpy(new_data.cull_mask, _data.cull_mask, _data.size * sizeof(*new_data.cull_mask));
+#if CROWN_CAN_RELOAD
+		memcpy(new_data.texture_resource, _data.texture_resource, _data.size * sizeof(*new_data.texture_resource));
+#endif
+	}
+
+	_allocator->deallocate(_data.buffer);
+	_data = new_data;
+}
+
+void RenderWorld::DecalManager::grow()
+{
+	allocate(_data.capacity * 2 + 1);
+}
+
+void RenderWorld::DecalManager::create_instances(const void *components_data
+	, u32 num
+	, const UnitId *unit_lookup
+	, const u32 *unit_index
+	)
+{
+	const DecalDesc *decals = (const DecalDesc *)components_data;
+	culling_set::reserve_objects(*_render_world, num);
+
+	for (u32 i = 0; i < num; ++i) {
+		const UnitId unit = unit_lookup[unit_index[i]];
+		CE_ASSERT(!hash_map::has(_map, unit), "Unit already has a decal component");
+
+		const TransformId ti = _render_world->_scene_graph->instance(unit);
+		CE_ASSERT(is_valid(ti), "Decal component requires a transform component");
+
+		if (_data.size == _data.capacity)
+			grow();
+
+		const u32 last = _data.size;
+
+		_data.unit[last]       = unit;
+		_data.flags[last]      = decals[i].flags | RenderableFlags::DIRTY;
+		_data.prev_flags[last] = 0;
+		_data.world[last]      = _render_world->_scene_graph->world_pose(ti);
+		_data.color[last]      = decals[i].color;
+		_data.opacity[last]    = decals[i].opacity;
+		_data.sort_order[last] = decals[i].sort_order;
+		_data.cull_mask[last]  = decals[i].cull_mask;
+
+		_dirty = true;
+		++_data.size;
+		_render_world->decal_set_texture(make_instance(last), decals[i].texture);
+		hash_map::set(_map, unit, last);
+	}
+}
+
+void RenderWorld::DecalManager::destroy(DecalId decal)
+{
+	CE_ASSERT(decal.i < _data.size, "Index out of bounds");
+
+	const u32 last      = _data.size - 1;
+	const UnitId u      = _data.unit[decal.i];
+	const UnitId last_u = _data.unit[last];
+
+	culling_set::fixup(_render_world->_cullable_objects, CullableType::DECAL, decal.i, last);
+
+	_data.unit[decal.i]         = _data.unit[last];
+	_data.flags[decal.i]        = _data.flags[last];
+	_data.prev_flags[decal.i]   = _data.prev_flags[last];
+	_data.world[decal.i]        = _data.world[last];
+	_data.texture_data[decal.i] = _data.texture_data[last];
+	_data.color[decal.i]        = _data.color[last];
+	_data.opacity[decal.i]      = _data.opacity[last];
+	_data.sort_order[decal.i]   = _data.sort_order[last];
+	_data.cull_mask[decal.i]    = _data.cull_mask[last];
+#if CROWN_CAN_RELOAD
+	_data.texture_resource[decal.i] = _data.texture_resource[last];
+#endif
+
+	--_data.size;
+
+	hash_map::set(_map, last_u, decal.i);
+	hash_map::remove(_map, u);
+}
+
+bool RenderWorld::DecalManager::has(UnitId unit)
+{
+	return is_valid(decal(unit));
+}
+
+DecalId RenderWorld::DecalManager::decal(UnitId unit)
+{
+	return make_instance(hash_map::get(_map, unit, UINT32_MAX));
+}
+
+void RenderWorld::DecalManager::destroy()
+{
+	_allocator->deallocate(_data.buffer);
 }
 
 } // namespace crown

@@ -175,6 +175,12 @@ static s32 compile_camera(Buffer &output, UnitCompiler &compiler, CompilerObject
 	return 0;
 }
 
+static u32 parse_uint32_or(FlatJsonObject &obj, const char *key, u32 fallback)
+{
+	const char *value = flat_json_object::get(obj, key);
+	return value != NULL ? sjson::parse_uint32(value) : fallback;
+}
+
 static s32 compile_mesh_renderer(Buffer &output, UnitCompiler &compiler, CompilerObject &obj, CompileOptions &opts)
 {
 	CE_UNUSED(compiler);
@@ -247,9 +253,9 @@ static s32 compile_mesh_renderer(Buffer &output, UnitCompiler &compiler, Compile
 		&& (use_legacy_material || num_materials == 0)
 		;
 	mrd.num_materials = num_materials + (add_default_material ? 1 : 0);
-	mrd._pad = 0;
+	mrd.render_layer = RETURN_IF_ERROR(parse_uint32_or(obj, "data.render_layer", 1u));
 	bw.write(mrd.num_materials);
-	bw.write(mrd._pad);
+	bw.write(mrd.render_layer);
 
 	if (add_default_material) {
 		bw.write(StringId64(material.c_str()));
@@ -500,6 +506,69 @@ static s32 compile_light(Buffer &output, UnitCompiler &compiler, CompilerObject 
 	bw.write(ld.flags);
 	bw.write(ld.cookie_transform);
 	bw.write(ld._pad);
+	return 0;
+}
+
+static s32 compile_decal(Buffer &output, UnitCompiler &compiler, CompilerObject &obj, CompileOptions &opts)
+{
+	CE_UNUSED(compiler);
+	TempAllocator1024 ta;
+
+	DecalDesc dd;
+	dd.texture = RESOURCE_NAME_INVALID;
+	dd.color = { 1.0f, 1.0f, 1.0f };
+	dd.opacity = RETURN_IF_ERROR(parse_float_or(obj, "data.opacity", 1.0f));
+	dd.sort_order = RETURN_IF_ERROR(parse_uint32_or(obj, "data.sort_order", 0u));
+	dd.flags = RenderableFlags::VISIBLE;
+	dd.cull_mask = RETURN_IF_ERROR(parse_uint32_or(obj, "data.cull_mask", UINT32_MAX));
+	dd._pad = 0u;
+
+	RETURN_IF_FALSE(UNIT_COMPILER, dd.opacity >= 0.0f && dd.opacity <= 1.0f
+		, opts
+		, "Decal opacity must be in [0, 1]"
+		);
+
+	const char *texture_json = flat_json_object::get(obj, "data.texture");
+	if (texture_json != NULL && sjson::type(texture_json) != JsonValueType::NIL) {
+		DynamicString texture(ta);
+		RETURN_IF_ERROR(sjson::parse_string(texture, texture_json));
+		if (!texture.empty()) {
+			WARN_IF_MISSING(UNIT_COMPILER, "texture", texture.c_str(), opts);
+			opts.add_requirement("texture", texture.c_str());
+			dd.texture = StringId64(texture.c_str());
+		}
+	}
+
+	const char *color_json = flat_json_object::get(obj, "data.color");
+	if (color_json != NULL) {
+		JsonArray color(ta);
+		RETURN_IF_ERROR(sjson::parse_array(color, color_json));
+		RETURN_IF_FALSE(UNIT_COMPILER, array::size(color) == 3, opts, "Expected three decal color channels");
+		dd.color.x = RETURN_IF_ERROR(sjson::parse_float(color[0]));
+		dd.color.y = RETURN_IF_ERROR(sjson::parse_float(color[1]));
+		dd.color.z = RETURN_IF_ERROR(sjson::parse_float(color[2]));
+		RETURN_IF_FALSE(UNIT_COMPILER, dd.color.x >= 0.0f && dd.color.x <= 1.0f
+			&& dd.color.y >= 0.0f && dd.color.y <= 1.0f
+			&& dd.color.z >= 0.0f && dd.color.z <= 1.0f
+			, opts
+			, "Decal color channels must be in [0, 1]"
+			);
+	}
+
+	if (flat_json_object::has(obj, "data.visible")) {
+		const bool visible = RETURN_IF_ERROR(sjson::parse_bool(flat_json_object::get(obj, "data.visible")));
+		dd.flags = visible ? RenderableFlags::VISIBLE : 0u;
+	}
+
+	FileBuffer fb(output);
+	BinaryWriter bw(fb);
+	bw.write(dd.texture);
+	bw.write(dd.color);
+	bw.write(dd.opacity);
+	bw.write(dd.sort_order);
+	bw.write(dd.flags);
+	bw.write(dd.cull_mask);
+	bw.write(dd._pad);
 	return 0;
 }
 
@@ -1603,6 +1672,7 @@ namespace unit_compiler
 
 		const u32 unit_index = unit->_index;
 		bool unit_has_transform = false;
+		bool unit_has_decal = false;
 
 		// Compile component data for each component type found
 		// in the tree of units.
@@ -1618,6 +1688,8 @@ namespace unit_compiler
 
 			if (comp_type == STRING_ID_32("transform", UINT32_C(0xad9b5315)))
 				unit_has_transform = true;
+			else if (comp_type == STRING_ID_32("decal", UINT32_C(0x40fb2cb3)))
+				unit_has_decal = true;
 
 			// Append data to the component data for the specified type.
 			ComponentTypeData ctd_deffault(default_allocator());
@@ -1648,6 +1720,11 @@ namespace unit_compiler
 			array::push_back(ctd._unit_index, unit_index);
 			++ctd._num;
 		}
+
+		RETURN_IF_FALSE(UNIT_COMPILER, !unit_has_decal || unit_has_transform
+			, opts
+			, "Units with a decal must have a transform component"
+			);
 
 		// Flatten children tree.
 		auto cur = hash_map::begin(unit->_children);
@@ -1855,6 +1932,7 @@ UnitCompiler::UnitCompiler(Allocator &a)
 	unit_compiler::register_component_compiler(*this, "color_grading",           &compile_color_grading,                              0.0f);
 	unit_compiler::register_component_compiler(*this, "tonemap",                 &compile_tonemap,                                    0.0f);
 	unit_compiler::register_component_compiler(*this, "vignette",                &compile_vignette,                                   0.0f);
+	unit_compiler::register_component_compiler(*this, "decal",                   &compile_decal,                                      1.0f);
 }
 
 UnitCompiler::~UnitCompiler()

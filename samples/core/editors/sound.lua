@@ -48,6 +48,10 @@ function SoundObject:is_light()
 	return false
 end
 
+function SoundObject:is_decal()
+	return false
+end
+
 function SoundObject:is_selectable()
 	return self._selectable and not self._hidden
 end

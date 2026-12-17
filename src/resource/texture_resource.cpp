@@ -39,10 +39,13 @@ namespace texture_resource_internal
 		void *data = &tr[1];
 		br.read(data, size);
 
+		// A reload can reuse both the resource address and the GPU handle.
+		static u64 generation = 0;
 		tr->mem        = bgfx::makeRef(data, size);
 		tr->handle.idx = BGFX_INVALID_HANDLE;
 		tr->width      = 0;
 		tr->height     = 0;
+		tr->generation = ++generation;
 
 		return tr;
 	}

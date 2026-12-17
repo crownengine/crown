@@ -25,7 +25,8 @@ struct CullableType
 		MESH,
 		SPRITE,
 		LOD_GROUP,
-		LIGHT
+		LIGHT,
+		DECAL
 	};
 };
 
@@ -69,6 +70,13 @@ struct LodGroupEntry
 	LodLevelData levels[3]; ///<
 	u32 count;              ///< Occupied slots in this chunk.
 	u32 next;               ///< Next chunk index, or UINT32_MAX.
+};
+
+struct DecalSortKey
+{
+	u32 cull_index;
+	UnitId unit;
+	f32 distance;
 };
 
 /// Manages graphics objects in a World.
@@ -123,6 +131,9 @@ struct RenderWorld
 
 	/// Sets whether the @a mesh casts shadows.
 	void mesh_set_cast_shadows(MeshId mesh, bool cast_shadows);
+
+	/// Sets the render layer mask of the @a mesh.
+	void mesh_set_render_layer(MeshId mesh, u32 render_layer);
 
 	/// Returns the OBB of the @a mesh.
 	OBB mesh_obb(MeshId mesh);
@@ -256,6 +267,36 @@ struct RenderWorld
 
 	/// Fills @a dl with debug lines from the @a light.
 	void light_debug_draw(LightId light, DebugLine &dl, bool draw_bounds = true);
+
+	/// Creates a decal on a unit with a transform.
+	DecalId decal_create(UnitId unit, const DecalDesc &desc);
+
+	/// Destroys the @a decal.
+	void decal_destroy(DecalId decal);
+
+	/// Returns the ID of the decal owned by @a unit.
+	DecalId decal_instance(UnitId unit);
+
+	/// Sets the projected texture. Pass RESOURCE_NAME_INVALID to remove it.
+	void decal_set_texture(DecalId decal, StringId64 texture);
+
+	///
+	void decal_set_color(DecalId decal, const Vector3 &color);
+
+	///
+	void decal_set_opacity(DecalId decal, f32 opacity);
+
+	/// Lower sort orders are projected first.
+	void decal_set_sort_order(DecalId decal, u32 sort_order);
+
+	///
+	void decal_set_visible(DecalId decal, bool visible);
+
+	/// Projects the @a decal onto meshes sharing at least one bit with @a cull_mask.
+	void decal_set_cull_mask(DecalId decal, u32 cull_mask);
+
+	/// Returns the world-space projection volume.
+	OBB decal_obb(DecalId decal);
 
 	///
 	void fog_create_instances(const void *components_data
@@ -472,7 +513,7 @@ struct RenderWorld
 	void reload_sprites(const SpriteResource *old_resource, const SpriteResource *new_resource);
 
 	///
-	void reload_light_cookies(const TextureResource *old_resource, const TextureResource *new_resource);
+	void reload_textures(const TextureResource *old_resource, const TextureResource *new_resource);
 
 	/// Callback to customize drawing of objects.
 	typedef void (*DrawOverride)(u8 view_id, UnitId unit_id, RenderWorld *rw);
@@ -496,6 +537,7 @@ struct RenderWorld
 			bgfx::IndexBufferHandle ibh;
 			u32 opaque_head;
 			u32 transparent_head;
+			u32 render_layer;
 		};
 
 		struct MeshInstanceData
@@ -811,16 +853,6 @@ struct RenderWorld
 			Vector4 cookie_rect;      // 23    Texel centers of normalized light's cookie tile (min_u, min_v, max_u, max_v) .
 		};
 
-		// Resolved cookie texture data, cached so the render loop never has to call
-		// ResourceManager::get(). Refreshed by light_set_cookie() and, in reloadable
-		// builds, by reload_light_cookies().
-		struct CookieData
-		{
-			bgfx::TextureHandle handle;
-			u16 width;
-			u16 height;
-		};
-
 		struct LightInstanceData
 		{
 			u32 size;
@@ -833,7 +865,7 @@ struct RenderWorld
 			u32 *type;            // LightType::Enum
 			Matrix4x4 *world;
 			ShaderData *shader;
-			CookieData *cookie_data;
+			ProjectionTexture *cookie_data;
 #if CROWN_CAN_RELOAD
 			const TextureResource **cookie_resource;
 #endif
@@ -898,6 +930,78 @@ struct RenderWorld
 		}
 	};
 
+	struct DecalManager
+	{
+		struct DecalInstanceData
+		{
+			u32 size;
+			u32 capacity;
+			void *buffer;
+
+			UnitId *unit;
+			u32 *flags;
+			u32 *prev_flags;
+			Matrix4x4 *world;
+			ProjectionTexture *texture_data;
+			Vector3 *color;
+			f32 *opacity;
+			u32 *sort_order;
+			u32 *cull_mask;
+#if CROWN_CAN_RELOAD
+			const TextureResource **texture_resource;
+#endif
+		};
+
+		Allocator *_allocator;
+		RenderWorld *_render_world;
+		HashMap<UnitId, u32> _map;
+		DecalInstanceData _data;
+		bool _dirty;
+		Array<DecalSortKey> _sort_keys;
+
+		///
+		explicit DecalManager(Allocator &a, RenderWorld *rw)
+			: _allocator(&a)
+			, _render_world(rw)
+			, _map(a)
+			, _dirty(true)
+			, _sort_keys(a)
+		{
+			memset(&_data, 0, sizeof(_data));
+		}
+
+		///
+		void create_instances(const void *components_data
+			, u32 num
+			, const UnitId *unit_lookup
+			, const u32 *unit_index
+			);
+
+		///
+		void destroy(DecalId decal);
+
+		///
+		bool has(UnitId unit);
+
+		///
+		DecalId decal(UnitId unit);
+
+		///
+		void allocate(u32 num);
+
+		///
+		void grow();
+
+		///
+		void destroy();
+
+		///
+		DecalId make_instance(u32 i)
+		{
+			DecalId inst = { i }; return inst;
+		}
+	};
+
 	u32 _marker;
 	ResourceManager *_resource_manager;
 	ShaderManager *_shader_manager;
@@ -912,6 +1016,7 @@ struct RenderWorld
 	SpriteManager _sprite_manager;
 	LodGroupManager _lod_group_manager;
 	LightManager _light_manager;
+	DecalManager _decal_manager;
 
 	CullingSet _cullable_objects;
 	CullingSet _cullable_shadow_casters;

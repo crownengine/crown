@@ -123,6 +123,8 @@ static void create_components(World &w
 			script_world::create_instances(*script_world, data, component->num_instances, unit_lookup, unit_index);
 		} else if (component->type == STRING_ID_32("animation_state_machine", UINT32_C(0xe87992ac))) {
 			animation_state_machine->create_instances(data, component->num_instances, unit_lookup, unit_index);
+		} else if (component->type == STRING_ID_32("decal", UINT32_C(0x40fb2cb3))) {
+			render_world->_decal_manager.create_instances(data, component->num_instances, unit_lookup, unit_index);
 		} else {
 			CE_FATAL("Unknown component type");
 		}

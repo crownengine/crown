@@ -8,16 +8,55 @@ bgfx_shaders = {
 		includes = [ "shadow_mapping" ]
 
 		code = """
+		#define LIGHT_SIZE 24 // In vec4 units.
+		#define MAX_NUM_CASCADES 4
+			uniform vec4 u_lights_num; // Directional, omni, spot, decals on this mesh.
+		#if BGFX_SHADER_LANGUAGE_GLSL
+			uniform highp sampler2D u_lights_data;
+		#else
+			SAMPLER2D(u_lights_data, 12); // Lights in row 0, decals in row 1.
+		#endif
+			SAMPLER2D(u_projection_atlas, 13);
+
+		#if !defined(TRANSPARENT) && !defined(NO_DECAL)
+		#	define DECAL_SIZE 5
+		#	define MAX_NUM_DECALS 32
+			uniform vec4 u_decal_indices[MAX_NUM_DECALS / 4];
+
+			vec4 decal_data(int offset)
+			{
+				return texelFetch(u_lights_data, ivec2(offset, 1), 0);
+			}
+
+			vec3 apply_decals(vec3 albedo, vec3 world_pos, vec3 world_normal)
+			{
+				vec4 pos = vec4(world_pos, 1.0);
+				for (int i = 0; i < int(u_lights_num.w); ++i) {
+					int index = int(u_decal_indices[i / 4][i & 3]);
+					int offset = index * DECAL_SIZE;
+					vec4 z_axis = decal_data(offset + 2);
+					if (dot(world_normal, z_axis.xyz) <= 0.0)
+						continue;
+
+					vec3 p = vec3(dot(pos, decal_data(offset))
+						, dot(pos, decal_data(offset + 1))
+						, dot(pos, z_axis)
+						);
+					if (any(greaterThan(abs(p), vec3_splat(0.5))))
+						continue;
+
+					vec4 rect = decal_data(offset + 3);
+					vec4 tint = decal_data(offset + 4);
+					vec2 uv = mix(rect.xy, rect.zw, vec2(p.x + 0.5, 0.5 - p.y));
+					vec4 decal = texture2DLod(u_projection_atlas, uv, 0.0) * tint;
+					albedo = mix(albedo, decal.rgb, decal.a);
+				}
+
+				return albedo;
+			}
+		#endif // !TRANSPARENT && !NO_DECAL
+
 		#if !defined(NO_LIGHT)
-		#	define LIGHT_SIZE 24 // In vec4 units.
-		#	define MAX_NUM_LIGHTS 32
-		#	define MAX_NUM_CASCADES 4
-			uniform vec4 u_lights_num;             // num_dir, num_omni, num_spot
-		#	if BGFX_SHADER_LANGUAGE_GLSL
-			uniform highp sampler2D u_lights_data; // See SAMPLER2D(u_lights_data).
-		#	else
-			SAMPLER2D(u_lights_data, 12);          // dir_0, .., dir_n-1, omni_0, .., omni_n-1, spot_0, .., spot_n-1
-		#	endif
 			uniform mat4 u_cascaded_lights[MAX_NUM_CASCADES]; // View-proj-crop matrices for cascaded shadow maps.
 			uniform vec4 u_cascade_shadow_texel_size;
 			uniform vec4 u_shadow_map_params[2];
@@ -27,12 +66,11 @@ bgfx_shaders = {
 		#	define local_lights_shadow_map_samples u_shadow_map_params[1].y
 			SAMPLER2DSHADOW(u_cascaded_shadow_map, 10);
 			SAMPLER2DSHADOW(u_local_lights_shadow_map, 11);
-			SAMPLER2D(u_lights_cookie_atlas, 13);
 			uniform vec4 u_local_lights_params;
 		#	define local_lights_distance_culling u_local_lights_params.x
 		#	define local_lights_distance_culling_fade u_local_lights_params.y
 		#	define local_lights_distance_culling_cutoff u_local_lights_params.z
-			uniform vec4 u_ambient_color;
+			uniform vec4 u_ambient_color; // RGB and this world's starting offset in the light row.
 			uniform vec4 u_lighting_params;
 		#	define ambient_color u_lighting_params.xyz
 		#	define shadow_distance u_lighting_params.w
@@ -165,7 +203,7 @@ bgfx_shaders = {
 				uv = (uv - center) * transform.w + center + transform.yz;
 				uv.y = flip_y > 0.0 ? 1.0 - uv.y : uv.y;
 				vec2 atlas_uv = mix(rect.xy, rect.zw, fract(uv));
-				return texture2DLod(u_lights_cookie_atlas, atlas_uv, 0.0).rgb;
+				return texture2DLod(u_projection_atlas, atlas_uv, 0.0).rgb;
 			}
 
 			vec2 equirectangular_uv(vec3 direction)
@@ -177,8 +215,7 @@ bgfx_shaders = {
 
 			vec4 lights_data(int offset)
 			{
-				float u = (float(offset) + 0.5) / float(LIGHT_SIZE * MAX_NUM_LIGHTS);
-				return texture2DLod(u_lights_data, vec2(u, 0.0), 0.0);
+				return texelFetch(u_lights_data, ivec2(offset, 0), 0);
 			}
 
 			vec3 calc_lighting(mat3 tbn
@@ -210,7 +247,7 @@ bgfx_shaders = {
 				float camera_distance = length(camera_frag_pos);
 				bool receive_shadow = camera_distance <= shadow_distance;
 
-				int loffset = 0;
+				int loffset = int(u_ambient_color.w);
 				int num_dir = int(u_lights_num.x);
 				int num_omni = int(u_lights_num.y);
 				int num_spot = int(u_lights_num.z);

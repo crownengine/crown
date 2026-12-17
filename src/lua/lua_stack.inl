@@ -332,6 +332,12 @@ inline LightId LuaStack::get_light_instance(int i)
 	return inst;
 }
 
+inline DecalId LuaStack::get_decal_instance(int i)
+{
+	DecalId inst = { get_id(i) };
+	return inst;
+}
+
 inline FogId LuaStack::get_fog_instance(int i)
 {
 	FogId inst = { get_id(i) };

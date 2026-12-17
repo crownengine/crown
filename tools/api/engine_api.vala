@@ -404,14 +404,16 @@ namespace LevelEditorApi
 		, string geometry_name
 		, bool visible
 		, bool cast_shadows
+		, uint32 render_layer
 		)
 	{
-		return "LevelEditor:add_mesh_component(\"%s\", \"%s\", \"%s\", \"%s\", %s, %s)".printf(id.to_string()
+		return "LevelEditor:add_mesh_component(\"%s\", \"%s\", \"%s\", \"%s\", %s, %s, %u)".printf(id.to_string()
 			, component_id.to_string()
 			, mesh_resource
 			, geometry_name
 			, Lua.bool(visible)
 			, Lua.bool(cast_shadows)
+			, render_layer
 			);
 	}
 
@@ -649,6 +651,25 @@ namespace LevelEditorApi
 			);
 	}
 
+	public string set_decal(Guid id
+		, string? texture
+		, Vector3 color
+		, double opacity
+		, uint32 sort_order
+		, bool visible
+		, uint32 cull_mask
+		)
+	{
+		return "LevelEditor._objects[\"%s\"]:set_decal(%s, %s, %.17g, %u, %s, %u)".printf(id.to_string()
+			, texture == null ? "nil" : "\"%s\"".printf(escape_json(texture))
+			, Lua.vector3_elements(color)
+			, opacity
+			, sort_order
+			, Lua.bool(visible)
+			, cull_mask
+			);
+	}
+
 	public string set_animation_state_machine(Guid id
 		, string state_machine_resource
 		)
@@ -790,13 +811,15 @@ namespace LevelEditorApi
 		, string geometry
 		, bool visible
 		, bool cast_shadows
+		, uint32 render_layer
 		)
 	{
-		return "LevelEditor._objects[\"%s\"]:set_mesh(\"%s\", \"%s\", %s, %s)".printf(id.to_string()
+		return "LevelEditor._objects[\"%s\"]:set_mesh(\"%s\", \"%s\", %s, %s, %u)".printf(id.to_string()
 			, mesh_resource
 			, geometry
 			, Lua.bool(visible)
 			, Lua.bool(cast_shadows)
+			, render_layer
 			);
 	}
 

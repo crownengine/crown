@@ -61,6 +61,13 @@ static int material_set_texture(lua_State *L)
 	return 0;
 }
 
+static u32 get_u32(lua_State *L, int i)
+{
+	const f64 value = luaL_checknumber(L, i);
+	luaL_argcheck(L, value >= 0.0 && value <= UINT32_MAX && value == (u32)value, i, "expected u32");
+	return (u32)value;
+}
+
 struct LightInfo
 {
 	const char *name;
@@ -2411,7 +2418,7 @@ void load_api(LuaEnvironment &env)
 			data.desc.flags = RenderableFlags::SHADOW_CASTER;
 			data.desc.flags |= stack.get_bool(6) ? RenderableFlags::VISIBLE : 0u;
 			data.desc.num_materials = 1;
-			data.desc._pad = 0;
+			data.desc.render_layer = 1u;
 			data.material.material_resource = stack.get_resource_name(5);
 			data.material.slot = STRING_ID_32("default", UINT32_C(0x5974b5ec));
 			data.material._pad = 0;
@@ -2489,6 +2496,11 @@ void load_api(LuaEnvironment &env)
 	env.add_module_function("RenderWorld", "mesh_set_cast_shadows", [](lua_State *L) {
 			LuaStack stack(L);
 			stack.get_render_world(1)->mesh_set_cast_shadows(stack.get_mesh_instance(2), stack.get_bool(3));
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "mesh_set_render_layer", [](lua_State *L) {
+			LuaStack stack(L);
+			stack.get_render_world(1)->mesh_set_render_layer(stack.get_mesh_instance(2), get_u32(L, 3));
 			return 0;
 		});
 	env.add_module_function("RenderWorld", "sprite_create", [](lua_State *L) {
@@ -2801,6 +2813,77 @@ void load_api(LuaEnvironment &env)
 				, stack.num_args() > 3 ? stack.get_bool(4) : true
 				);
 			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_create", [](lua_State *L) {
+			LuaStack stack(L, +1);
+			RenderWorld *rw = stack.get_render_world(1);
+			const UnitId unit = stack.get_unit(2);
+			LUA_ASSERT(is_valid(rw->_scene_graph->instance(unit)), stack, "Decal requires a transform");
+			LUA_ASSERT(!is_valid(rw->decal_instance(unit)), stack, "Unit already has a decal");
+
+			const int nargs = stack.num_args();
+			DecalDesc dd;
+			dd.texture = nargs > 2 && !stack.is_nil(3) ? stack.get_resource_name(3) : RESOURCE_NAME_INVALID;
+			dd.color = nargs > 3 && !stack.is_nil(4) ? stack.get_vector3(4) : VECTOR3_ONE;
+			dd.opacity = nargs > 4 && !stack.is_nil(5) ? clamp(stack.get_float(5), 0.0f, 1.0f) : 1.0f;
+			dd.sort_order = nargs > 5 && !stack.is_nil(6) ? get_u32(L, 6) : 0u;
+			dd.flags = nargs > 6 && !stack.is_nil(7) && !stack.get_bool(7) ? 0u : RenderableFlags::VISIBLE;
+			dd.cull_mask = UINT32_MAX;
+			dd._pad = 0u;
+			stack.push_id(rw->decal_create(unit, dd).i);
+			return 1;
+		});
+	env.add_module_function("RenderWorld", "decal_destroy", [](lua_State *L) {
+			LuaStack stack(L);
+			stack.get_render_world(1)->decal_destroy(stack.get_decal_instance(2));
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_instance", [](lua_State *L) {
+			LuaStack stack(L, +1);
+			DecalId inst = stack.get_render_world(1)->decal_instance(stack.get_unit(2));
+			if (is_valid(inst))
+				stack.push_id(inst.i);
+			else
+				stack.push_nil();
+			return 1;
+		});
+	env.add_module_function("RenderWorld", "decal_set_texture", [](lua_State *L) {
+			LuaStack stack(L);
+			const StringId64 texture = stack.is_nil(3) ? RESOURCE_NAME_INVALID : stack.get_resource_name(3);
+			stack.get_render_world(1)->decal_set_texture(stack.get_decal_instance(2), texture);
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_set_color", [](lua_State *L) {
+			LuaStack stack(L);
+			stack.get_render_world(1)->decal_set_color(stack.get_decal_instance(2), stack.get_vector3(3));
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_set_opacity", [](lua_State *L) {
+			LuaStack stack(L);
+			stack.get_render_world(1)->decal_set_opacity(stack.get_decal_instance(2), stack.get_float(3));
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_set_sort_order", [](lua_State *L) {
+			LuaStack stack(L);
+			stack.get_render_world(1)->decal_set_sort_order(stack.get_decal_instance(2), get_u32(L, 3));
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_set_visible", [](lua_State *L) {
+			LuaStack stack(L);
+			stack.get_render_world(1)->decal_set_visible(stack.get_decal_instance(2), stack.get_bool(3));
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_set_cull_mask", [](lua_State *L) {
+			LuaStack stack(L);
+			stack.get_render_world(1)->decal_set_cull_mask(stack.get_decal_instance(2), get_u32(L, 3));
+			return 0;
+		});
+	env.add_module_function("RenderWorld", "decal_obb", [](lua_State *L) {
+			LuaStack stack(L, +2);
+			const OBB obb = stack.get_render_world(1)->decal_obb(stack.get_decal_instance(2));
+			stack.push_matrix4x4(obb.tm);
+			stack.push_vector3(obb.half_extents);
+			return 2;
 		});
 	env.add_module_function("RenderWorld", "fog_create", [](lua_State *L) {
 			LuaStack stack(L, +1);

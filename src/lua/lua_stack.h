@@ -236,6 +236,9 @@ struct LuaStack
 	LightId get_light_instance(int i);
 
 	///
+	DecalId get_decal_instance(int i);
+
+	///
 	FogId get_fog_instance(int i);
 
 	///

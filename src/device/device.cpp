@@ -1363,7 +1363,7 @@ void Device::refresh(const char *json)
 				list_for_each(cur, &_worlds)
 				{
 					World *w = (World *)container_of(cur, World, _node);
-					w->_render_world->reload_light_cookies((TextureResource *)old_resource, (TextureResource *)new_resource);
+					w->_render_world->reload_textures((TextureResource *)old_resource, (TextureResource *)new_resource);
 				}
 			} else if (resource_type == RESOURCE_TYPE_SHADER) {
 				_pipeline->reload_shaders((ShaderResource *)old_resource, (ShaderResource *)new_resource);

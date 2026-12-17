@@ -420,6 +420,8 @@ bgfx_shaders = {
 		#endif
 		#if defined(TRANSPARENT)
 				opacity *= clamp(u_opacity.r, 0.0, 1.0);
+		#elif !defined(NO_DECAL)
+				albedo.rgb = apply_decals(albedo.rgb, v_world_pos, v_normal);
 		#endif
 		#if defined(NO_LIGHT)
 				vec3 radiance = albedo.rgb;
@@ -647,6 +649,7 @@ shaders = {
 			TRIPLANAR = { label="Triplanar" tooltip="Project textures along three axes instead of using mesh UVs." }
 			TRIPLANAR_LOCAL = { label="Local Triplanar" tooltip="Use local coordinates for triplanar projection when Triplanar is enabled." }
 			RMA = { label="RMA" tooltip="Read roughness, metallic and ambient occlusion from the RMA texture." }
+			NO_DECAL = { label="Disable Decals" tooltip="Render without receiving decals." }
 		}
 		bgfx_shader = "mesh"
 		render_state = "mesh"
