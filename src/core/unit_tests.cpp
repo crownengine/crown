@@ -1794,6 +1794,14 @@ static void test_sjson()
 
 		ENSURE(num_errors == 1);
 	}
+	{
+		u32 num_errors = 0;
+		sjson::set_error_callback(count_parse_error, &num_errors);
+		sjson::parse_vector3("[1 2]");
+		sjson::parse_quaternion("[0 0 0]");
+		sjson::set_error_callback(NULL, NULL);
+		ENSURE(num_errors == 2);
+	}
 	memory_globals::shutdown();
 }
 
