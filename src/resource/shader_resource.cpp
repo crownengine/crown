@@ -2607,6 +2607,9 @@ namespace shader_resource_internal
 			for (u32 i = 0; i < vector::size(shader._includes); ++i) {
 				const BgfxShader included_default(default_allocator());
 				const BgfxShader &included = hash_map::get(_bgfx_shaders, shader._includes[i], included_default);
+				RETURN_IF_FALSE(SHADER_RESOURCE, &included != &included_default
+					, _opts, "Unknown bgfx shader include: '%s'", shader._includes[i].c_str()
+					);
 				s32 err = bgfx_shader_collect_code(code, included);
 				ENSURE_OR_RETURN(SHADER_RESOURCE, err == 0, _opts);
 			}
