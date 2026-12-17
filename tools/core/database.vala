@@ -27,6 +27,7 @@ public enum PropertyEditorType
 	VECTOR,     ///< Raw quaternion components displayed as numeric inputs.
 	EXPRESSION, ///< Numeric literal or expression.
 	CURVE,      // Plot the first two double properties of each set member.
+	GRADIENT,   // Position, RGB with optional opacity or RGBA.
 }
 
 public enum InputDoubleFlags

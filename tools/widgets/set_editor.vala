@@ -14,6 +14,10 @@ public static SetEditor? create_set_editor(PropertyGrid grid, PropertyDefinition
 		var fields = new CurveFields(grid._db.object_definition(definition.object_type));
 		if (fields.is_valid())
 			return new CurveSetEditor(grid, definition, fields);
+	} else if (definition.editor == PropertyEditorType.GRADIENT) {
+		var fields = new GradientFields(grid._db.object_definition(definition.object_type));
+		if (fields.is_valid())
+			return new GradientSetEditor(grid, definition, fields);
 	} else if (grid._max_subobject_depth == 0) {
 		return null;
 	}
