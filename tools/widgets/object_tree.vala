@@ -153,7 +153,7 @@ public class ObjectTree : Gtk.Box
 	public signal void object_activated(Guid id);
 	public signal void objects_edited(Guid?[] object_ids);
 
-	public ObjectTree(DatabaseEditor database_editor)
+	public ObjectTree(DatabaseEditor database_editor, SortMode initial_sort = SortMode.NAME)
 	{
 		Object(orientation: Gtk.Orientation.VERTICAL, spacing: 0);
 
@@ -305,12 +305,14 @@ public class ObjectTree : Gtk.Box
 #else
 		Gtk.CheckButton? button = null;
 #endif
-		for (int i = 0; i < SortMode.COUNT; ++i)
-			button = add_sort_item(button, (SortMode)i);
-
 		_reverse_sort = new Gtk.CheckButton.with_label(_("Reverse"));
 		_reverse_sort.set_active(false);
 		_reverse_sort.toggled.connect(on_reverse_sort_toggled);
+		for (int i = 0; i < SortMode.COUNT; ++i) {
+			button = add_sort_item(button, (SortMode)i);
+			if (initial_sort == i)
+				button.set_active(true);
+		}
 
 #if CROWN_GTK3
 		_sort_items_box.pack_start(_reverse_sort, false, false);
@@ -1023,8 +1025,6 @@ public class ObjectTree : Gtk.Box
 #else
 		var button = new Gtk.CheckButton.with_label(mode.to_label());
 		button.set_group(group);
-		if (mode == SortMode.NAME)
-			button.set_active(true);
 #endif
 		button.toggled.connect(() => {
 			if (!button.get_active())
@@ -1405,7 +1405,7 @@ public class ObjectTree : Gtk.Box
 					, Column.OBJECT_NAME
 					, camel_case(def.label)
 					, Column.OBJECT_KIND
-					, 0
+					, set_index
 					, Column.OBJECT_ICON
 					, ""
 					, Column.SET_INDEX
