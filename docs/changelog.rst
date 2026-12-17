@@ -18,6 +18,7 @@ Changelog
 * Tools: added an option to import materials with packed roughness, metallic and ambient occlusion textures.
 * Tools: Android deployments now declare the application as a game.
 * Tools: added support for importing transparent materials.
+* Tools: added a preference to adjust the viewport camera's field of view.
 * HTML5: added support to wasm64.
 * Runtime: added ``--render-config`` to override the boot config's render configuration.
 * Runtime: added ``--headless`` mode.

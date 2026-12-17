@@ -25,6 +25,7 @@ public class PreferencesDialog : Gtk.Window
 	public InputDouble _camera_movement_speed;
 	public InputAngle _camera_rotation_speed;
 	public InputDouble _camera_speed_modifier;
+	public InputAngle _camera_fov;
 	public InputEnum _editor_renderer;
 	public InputBool _game_keep_above;
 	public PropertyGridSet _viewport_set;
@@ -141,12 +142,15 @@ public class PreferencesDialog : Gtk.Window
 		_camera_rotation_speed.value_changed.connect(on_camera_settings_value_changed);
 		_camera_speed_modifier = new InputDouble(4, 1.001, 10);
 		_camera_speed_modifier.value_changed.connect(on_camera_settings_value_changed);
+		_camera_fov = new InputAngle(45, 1, 90);
+		_camera_fov.value_changed.connect(on_camera_fov_value_changed);
 
 		cv = new PropertyGrid();
 		cv.column_homogeneous = true;
 		cv.add_row(_("Movement Speed"), _camera_movement_speed, _("Flythrough camera speed in meters per second."));
 		cv.add_row(_("Rotation Speed"), _camera_rotation_speed, _("Camera rotation speed in degrees per pixel."));
 		cv.add_row(_("Speed Modifier"), _camera_speed_modifier, _("Flythrough camera speed multiplier/divisor."));
+		cv.add_row(_("FOV"), _camera_fov, _("Vertical Field of View."));
 		_viewport_set.add_property_grid(cv, _("Camera"));
 
 #if CROWN_PLATFORM_LINUX
@@ -281,6 +285,15 @@ public class PreferencesDialog : Gtk.Window
 		_editor.send(DeviceApi.frame());
 	}
 
+	public void on_camera_fov_value_changed(InputField p, int undo_redo)
+	{
+		if (_editor == null || undo_redo == -1)
+			return;
+
+		_editor.send_script("World.camera_set_fov(LevelEditor._world, LevelEditor._camera:camera(), %.17g)".printf(_camera_fov.value));
+		_editor.send(DeviceApi.frame());
+	}
+
 	public static string validate_editor_renderer(string renderer)
 	{
 #if CROWN_PLATFORM_LINUX
@@ -309,6 +322,7 @@ public class PreferencesDialog : Gtk.Window
 		_camera_movement_speed.value      = preferences.contains("camera_movement_speed") ? (double)preferences["camera_movement_speed"] : _camera_movement_speed.value;
 		_camera_rotation_speed.value      = preferences.contains("camera_rotation_speed") ? (double)preferences["camera_rotation_speed"] : _camera_rotation_speed.value;
 		_camera_speed_modifier.value      = preferences.contains("camera_speed_modifier") ? (double)preferences["camera_speed_modifier"] : _camera_speed_modifier.value;
+		_camera_fov.value                 = preferences.contains("camera_fov") ? (double)preferences["camera_fov"] : _camera_fov.value;
 		_undo_redo_max_size.value         = (preferences.contains("undo_redo_max_size") ? (double)preferences["undo_redo_max_size"] : _undo_redo_max_size.value);
 		_log_delete_after_days.value      = preferences.contains("log_expiration") ? (double)preferences["log_expiration"] : _log_delete_after_days.value;
 		_console_max_lines.value          = preferences.contains("console_max_lines") ? (double)preferences["console_max_lines"] : _console_max_lines.value;
@@ -396,6 +410,7 @@ public class PreferencesDialog : Gtk.Window
 		preferences["camera_movement_speed"] = _camera_movement_speed.value;
 		preferences["camera_rotation_speed"] = _camera_rotation_speed.value;
 		preferences["camera_speed_modifier"] = _camera_speed_modifier.value;
+		preferences["camera_fov"] = _camera_fov.value;
 		preferences["undo_redo_max_size"] = _undo_redo_max_size.value;
 		preferences["log_expiration"] = _log_delete_after_days.value;
 		preferences["console_max_lines"] = _console_max_lines.value;
@@ -453,6 +468,7 @@ public class PreferencesDialog : Gtk.Window
 		GLib.Signal.emit_by_name(_gizmo_size_spin_button, "value-changed");
 		GLib.Signal.emit_by_name(_level_autosave_spin_button, "value-changed");
 		GLib.Signal.emit_by_name(_camera_movement_speed, "value-changed");
+		GLib.Signal.emit_by_name(_camera_fov, "value-changed", _camera_fov, 1);
 		GLib.Signal.emit_by_name(_log_delete_after_days, "value-changed");
 	}
 }
