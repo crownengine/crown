@@ -289,6 +289,9 @@ function Vehicle:reset()
 	SceneGraph.set_local_pose(self._scene_graph, transform, pose)
 	self._steer_angle = 0
 	self._camera_yaw = nil
+	if self._camera then
+		self._camera:reset_follow()
+	end
 end
 
 function Vehicle:physics_update(dt, throttle, steering, brake, handbrake)
@@ -495,6 +498,7 @@ function Vehicle:update(dt)
 		self._camera_yaw = yaw + angle * (1 - math.exp(-5 * dt))
 		local camera_forward = Vector3(math.cos(self._camera_yaw), math.sin(self._camera_yaw), 0)
 		local target = Matrix4x4.translation(render_pose) + Vector3(0, 0, 0.2)
+		target = self._camera:follow(dt, target, 50)
 		local desired_position = target - camera_forward * 5.5 + Vector3(0, 0, 1.6)
 		local camera_transform = SceneGraph.instance(self._scene_graph, self._camera:unit())
 		local view = Vector3.normalize(target - desired_position)

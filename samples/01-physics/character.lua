@@ -35,8 +35,8 @@ function Character:init(world, unit, camera)
 	self._first_person_camera_local_offset = Vector3Box()
 	self._first_person_height = 2.6
 	self._third_person_camera = true
-	self._third_person_distance = 8
-	self._third_person_height = 1.4
+	self._third_person_distance = 6
+	self._third_person_height = 2
 
 	self._run_heading = QuaternionBox()
 	self._run_heading_active = false
@@ -78,6 +78,7 @@ end
 
 function Character:toggle_camera_mode()
 	self._third_person_camera = not self._third_person_camera
+	self._camera:reset_follow()
 end
 
 function Character:is_grounded()
@@ -277,9 +278,12 @@ function Character:update(dt, move_dx, move_dy, jump_pressed, run_pressed, crouc
 	local character_world_position = Matrix4x4.translation(character_world_pose)
 
 	if self._third_person_camera then
-		local camera_pos = character_world_position
+		local target = self._camera:follow(dt, character_world_position, 14)
+		target.z = character_world_position.z + (target.z - character_world_position.z) * 0.1
+		local lag = Vector3.dot(target - character_world_position, camera_forward)
+		local camera_pos = target
 			+ Vector3(0, 0, self._third_person_height)
-			- camera_forward * self._third_person_distance
+			- camera_forward * (self._third_person_distance + math.max(0, lag))
 		SceneGraph.set_local_position(self._scene_graph, camera_transform, camera_pos)
 	else
 		local fp_offset = self._first_person_camera_local_offset:unbox()

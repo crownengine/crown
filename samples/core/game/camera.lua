@@ -27,6 +27,22 @@ function FPSCamera:world_pose()
 	return Matrix4x4.from_quaternion_translation(Matrix4x4.rotation(pose), Matrix4x4.translation(pose))
 end
 
+function FPSCamera:reset_follow()
+	self._follow_position = nil
+end
+
+function FPSCamera:follow(dt, target, rate)
+	if not self._follow_position then
+		self._follow_position = Vector3Box(target)
+		return target
+	end
+
+	local step = rate * dt
+	local position = Vector3.lerp(self._follow_position:unbox(), target, step / (1 + step))
+	self._follow_position:store(position)
+	return position
+end
+
 function FPSCamera:rotate(dt, dx, dy)
 	local camear_transform = SceneGraph.instance(self._scene_graph, self._unit)
 	local camera_local_pose = SceneGraph.local_pose(self._scene_graph, camear_transform)
