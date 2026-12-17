@@ -597,4 +597,36 @@ bgfx_shaders = {
 		#endif // NO_LIGHT
 		"""
 	}
+
+	fog = {
+		code = """
+			uniform vec4 u_fog_data[3];
+
+		#define fog_color     u_fog_data[0].rgb
+		#define fog_density   u_fog_data[0].w
+		#define fog_range_min u_fog_data[1].x
+		#define fog_range_max u_fog_data[1].y
+		#define fog_sun_blend u_fog_data[1].z
+		#define fog_enabled   u_fog_data[1].w
+		#define fog_sun_color u_fog_data[2].rgb
+
+			vec3 apply_fog(vec3 radiance, float d)
+			{
+				if (fog_enabled == 0.0)
+					return radiance;
+
+				if (d < fog_range_min || d > fog_range_max)
+					return radiance;
+
+				float d2 = d - fog_range_min;
+				float f = exp(-fog_density * d2);
+		#if defined(ADDITIVE)
+				// The background already contains the fog color.
+				return radiance * f;
+		#else
+				return mix(mix(fog_color, fog_sun_color, fog_sun_blend), radiance, f);
+		#endif
+			}
+		"""
+	}
 }
