@@ -144,6 +144,9 @@ struct ShaderVariantMetadata
 
 namespace shader_compiler
 {
+	/// Split a material's shader variant into its name and defines.
+	void parse_variant(StringView &name, Vector<StringView> &defines, const char *shader);
+
 	/// Serializes editor metadata separately from runtime resources.
 	void metadata_json(Buffer &output
 		, u32 resource_version
