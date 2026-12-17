@@ -642,7 +642,7 @@ end
 
 function PlaceTool:set_placeable(placeable_type, name)
 	assert(placeable_type == nil or placeable_type == "unit" or placeable_type == "sound")
-	if self._placeable_type ~= placeable_type or self._placeable_name ~= placeable_name then
+	if self._placeable_type ~= placeable_type or self._placeable_name ~= name then
 		self:destroy_placeable()
 	end
 	self._placeable_type = placeable_type
