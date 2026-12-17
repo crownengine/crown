@@ -6,6 +6,10 @@ Changelog
 :ref:`0.65.9 --- DD MMM YYYY <v0.65.9>`
 ---------------------------------------
 
+**New Features and Improvements**
+
+* Tools: added a preference to adjust the viewport camera's field of view.
+
 **Fixes**
 
 * Tools: FBX import now skips area and volume lights and preserves their transforms and children.
