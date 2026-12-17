@@ -764,21 +764,26 @@ public class PropertyGrid : Gtk.Grid
 		changed = restore_dynamic_properties_values_except(dynamic_properties, dynamic_values, { def }) || changed;
 		changed = write_property_if_changed(def, p.union_value()) || changed;
 
-		if ((changed || _instance_pending_restore) && undo_redo != -1) {
-			Guid changed_id = _instance_owner_id != GUID_ZERO
-				&& _db.object_type(_instance_owner_id) == STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f)
-				? _instance_owner_id
-				: _id;
-			_db.add_restore_point(ActionType.CHANGE_OBJECTS, new Guid?[] { changed_id });
-			if (undo_redo != 0)
-				_instance_pending_restore = false;
-		}
+		if ((changed || _instance_pending_restore) && undo_redo != -1)
+			commit_changes(undo_redo);
 
 		if (undo_redo == 0 || undo_redo == -1)
 			_db.restore_undo(ur);
 
 		if (_database_editor != null && _selection_anchor_id != GUID_ZERO)
 			_database_editor.selection_set({ _selection_anchor_id });
+	}
+
+	public void commit_changes(int undo_redo = 1)
+	{
+		StringId64 unit = STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f);
+		Guid changed_id = _instance_owner_id != GUID_ZERO
+			&& _db.object_type(_instance_owner_id) == unit
+			? _instance_owner_id
+			: _id;
+		_db.add_restore_point(ActionType.CHANGE_OBJECTS, new Guid?[] { changed_id });
+		if (undo_redo != 0)
+			_instance_pending_restore = false;
 	}
 
 	public void read_all_properties()
