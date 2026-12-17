@@ -3339,6 +3339,17 @@ namespace shader_compiler
 {
 	using namespace shader_resource_internal;
 
+	void parse_variant(StringView &name, Vector<StringView> &defines, const char *shader)
+	{
+		const char *sep = strchr(shader, '+');
+		name = StringView(shader, sep ? u32(sep - shader) : strlen32(shader));
+		while (sep) {
+			const char *start = sep + 1;
+			sep = strchr(start, '+');
+			vector::push_back(defines, StringView(start, sep ? u32(sep - start) : strlen32(start)));
+		}
+	}
+
 	static void metadata_string(StringStream &ss, const char *str)
 	{
 		ss << '"';

@@ -460,34 +460,6 @@ namespace material_resource_internal
 		return 0;
 	}
 
-	/// Extracts @a shader_name and a list of @a defines from a @a shader variant string.
-	static void shader_name_defines(StringView &shader_name, Vector<StringView> &defines, const char *shader)
-	{
-		const char *str = shader;
-
-		// Skip shader name.
-		const char *sep = strchr(str, '+');
-		if (sep == NULL) {
-			shader_name = StringView(str, strlen32(str));
-			return;
-		}
-
-		shader_name = StringView(str, u32(sep - str));
-		str = sep + 1;
-
-		// Tokenize defines.
-		for (;;) {
-			if ((sep = strchr(str, '+')) != NULL) {
-				vector::push_back(defines, StringView(str, u32(sep - str)));
-				str = sep + 1;
-				continue;
-			}
-
-			vector::push_back(defines, StringView(str, strlen32(str)));
-			break;
-		}
-	}
-
 	static void write_header(CompileOptions &opts, const MaterialResource &mr)
 	{
 		opts.write(mr.version);
@@ -526,7 +498,7 @@ namespace material_resource_internal
 			RETURN_IF_ERROR(sjson::parse_string(shader_library, obj["shader_library"]));
 		}
 		RETURN_IF_ERROR(sjson::parse_string(shader, obj["shader"]));
-		shader_name_defines(shader_name, defines, shader.c_str());
+		shader_compiler::parse_variant(shader_name, defines, shader.c_str());
 
 		s32 err = shader_compiler::compile_variant(has_code
 			, shader_fb
