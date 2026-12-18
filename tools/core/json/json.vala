@@ -25,6 +25,14 @@ public errordomain JsonWriteError
 	FILE_WRITE
 }
 
+/// Converts a decoded JSON or SJSON number to double.
+public static double number_as_double(Value? value)
+{
+	if (value.holds(typeof(uint64)))
+		return (double)(uint64)value;
+	return (double)value;
+}
+
 /// <summary>
 /// Provides functions for encoding and decoding files in the JSON format.
 /// </summary>
@@ -111,6 +119,10 @@ public class JSON
 			builder.append("true");
 		else if (o.holds(typeof(int)))
 			builder.append_printf("%d", (int)o);
+		else if (o.holds(typeof(uint32)))
+			builder.append_printf("%" + uint32.FORMAT, (uint32)o);
+		else if (o.holds(typeof(uint64)))
+			builder.append_printf("%" + uint64.FORMAT, (uint64)o);
 		else if (o.holds(typeof(float)))
 			builder.append_printf("%.9g", (float)o);
 		else if (o.holds(typeof(double)))
@@ -317,14 +329,25 @@ public class JSON
 		return (string)parse_binary(json, ref index);
 	}
 
-	static double parse_number(uint8[] json, ref int index)
+	public static Value? parse_number(uint8[] json, ref int index) throws JsonSyntaxError
 	{
-		int end = index;
-		while ("0123456789+-.eE".index_of_char((char)json[end]) != -1)
-			++end;
-		uint8[] num = json[index : end];
+		int start = index;
+		bool integer = true;
+		while (index < json.length && "0123456789+-.eE".index_of_char((char)json[index]) != -1) {
+			if (json[index] < '0' || json[index] > '9')
+				integer = false;
+			++index;
+		}
+
+		uint8[] num = json[start : index];
 		num += '\0';
-		index = end;
+		if (integer) {
+			uint64 value;
+			if (!uint64.try_parse((string)num, out value, null, 10))
+				throw new JsonSyntaxError.BAD_VALUE("Invalid unsigned integer");
+			return value;
+		}
+
 		return double.parse((string)num);
 	}
 }

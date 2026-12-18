@@ -129,7 +129,7 @@ public struct Unit
 		return exists;
 	}
 
-	public void prune_stale_overrides()
+	public void prune_stale_overrides() throws JsonSyntaxError
 	{
 		string[] unit_keys = _db.get_keys(_id);
 		const string prefix = "modified_components.#";
@@ -178,13 +178,38 @@ public struct Unit
 				Guid component_id = Guid.parse(key.substring("deleted_components.#".length, 36));
 				if (component_exists_internal(_db, _id, component_id, false) == ObjectExists.MISSING)
 					_db.set_null(_id, _db.property_index(_id, StringId64(key)));
-			} else if (key.has_prefix("modified_components.#")
-				&& key.length > "modified_components.#".length + 36
-				&& key["modified_components.#".length + 36] == '.'
+			} else if (key.has_prefix(prefix)
+				&& key.length > prefix.length + 36
+				&& key[prefix.length + 36] == '.'
 				) {
-				Guid component_id = Guid.parse(key.substring("modified_components.#".length, 36));
-				if (component_exists_internal(_db, _id, component_id, true) == ObjectExists.MISSING)
-					_db.set_null(_id, _db.property_index(_id, StringId64(key)));
+				Guid component_id = Guid.parse(key.substring(prefix.length, 36));
+				ObjectExists exists = component_exists_internal(_db, _id, component_id, true);
+				if (exists == ObjectExists.UNKNOWN)
+					continue;
+
+				uint32 property = _db.property_index(_id, StringId64(key));
+				if (exists == ObjectExists.MISSING) {
+					_db.set_null(_id, property);
+					continue;
+				}
+
+				// Resolve integer literals against the inherited component's schema.
+				unowned Value? value = _db.get_data(_id)[property];
+				string name = key.substring(prefix.length + 36 + 1);
+				StringId64 type = _db.object_type(component_id);
+				uint32 index = 0;
+				if (_db.find_property(ref index, type, PropertyType.UINT32, name)) {
+					if (value.holds(typeof(uint32)))
+						continue;
+					if (!value.holds(typeof(uint64)) || (uint64)value > uint32.MAX)
+						throw new JsonSyntaxError.BAD_VALUE("Expected uint32 for " + key);
+					_db.set(0, _id, property, (uint32)(uint64)value);
+				} else if (_db.find_property(ref index, type, PropertyType.UINT64, name)) {
+					if (!value.holds(typeof(uint64)))
+						throw new JsonSyntaxError.BAD_VALUE("Expected uint64 for " + key);
+				} else if (value.holds(typeof(uint64))) {
+					_db.set(0, _id, property, (double)(uint64)value);
+				}
 			}
 		}
 
@@ -250,6 +275,16 @@ public struct Unit
 		return (bool)get_component_property(component_id, property, deffault);
 	}
 
+	public uint32 get_component_uint32(Guid component_id, uint32 property, uint32 deffault = 0)
+	{
+		return (uint32)get_component_property(component_id, property, deffault);
+	}
+
+	public uint64 get_component_uint64(Guid component_id, uint32 property, uint64 deffault = 0)
+	{
+		return (uint64)get_component_property(component_id, property, deffault);
+	}
+
 	public double get_component_double(Guid component_id, uint32 property, double deffault = 0.0)
 	{
 		return (double)get_component_property(component_id, property, deffault);
@@ -296,6 +331,34 @@ public struct Unit
 		}
 
 		_db.set_bool(_id, override_property_index("modified_components.#" + component_id.to_string() + "." + _db.property_name(component_id, property)), val);
+	}
+
+	public void set_component_uint32(Guid component_id, uint32 property, uint32 val)
+	{
+		assert(component_exists_internal(_db, _id, component_id, true) == ObjectExists.EXISTS);
+
+		// Search in components
+		Value? components = _db.get_property(_id, _db.property_index(_id, STRING_ID_64("components", 0xe71d1687374e5a54)));
+		if (components != null && ((GLib.GenericSet<Guid?>)components).contains(component_id)) {
+			_db.set_uint32(component_id, property, val);
+			return;
+		}
+
+		_db.set_uint32(_id, override_property_index("modified_components.#" + component_id.to_string() + "." + _db.property_name(component_id, property)), val);
+	}
+
+	public void set_component_uint64(Guid component_id, uint32 property, uint64 val)
+	{
+		assert(component_exists_internal(_db, _id, component_id, true) == ObjectExists.EXISTS);
+
+		// Search in components
+		Value? components = _db.get_property(_id, _db.property_index(_id, STRING_ID_64("components", 0xe71d1687374e5a54)));
+		if (components != null && ((GLib.GenericSet<Guid?>)components).contains(component_id)) {
+			_db.set_uint64(component_id, property, val);
+			return;
+		}
+
+		_db.set_uint64(_id, override_property_index("modified_components.#" + component_id.to_string() + "." + _db.property_name(component_id, property)), val);
 	}
 
 	public void set_component_double(Guid component_id, uint32 property, double val)

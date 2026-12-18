@@ -23,25 +23,25 @@ public struct Matrix4x4
 
 	public Matrix4x4.from_array(GLib.GenericArray<Value?> arr)
 	{
-		this.x.x = (double)arr[ 0];
-		this.x.y = (double)arr[ 1];
-		this.x.z = (double)arr[ 2];
-		this.x.w = (double)arr[ 3];
+		this.x.x = number_as_double(arr[ 0]);
+		this.x.y = number_as_double(arr[ 1]);
+		this.x.z = number_as_double(arr[ 2]);
+		this.x.w = number_as_double(arr[ 3]);
 
-		this.y.x = (double)arr[ 4];
-		this.y.y = (double)arr[ 5];
-		this.y.z = (double)arr[ 6];
-		this.y.w = (double)arr[ 7];
+		this.y.x = number_as_double(arr[ 4]);
+		this.y.y = number_as_double(arr[ 5]);
+		this.y.z = number_as_double(arr[ 6]);
+		this.y.w = number_as_double(arr[ 7]);
 
-		this.z.x = (double)arr[ 8];
-		this.z.y = (double)arr[ 9];
-		this.z.z = (double)arr[10];
-		this.z.w = (double)arr[11];
+		this.z.x = number_as_double(arr[ 8]);
+		this.z.y = number_as_double(arr[ 9]);
+		this.z.z = number_as_double(arr[10]);
+		this.z.w = number_as_double(arr[11]);
 
-		this.t.x = (double)arr[12];
-		this.t.y = (double)arr[13];
-		this.t.z = (double)arr[14];
-		this.t.w = (double)arr[15];
+		this.t.x = number_as_double(arr[12]);
+		this.t.y = number_as_double(arr[13]);
+		this.t.z = number_as_double(arr[14]);
+		this.t.w = number_as_double(arr[15]);
 	}
 
 	public Vector3 scale()

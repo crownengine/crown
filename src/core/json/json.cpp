@@ -7,13 +7,11 @@
 #include "core/containers/hash_map.inl"
 #include "core/json/json.h"
 #include "core/json/json_object.inl"
+#include "core/json/sjson.h"
 #include "core/memory/temp_allocator.inl"
 #include "core/strings/dynamic_string.inl"
 #include "core/strings/string.h"
 #include "core/strings/string.inl"
-#include <errno.h>
-#include <float.h>  // FLT_MAX
-#include <stdlib.h> // strtod
 
 namespace crown
 {
@@ -96,65 +94,24 @@ namespace json
 		}
 	}
 
-	static f64 parse_number(const char *json)
-	{
-		CE_ENSURE(NULL != json);
-
-		TempAllocator512 alloc;
-		Array<char> number(alloc);
-
-		if (*json == '-') {
-			array::push_back(number, '-');
-			++json;
-		}
-		while (isdigit(*json)) {
-			array::push_back(number, *json);
-			++json;
-		}
-
-		if (*json == '.') {
-			array::push_back(number, '.');
-			while (*++json && isdigit(*json)) {
-				array::push_back(number, *json);
-			}
-		}
-
-		if (*json == 'e' || *json == 'E') {
-			array::push_back(number, *json);
-			++json;
-
-			if (*json == '-' || *json == '+') {
-				array::push_back(number, *json);
-				++json;
-			}
-			while (isdigit(*json)) {
-				array::push_back(number, *json);
-				++json;
-			}
-		}
-
-		CE_ASSERT(array::size(number) != 0, "Invalid number");
-		array::push_back(number, '\0');
-
-		errno = 0;
-		f64 val = strtod(array::begin(number), NULL);
-		CE_ASSERT(errno != ERANGE && errno != EINVAL, "Failed to parse f64: %s", array::begin(number));
-		return val;
-	}
-
 	s32 parse_int(const char *json)
 	{
-		return (s32)parse_number(json);
+		return sjson::parse_int(json);
+	}
+
+	u32 parse_uint32(const char *json)
+	{
+		return sjson::parse_uint32(json);
+	}
+
+	u64 parse_uint64(const char *json)
+	{
+		return sjson::parse_uint64(json);
 	}
 
 	f32 parse_float(const char *json)
 	{
-		const f64 val = parse_number(json);
-		if (val < -FLT_MAX || val > FLT_MAX) {
-			CE_FATAL("Number out of f32 range");
-			return 0.0f;
-		}
-		return (f32)val;
+		return sjson::parse_float(json);
 	}
 
 	bool parse_bool(const char *json)

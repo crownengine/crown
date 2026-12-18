@@ -63,9 +63,9 @@ public class FontImportOptions
 
 	public void decode(GLib.HashTable<string, Value?> obj)
 	{
-		font_size = (double)obj["size"];
-		range_min = (int)(double)obj["range_min"];
-		range_max = (int)(double)obj["range_max"];
+		font_size = number_as_double(obj["size"]);
+		range_min = (int)number_as_double(obj["range_min"]);
+		range_max = (int)number_as_double(obj["range_max"]);
 		options_loaded = true;
 	}
 

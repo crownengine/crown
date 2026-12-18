@@ -35,6 +35,10 @@ private static void test_sjson()
 			assert((string)parsed["name"] == "plain");
 			assert((string)parsed["escaped"] == "a\"b");
 		}
+
+		var parsed = SJSON.decode("position = [42 -1 0.5]".data);
+		var position = Vector3.from_array((GLib.GenericArray<Value?>)parsed["position"]);
+		assert(position.x == 42.0 && position.y == -1.0 && position.z == 0.5);
 	} catch (JsonSyntaxError e) {
 		assert_not_reached();
 	}
@@ -50,6 +54,12 @@ private static void test_json()
 			assert((string)parsed["name"] == "plain");
 			assert((string)parsed["escaped"] == "a\"b");
 		}
+
+		var msg = (GLib.HashTable<string, Value?>)JSON.decode("{\"range\":42,\"volume\":5e-1}".data);
+		assert(msg["range"].holds(typeof(uint64)));
+		assert(msg["volume"].holds(typeof(double)));
+		assert(number_as_double(msg["range"]) == 42.0);
+		assert(number_as_double(msg["volume"]) == 0.5);
 	} catch (JsonSyntaxError e) {
 		assert_not_reached();
 	}
@@ -86,32 +96,140 @@ private static void test_database_resource_map()
 	};
 	db.create_object_type("object", properties);
 	string resource_path = "units/ship.object";
-	string path = GLib.Path.build_filename(GLib.Environment.get_tmp_dir(), "crown-db-" + Guid.new_guid().to_string() + ".object");
+	string sjson = "_type = \"object\"\n";
+	Guid id;
+	LoadError error = db.add_from_bytes(out id, sjson.data, resource_path);
+	assert(error == LoadError.SUCCESS);
+	assert(db._resource_id_to_object[ResourceId.id(resource_path)] == id);
+	assert(db.property_index(GUID_ZERO, StringId64(resource_path)) == uint32.MAX);
+
+	Guid cached_id;
+	error = db.add_from_resource_path(out cached_id, resource_path);
+	assert(error == LoadError.SUCCESS);
+	assert(cached_id == id);
+
+	db.remove_resource_path(resource_path);
+	assert(!db._resource_id_to_object.contains(ResourceId.id(resource_path)));
+	db.remove_resource_path("README");
+	error = db.add_from_bytes(out id, sjson.data, resource_path);
+	assert(error == LoadError.SUCCESS);
+	assert(db._resource_id_to_object.size() == 1);
+	db.reset();
+	assert(db._resource_id_to_object.size() == 0);
+}
+
+private static void test_unsigned_properties()
+{
+	stdout.printf("test_unsigned_properties\n");
+	PropertyDefinition[] props =
+	{
+		PropertyDefinition()
+		{
+			type = PropertyType.UINT32, name = "u32"
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.UINT64, name = "u64"
+		},
+		PropertyDefinition()
+		{
+			type = PropertyType.DOUBLE, name = "d"
+		}
+	};
+	UndoRedo history = new UndoRedo();
+	Database db = new Database(new Project(), history);
+	db.create_object_type("object", props);
+	Guid id = Guid.new_guid();
+	db.create(id, STRING_ID_64("object", 0x402c984e891d7ae7));
+	uint32 a = db.property_index(id, STRING_ID_64("u32", 0xa55a225b0a377c8e));
+	uint32 b = db.property_index(id, STRING_ID_64("u64", 0xd7b329b8030910d0));
+	uint32 d = db.property_index(id, STRING_ID_64("d", 0x17dffbc5a8f17839));
+	assert(db.get_uint32(id, a) == 0);
+	assert(db.get_uint64(id, b) == 0);
+	history.reset();
+	db.set_property(id, a, uint32.MAX);
+	db.set_property(id, b, uint64.MAX);
+	db.add_restore_point(ActionType.CHANGE_OBJECTS, { id });
+	db.set_null(id, a);
+	db.set_null(id, b);
+	db.add_restore_point(ActionType.CHANGE_OBJECTS, { id });
+	db.undo();
+	assert(db.get_uint32(id, a) == uint32.MAX);
+	assert(db.get_uint64(id, b) == uint64.MAX);
+	db.undo();
+	assert(db.get_uint64(id, b) == 0);
+	db.redo();
+	Guid copy = Guid.new_guid();
+	db.duplicate_one(id, copy);
+	assert(db.get_uint32(copy, a) == uint32.MAX);
+	assert(db.get_uint64(copy, b) == uint64.MAX);
+
+	db.set_double(id, d, 1.0);
+	uint64[] numbers = { 0, 2147483648u, uint32.MAX, 4294967296ULL, 9007199254740993ULL, uint64.MAX };
 	try {
-		GLib.FileUtils.set_contents(path, "_type = \"object\"\n");
-		Guid id;
-		LoadError error = db.add_from_file(out id, GLib.File.new_for_path(path), resource_path);
-		assert(error == LoadError.SUCCESS);
-		assert(db._resource_id_to_object[ResourceId.id(resource_path)] == id);
-		assert(db.property_index(GUID_ZERO, StringId64(resource_path)) == uint32.MAX);
+		foreach (uint64 number in numbers) {
+			db.set_uint64(id, b, number);
+			var encoded = db.encode(id);
+			string json = JSON.encode(encoded);
+			var parsed = (GLib.HashTable<string, Value?>)JSON.decode(json.data);
+			assert((uint64)parsed["u64"] == number);
+			assert((uint64)parsed["u32"] == uint32.MAX);
 
-		Guid cached_id;
-		error = db.add_from_resource_path(out cached_id, resource_path);
-		assert(error == LoadError.SUCCESS);
-		assert(cached_id == id);
-
-		db.remove_resource_path(resource_path);
-		assert(!db._resource_id_to_object.contains(ResourceId.id(resource_path)));
-		db.remove_resource_path("README");
-		error = db.add_from_file(out id, GLib.File.new_for_path(path), resource_path);
-		assert(error == LoadError.SUCCESS);
-		assert(db._resource_id_to_object.size() == 1);
-		db.reset();
-		assert(db._resource_id_to_object.size() == 0);
+			string sjson = SJSON.encode(encoded);
+			db.reset();
+			LoadError error = db.add_from_bytes(out id, sjson.data, "test.object");
+			assert(error == LoadError.SUCCESS);
+			assert(db.get_uint64(id, b) == number);
+			assert(db.get_uint32(id, a) == uint32.MAX);
+			assert(db.get_double(id, d) == 1.0);
+		}
 	} catch (GLib.Error e) {
-		assert_not_reached();
-	} finally {
-		GLib.FileUtils.remove(path);
+		GLib.error("%s", e.message);
+	}
+
+	db.reset();
+	string[] invalid = { "u32 = 4294967296", "u64 = 18446744073709551616", "u32 = -1", "u64 = 1.5", "u64 = 1e2" };
+	foreach (unowned string input in invalid) {
+		LoadError error = db.add_from_bytes(out id, input.data, "test.object");
+		assert(error == LoadError.CORRUPTED);
+		assert(id == GUID_ZERO);
+		assert(db._data.size() == 1);
+		assert(db._resource_id_to_object.size() == 0);
+	}
+
+	// Override all three numeric types on an inherited component.
+	create_object_types(db);
+	Guid prefab = Guid.new_guid();
+	Guid component = Guid.new_guid();
+	Guid instance = Guid.new_guid();
+	Unit(db, prefab).create_empty();
+	db.create(component, STRING_ID_64("object", 0x402c984e891d7ae7));
+	db.add_to_set(prefab, db.property_index(prefab, STRING_ID_64("components", 0xe71d1687374e5a54)), component);
+	load_resource_reference(db, "units/prefab.unit", prefab);
+	Unit unit = Unit(db, instance);
+	unit.create_empty();
+	db.set_resource(instance, db.property_index(instance, STRING_ID_64("prefab", 0xab2f78e885f513c6)), "units/prefab");
+	unit.set_component_uint32(component, a, uint32.MAX);
+	unit.set_component_uint64(component, b, uint64.MAX);
+	unit.set_component_double(component, d, 42.0);
+	try {
+		string prefab_data = SJSON.encode(db.encode(prefab));
+		string instance_data = SJSON.encode(db.encode(instance));
+		db.reset();
+		LoadError error = db.add_from_bytes(out id, prefab_data.data, "units/prefab.unit");
+		assert(error == LoadError.SUCCESS);
+		string overflow = instance_data.replace("4294967295", "4294967296");
+		error = db.add_from_bytes(out id, overflow.data, "instance.unit");
+		assert(error == LoadError.CORRUPTED);
+		assert(!db._resource_id_to_object.contains(ResourceId.id("instance.unit")));
+		error = db.add_from_bytes(out id, instance_data.data, "instance.unit");
+		assert(error == LoadError.SUCCESS);
+		assert(id == instance);
+		assert(unit.get_component_uint32(component, a) == uint32.MAX);
+		assert(unit.get_component_uint64(component, b) == uint64.MAX);
+		assert(unit.get_component_double(component, d) == 42.0);
+	} catch (GLib.Error e) {
+		GLib.error("%s", e.message);
 	}
 }
 
@@ -184,7 +302,7 @@ private static void test_database()
 	};
 
 	// Declared and undeclared keys share the object type's schema.
-	{
+	try {
 		Database db = new Database(p);
 		db.create_object_type("object", props);
 		PropertyDefinition[] other_props =
@@ -293,8 +411,10 @@ private static void test_database()
 		assert(!dest.has_property(cleared_copy, dest.property_index(cleared_copy, STRING_ID_64("s", 0xe5db19474a903141))));
 		assert(dest.get_property(cleared_copy, dest.property_index(cleared_copy, STRING_ID_64("set", 0x237afba9ce4e06bf))) != null);
 		assert(dest.get_set(cleared_copy, dest.property_index(cleared_copy, STRING_ID_64("set", 0x237afba9ce4e06bf))).length == 0);
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
-	{
+	try {
 		Database db = new Database(p);
 		PropertyDefinition[] late_props =
 		{
@@ -331,8 +451,10 @@ private static void test_database()
 		unowned PropertyDefinition[] declared = db.object_definition(STRING_ID_64("late", 0x7d244504cbcc5c45));
 		assert(declared.length == 2);
 		assert(declared[0].name == "b" && declared[1].name == "name");
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
-	{
+	try {
 		Database db = new Database(p);
 		PropertyDefinition[] unit_props =
 		{
@@ -364,8 +486,10 @@ private static void test_database()
 		db.decode_set(GUID_ZERO, db.property_index(GUID_ZERO, STRING_ID_64("data", 0x8fd0d44d20650b68)), roots);
 		assert(db.get_string(root_id, db.property_index(root_id, STRING_ID_64("name", 0xd4c943cba60c270b))) == "root");
 		assert(db.get_string(child_id, db.property_index(child_id, STRING_ID_64("dynamic", 0x3995d0559a810e3a))) == "child");
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
-	{
+	try {
 		UndoRedo undo_redo = new UndoRedo();
 		Database db = new Database(p, undo_redo);
 		db.create_object_type("object", props);
@@ -395,8 +519,10 @@ private static void test_database()
 		assert(db.get_string(id, dynamic_property) == "value");
 		db.redo();
 		assert(db.object_type(id) == STRING_ID_64("other", 0xbf212fe2ebc78369));
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
-	{
+	try {
 		UndoRedo undo_redo = new UndoRedo();
 		Database db = new Database(p, undo_redo);
 		db.create_object_type("object", props);
@@ -425,6 +551,8 @@ private static void test_database()
 		assert(db.get_set(id, property).length == 1);
 		db.redo();
 		assert(db.get_set(id, property).length == 0);
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 	{
 		Database db = new Database(p);
@@ -1001,7 +1129,7 @@ private static void test_database()
 	}
 
 	// Decode unit children only once.
-	{
+	try {
 		Database db = new Database(p);
 		create_object_types(db);
 		Guid root = Guid.new_guid();
@@ -1021,6 +1149,8 @@ private static void test_database()
 
 		assert(db.get_set(root, db.property_index(root, STRING_ID_64("children", 0x6fbb13de0e1dce0d))).length == 1);
 		assert(db._data.size() == 3);
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Instances inherit ordinary properties and merge object sets by prefab ID.
@@ -1137,7 +1267,7 @@ private static void test_database()
 	}
 
 	// Serialize an inherited set member replacement.
-	{
+	try {
 		Database db = new Database(p);
 		db.create_object_type("object", props);
 		Guid src = Guid.new_guid();
@@ -1171,10 +1301,12 @@ private static void test_database()
 		assert(contains_guid(members, repl));
 		assert(contains_guid(members, other));
 		assert(!contains_guid(members, child));
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Serialize a local property override on an instance member.
-	{
+	try {
 		Database db = new Database(p);
 		db.create_object_type("object", props);
 		Guid src = Guid.new_guid();
@@ -1200,6 +1332,8 @@ private static void test_database()
 		loaded.decode_object(inst, GUID_ZERO, "", encoded);
 
 		assert(loaded.get_double(repl, loaded.property_index(repl, STRING_ID_64("d", 0x17dffbc5a8f17839))) == 7.0);
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Undo and redo an inherited set member replacement.
@@ -1482,7 +1616,7 @@ private static void test_mesh_resource()
 	}
 
 	// Round-trip mesh material slots.
-	{
+	try {
 		Project p = new Project();
 		Database db = new Database(p);
 		create_object_types(db);
@@ -1503,6 +1637,8 @@ private static void test_mesh_resource()
 
 		assert(loaded.get_set(comp, loaded.property_index(comp, STRING_ID_64("data.materials", 0xb4c01840c957402d))).length == 2);
 		assert(loaded.get_resource(ma, loaded.property_index(ma, STRING_ID_64("data.material", 0xf014ddbddc53c116))) == "materials/Ma");
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Omit a destroyed mesh material slot from destroy commands.
@@ -1553,7 +1689,7 @@ private static void test_mesh_resource()
 	}
 
 	// Round-trip mesh material overrides.
-	{
+	try {
 		Project p = new Project();
 		Database db = new Database(p);
 		create_object_types(db);
@@ -1579,10 +1715,12 @@ private static void test_mesh_resource()
 		assert(members.length == 1);
 		assert(Guid.equal_func(members[0], binding));
 		assert(loaded.get_resource(binding, loaded.property_index(binding, STRING_ID_64("data.material", 0xf014ddbddc53c116))) == "materials/Ma");
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Give legacy whole-mesh materials a stable binding identity.
-	{
+	try {
 		Project p = new Project();
 		Guid src = Guid.parse("0cc80c3d-089a-43ad-b145-77c504e2ef50");
 		Guid comp = Guid.parse("49753fff-34ea-4aff-8bcf-5116f1c1519a");
@@ -1599,10 +1737,12 @@ private static void test_mesh_resource()
 		Guid b = second.get_set(comp, second.property_index(comp, STRING_ID_64("data.materials", 0xb4c01840c957402d)))[0];
 
 		assert(Guid.equal_func(b, a));
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Migrate a sparse legacy whole-mesh material override.
-	{
+	try {
 		Project p = new Project();
 		Database db = new Database(p);
 		create_object_types(db);
@@ -1631,10 +1771,12 @@ private static void test_mesh_resource()
 		assert(Guid.equal_func(db.get_reference(repl, db.property_index(repl, STRING_ID_64("_prefab", 0xeb91306c1265f913))), child));
 		assert(db.get_string(repl, db.property_index(repl, STRING_ID_64("data.slot", 0x0de060e1cd2f27fe))) == "default");
 		assert(db.get_resource(repl, db.property_index(repl, STRING_ID_64("data.material", 0xf014ddbddc53c116))) == "materials/instance");
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Collapse duplicate legacy material overrides onto their source binding.
-	{
+	try {
 		Project p = new Project();
 		Database db = new Database(p);
 		create_object_types(db);
@@ -1673,10 +1815,12 @@ private static void test_mesh_resource()
 			assert(db.get_string(id, db.property_index(id, STRING_ID_64("data.slot", 0x0de060e1cd2f27fe))) == "default");
 			assert(db.get_resource(id, db.property_index(id, STRING_ID_64("data.material", 0xf014ddbddc53c116))) == "units/beach/materials/M_MountainBike_Variant02");
 		}
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Ignore unsupported full material overrides without _prefab.
-	{
+	try {
 		Project p = new Project();
 		Database db = new Database(p);
 		create_object_types(db);
@@ -1705,10 +1849,12 @@ private static void test_mesh_resource()
 		assert(!members.contains(binding));
 		assert(members.contains(child));
 		assert(Guid.equal_func(db.get_reference(binding, db.property_index(binding, STRING_ID_64("_prefab", 0xeb91306c1265f913))), GUID_ZERO));
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Exclude unsupported full material overrides from generated commands.
-	{
+	try {
 		Project p = new Project();
 		Database db = new Database(p);
 		create_object_types(db);
@@ -1732,6 +1878,8 @@ private static void test_mesh_resource()
 
 		assert(!commands.str.contains("units/water/water2"));
 		assert(commands.str.contains("materials/source"));
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Replace one inherited material binding while preserving other source bindings.
@@ -1838,7 +1986,7 @@ private static void test_mesh_resource()
 	}
 
 	// Round-trip an inherited mesh material override.
-	{
+	try {
 		Project p = new Project();
 		Database db = new Database(p);
 		create_object_types(db);
@@ -1874,6 +2022,8 @@ private static void test_mesh_resource()
 		GLib.GenericSet<Guid?> members = (GLib.GenericSet<Guid?>)Unit(loaded, inst).get_component_property(comp, loaded.property_index(comp, STRING_ID_64("data.materials", 0xb4c01840c957402d)));
 		assert(members.contains(repl));
 		assert(!members.contains(child));
+	} catch (JsonSyntaxError e) {
+		GLib.error("%s", e.message);
 	}
 
 	// Remove an inherited material replacement when its source binding is removed.
@@ -1994,6 +2144,7 @@ public static int main_unit_tests()
 	test_sjson();
 	test_json();
 	test_database_resource_map();
+	test_unsigned_properties();
 	test_database();
 	test_duplicate_unit_tree();
 	test_component_type_dependencies();

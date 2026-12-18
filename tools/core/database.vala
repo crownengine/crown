@@ -8,6 +8,8 @@ namespace Crown
 public enum PropertyType
 {
 	BOOL,
+	UINT32,
+	UINT64,
 	DOUBLE,
 	STRING,
 	VECTOR3,
@@ -220,14 +222,19 @@ public class Stack
 		write_data(&a, sizeof(uint32));
 	}
 
-	public void write_string_id64(StringId64 a)
+	public void write_uint64(uint64 a)
 	{
-		write_data(&a._id, sizeof(uint64));
+		write_data(&a, sizeof(uint64));
 	}
 
 	public void write_double(double a)
 	{
 		write_data(&a, sizeof(double));
+	}
+
+	public void write_string_id64(StringId64 a)
+	{
+		write_data(&a._id, sizeof(uint64));
 	}
 
 	public void write_string(string str)
@@ -259,17 +266,31 @@ public class Stack
 		return a;
 	}
 
-	public int read_int()
-	{
-		int a = 0;
-		read_data(&a, sizeof(int));
-		return a;
-	}
-
 	public uint32 read_uint32()
 	{
 		uint32 a = 0;
 		read_data(&a, sizeof(uint32));
+		return a;
+	}
+
+	public uint64 read_uint64()
+	{
+		uint64 a = 0;
+		read_data(&a, sizeof(uint64));
+		return a;
+	}
+
+	public double read_double()
+	{
+		double a = 0;
+		read_data(&a, sizeof(double));
+		return a;
+	}
+
+	public int read_int()
+	{
+		int a = 0;
+		read_data(&a, sizeof(int));
 		return a;
 	}
 
@@ -278,13 +299,6 @@ public class Stack
 		uint64 id = 0;
 		read_data(&id, sizeof(uint64));
 		return StringId64.from_uint64(id);
-	}
-
-	public double read_double()
-	{
-		double a = 0;
-		read_data(&a, sizeof(double));
-		return a;
 	}
 
 	public Guid read_guid()
@@ -350,6 +364,22 @@ public class Stack
 	public void write_set_bool_action(uint32 action, Guid id, uint32 property, bool val)
 	{
 		write_bool(val);
+		write_uint32(property);
+		write_guid(id);
+		write_uint32(action);
+	}
+
+	public void write_set_uint32_action(uint32 action, Guid id, uint32 property, uint32 val)
+	{
+		write_uint32(val);
+		write_uint32(property);
+		write_guid(id);
+		write_uint32(action);
+	}
+
+	public void write_set_uint64_action(uint32 action, Guid id, uint32 property, uint64 val)
+	{
+		write_uint64(val);
 		write_uint32(property);
 		write_guid(id);
 		write_uint32(action);
@@ -536,6 +566,8 @@ public class Database
 		DESTROY,
 		SET_NULL,
 		SET_BOOL,
+		SET_UINT32,
+		SET_UINT64,
 		SET_DOUBLE,
 		SET_STRING,
 		SET_TYPE,
@@ -632,7 +664,7 @@ public class Database
 			;
 	}
 
-	private void prune_stale_overrides(Guid id)
+	private void prune_stale_overrides(Guid id) throws JsonSyntaxError
 	{
 		StringId64 type = object_type(id);
 
@@ -645,7 +677,7 @@ public class Database
 		}
 	}
 
-	private void prune_stale_unit_overrides(Guid unit_id)
+	private void prune_stale_unit_overrides(Guid unit_id) throws JsonSyntaxError
 	{
 		GLib.GenericArray<Guid?> unit_ids = new GLib.GenericArray<Guid?>();
 		Unit.collect_unit_tree(unit_ids, unit_id, this);
@@ -692,22 +724,22 @@ public class Database
 							int offset = row*4;
 
 							GLib.HashTable<string, Value?> row_value = new GLib.HashTable<string, Value?>(GLib.str_hash, GLib.str_equal);
-							row_value["x"] = (double)matrix[offset + 0];
-							row_value["y"] = (double)matrix[offset + 1];
-							row_value["z"] = (double)matrix[offset + 2];
-							row_value["w"] = (double)matrix[offset + 3];
+							row_value["x"] = number_as_double(matrix[offset + 0]);
+							row_value["y"] = number_as_double(matrix[offset + 1]);
+							row_value["z"] = number_as_double(matrix[offset + 2]);
+							row_value["w"] = number_as_double(matrix[offset + 3]);
 							uniform[rows[row]] = row_value;
 						}
 					} else {
 						uniform["_type"] = OBJECT_TYPE_UNIFORM_VECTOR4;
 
 						double[] v = { 0.0, 0.0, 0.0, 0.0 };
-						if (value.holds(typeof(double))) {
-							v[0] = (double)value;
+						if (value.holds(typeof(uint64)) || value.holds(typeof(double))) {
+							v[0] = number_as_double(value);
 						} else {
 							GLib.GenericArray<Value?> arr = (GLib.GenericArray<Value?>)value;
 							for (int i = 0; i < arr.length && i < 4; ++i) {
-								v[i] = (double)arr[i];
+								v[i] = number_as_double(arr[i]);
 							}
 						}
 
@@ -769,7 +801,7 @@ public class Database
 			prune_stale_overrides(id);
 			SJSON.save(encode(id), path);
 			return 0;
-		} catch (JsonWriteError e) {
+		} catch (GLib.Error e) {
 			return -1;
 		} finally {
 			restore_undo(undo_redo);
@@ -800,15 +832,22 @@ public class Database
 		_undo_redo = undo_redo;
 	}
 
-	// See: add_from_path().
-	public LoadError add_from_file(out Guid object_id, GLib.File file, string resource_path)
+	private void discard_decoded_object(Guid id)
 	{
-		object_id = GUID_ZERO;
+		foreach (unowned Value? value in get_data(id)) {
+			if (value == null || !value.holds(typeof(GLib.GenericSet)))
+				continue;
 
+			foreach (Guid? child in (GLib.GenericSet<Guid?>)value)
+				discard_decoded_object(child);
+		}
+
+		_data.remove(id);
+	}
+
+	public LoadError add_from_bytes(out Guid object_id, uint8[] bytes, string resource_path)
+	{
 		try {
-			uint8[] bytes;
-			string? etag;
-			file.load_contents(null, out bytes, out etag);
 			GLib.HashTable<string, Value?> json = SJSON.decode(bytes);
 
 			UndoRedo? undo_redo = disable_undo();
@@ -841,16 +880,35 @@ public class Database
 				prune_stale_overrides(object_id);
 
 				return LoadError.SUCCESS;
+			} catch (JsonSyntaxError e) {
+				StringId64 resource_id = ResourceId.id(resource_path);
+				if (_resource_id_to_object.contains(resource_id) && _resource_id_to_object[resource_id] == object_id)
+					_resource_id_to_object.remove(resource_id);
+				discard_decoded_object(object_id);
+				throw e;
 			} finally {
 				restore_undo(undo_redo);
 			}
+		} catch (JsonSyntaxError e) {
+			object_id = GUID_ZERO;
+			return LoadError.CORRUPTED;
+		}
+	}
+
+	// See: add_from_path().
+	public LoadError add_from_file(out Guid object_id, GLib.File file, string resource_path)
+	{
+		object_id = GUID_ZERO;
+
+		try {
+			uint8[] bytes;
+			string? etag;
+			file.load_contents(null, out bytes, out etag);
+			return add_from_bytes(out object_id, bytes, resource_path);
 		} catch (GLib.IOError.NOT_FOUND e) {
 			return LoadError.NOT_FOUND;
 		} catch (GLib.IOError.NOT_DIRECTORY e) {
 			return LoadError.NOT_FOUND;
-		} catch (JsonSyntaxError e) {
-			object_id = GUID_ZERO;
-			return LoadError.CORRUPTED;
 		} catch (GLib.Error e) {
 			return LoadError.CORRUPTED;
 		}
@@ -912,6 +970,8 @@ public class Database
 	{
 		return value == null
 			|| value.holds(typeof(bool))
+			|| value.holds(typeof(uint32))
+			|| value.holds(typeof(uint64))
 			|| value.holds(typeof(double))
 			|| value.holds(typeof(string))
 			|| value.holds(typeof(Vector3))
@@ -937,6 +997,10 @@ public class Database
 			return "null";
 		if (value.holds(typeof(bool)))
 			return ((bool)value).to_string();
+		if (value.holds(typeof(uint32)))
+			return ((uint32)value).to_string();
+		if (value.holds(typeof(uint64)))
+			return ((uint64)value).to_string();
 		if (value.holds(typeof(double)))
 			return ((double)value).to_string();
 		if (value.holds(typeof(string)))
@@ -955,7 +1019,7 @@ public class Database
 		return "<invalid>";
 	}
 
-	public void decode_object_compat(Guid id, Guid owner_id, string db_key, GLib.HashTable<string, Value?> json)
+	public void decode_object_compat(Guid id, Guid owner_id, string db_key, GLib.HashTable<string, Value?> json) throws JsonSyntaxError
 	{
 		string old_db = db_key;
 		string k = db_key;
@@ -981,12 +1045,17 @@ public class Database
 			} else if (val.holds(typeof(GLib.GenericArray))) {
 				GLib.GenericArray<Value?> arr = (GLib.GenericArray<Value?>)val;
 				if (arr.length > 0
-					&& arr[0].holds(typeof(double))
+					&& (arr[0].holds(typeof(uint64)) || arr[0].holds(typeof(double)))
 					&& k != "frames" // sprite_animation
 					)
 					set(0, id, register_property(id, k), decode_value(val));
 				else
 					decode_set(id, register_property(id, k), arr);
+			} else if ((val.holds(typeof(uint64)) || val.holds(typeof(uint32)))
+				&& k.has_prefix("modified_components.#")
+				) {
+				// Keep integers exact until the prefab's component type is known.
+				set(0, id, register_property(id, k), val);
 			} else {
 				set(0, id, register_property(id, k), decode_value(val));
 			}
@@ -995,7 +1064,7 @@ public class Database
 		}
 	}
 
-	public void decode_object_from_properties(Guid id, Guid owner_id, ObjectTypeInfo? info, GLib.HashTable<string, Value?> json)
+	public void decode_object_from_properties(Guid id, Guid owner_id, ObjectTypeInfo? info, GLib.HashTable<string, Value?> json) throws JsonSyntaxError
 	{
 		// Nested objects can append dynamic properties and replace this schema's array.
 		for (int property_i = 0; property_i < info.num_declared; ++property_i) {
@@ -1022,6 +1091,19 @@ public class Database
 			// Read property.
 			if (def.type == PropertyType.OBJECTS_SET) {
 				decode_set(id, PROPERTY_FIRST + (uint32)property_i, (GLib.GenericArray<Value?>)input[key]);
+			} else if (def.type == PropertyType.UINT32 || def.type == PropertyType.UINT64) {
+				Value? val = input[key];
+				if (val == null || (!val.holds(typeof(uint32)) && !val.holds(typeof(uint64))))
+					throw new JsonSyntaxError.BAD_VALUE("Expected unsigned integer for " + def.name);
+
+				uint64 number = val.holds(typeof(uint32)) ? (uint32)val : (uint64)val;
+				if (def.type == PropertyType.UINT32) {
+					if (number > uint32.MAX)
+						throw new JsonSyntaxError.BAD_VALUE("Integer out of range for " + def.name);
+					set(0, id, PROPERTY_FIRST + (uint32)property_i, (uint32)number);
+				} else {
+					set(0, id, PROPERTY_FIRST + (uint32)property_i, number);
+				}
 			} else if (def.type == PropertyType.RESOURCE) {
 				Resource res = { null };
 				if (input.contains(key)) {
@@ -1036,7 +1118,7 @@ public class Database
 		}
 	}
 
-	public void decode_object(Guid id, Guid owner_id, string db_key, GLib.HashTable<string, Value?> json)
+	public void decode_object(Guid id, Guid owner_id, string db_key, GLib.HashTable<string, Value?> json) throws JsonSyntaxError
 	{
 		StringId64 type;
 
@@ -1078,7 +1160,7 @@ public class Database
 			decode_object_compat(id, owner_id, db_key, json);
 	}
 
-	public void decode_set(Guid owner_id, uint32 property, GLib.GenericArray<Value?> json)
+	public void decode_set(Guid owner_id, uint32 property, GLib.GenericArray<Value?> json) throws JsonSyntaxError
 	{
 		// Set should be created even if it is empty.
 		create_empty_set(owner_id, property);
@@ -1102,7 +1184,12 @@ public class Database
 			set_owner(obj_id, owner_id);
 			set_alive(obj_id, true);
 			_data[obj_id].length = (int)PROPERTY_FIRST;
-			decode_object(obj_id, owner_id, "", obj);
+			try {
+				decode_object(obj_id, owner_id, "", obj);
+			} catch (JsonSyntaxError e) {
+				discard_decoded_object(obj_id);
+				throw e;
+			}
 			assert(has_property(obj_id, PROPERTY_TYPE));
 
 			add_to_set_internal(0, owner_id, property, obj_id);
@@ -1111,16 +1198,19 @@ public class Database
 
 	public Value? decode_value(Value? value)
 	{
+		if (value != null && value.holds(typeof(uint64)))
+			return number_as_double(value);
+
 		if (value.holds(typeof(GLib.GenericArray))) {
 			GLib.GenericArray<Value?> al = (GLib.GenericArray<Value?>)value;
 			if (al.length == 1)
-				return Vector3((double)al[0], 0.0, 0.0);
+				return Vector3(number_as_double(al[0]), 0.0, 0.0);
 			else if (al.length == 2)
-				return Vector3((double)al[0], (double)al[1], 0.0);
+				return Vector3(number_as_double(al[0]), number_as_double(al[1]), 0.0);
 			else if (al.length == 3)
-				return Vector3((double)al[0], (double)al[1], (double)al[2]);
+				return Vector3(number_as_double(al[0]), number_as_double(al[1]), number_as_double(al[2]));
 			else if (al.length == 4)
-				return Quaternion((double)al[0], (double)al[1], (double)al[2], (double)al[3]);
+				return Quaternion(number_as_double(al[0]), number_as_double(al[1]), number_as_double(al[2]), number_as_double(al[3]));
 			else
 				return Vector3(0.0, 0.0, 0.0);
 		} else if (value.holds(typeof(string))) {
@@ -1512,6 +1602,12 @@ public class Database
 			case PropertyType.BOOL:
 				set_bool(id, property, (bool)def.deffault);
 				break;
+			case PropertyType.UINT32:
+				set_uint32(id, property, (uint32)def.deffault);
+				break;
+			case PropertyType.UINT64:
+				set_uint64(id, property, (uint64)def.deffault);
+				break;
 			case PropertyType.DOUBLE:
 				set_double(id, property, (double)def.deffault);
 				break;
@@ -1619,6 +1715,10 @@ public class Database
 					_undo_redo._undo.write_set_type_action(Action.SET_TYPE, id, object_type(id));
 				if (ob[property].holds(typeof(bool)))
 					_undo_redo._undo.write_set_bool_action(Action.SET_BOOL, id, property, (bool)ob[property]);
+				if (ob[property].holds(typeof(uint32)))
+					_undo_redo._undo.write_set_uint32_action(Action.SET_UINT32, id, property, (uint32)ob[property]);
+				if (ob[property].holds(typeof(uint64)))
+					_undo_redo._undo.write_set_uint64_action(Action.SET_UINT64, id, property, (uint64)ob[property]);
 				if (ob[property].holds(typeof(double)))
 					_undo_redo._undo.write_set_double_action(Action.SET_DOUBLE, id, property, (double)ob[property]);
 				if (ob[property].holds(typeof(string)))
@@ -1651,6 +1751,44 @@ public class Database
 			GLib.GenericArray<Value?> ob = get_data(id);
 			if (property < ob.length && ob[property] != null)
 				_undo_redo._undo.write_set_bool_action(Action.SET_BOOL, id, property, (bool)ob[property]);
+			else
+				_undo_redo._undo.write_set_null_action(Action.SET_NULL, id, property);
+
+			_undo_redo._redo.clear();
+		}
+
+		set(1, id, property, val);
+	}
+
+	public void set_uint32(Guid id, uint32 property, uint32 val)
+	{
+		assert(has_object(id));
+		assert(property != uint32.MAX);
+		assert(is_valid_value(val));
+
+		if (_undo_redo != null) {
+			GLib.GenericArray<Value?> ob = get_data(id);
+			if (property < ob.length && ob[property] != null)
+				_undo_redo._undo.write_set_uint32_action(Action.SET_UINT32, id, property, (uint32)ob[property]);
+			else
+				_undo_redo._undo.write_set_null_action(Action.SET_NULL, id, property);
+
+			_undo_redo._redo.clear();
+		}
+
+		set(1, id, property, val);
+	}
+
+	public void set_uint64(Guid id, uint32 property, uint64 val)
+	{
+		assert(has_object(id));
+		assert(property != uint32.MAX);
+		assert(is_valid_value(val));
+
+		if (_undo_redo != null) {
+			GLib.GenericArray<Value?> ob = get_data(id);
+			if (property < ob.length && ob[property] != null)
+				_undo_redo._undo.write_set_uint64_action(Action.SET_UINT64, id, property, (uint64)ob[property]);
 			else
 				_undo_redo._undo.write_set_null_action(Action.SET_NULL, id, property);
 
@@ -1795,6 +1933,10 @@ public class Database
 			set_null(id, property);
 		if (val.holds(typeof(bool)))
 			set_bool(id, property, (bool)val);
+		else if (val.holds(typeof(uint32)))
+			set_uint32(id, property, (uint32)val);
+		else if (val.holds(typeof(uint64)))
+			set_uint64(id, property, (uint64)val);
 		else if (val.holds(typeof(double)))
 			set_double(id, property, (double)val);
 		else if (val.holds(typeof(string)))
@@ -1995,6 +2137,16 @@ public class Database
 	public bool get_bool(Guid id, uint32 property, bool deffault = false)
 	{
 		return (bool)get_property(id, property, deffault);
+	}
+
+	public uint32 get_uint32(Guid id, uint32 property, uint32 deffault = 0)
+	{
+		return (uint32)get_property(id, property, deffault);
+	}
+
+	public uint64 get_uint64(Guid id, uint32 property, uint64 deffault = 0)
+	{
+		return (uint64)get_property(id, property, deffault);
 	}
 
 	public double get_double(Guid id, uint32 property, double deffault = 0.0)
@@ -2248,6 +2400,10 @@ public class Database
 			} else {
 				if (value.holds(typeof(bool)))
 					db.set_bool(id, target_property, (bool)value);
+				if (value.holds(typeof(uint32)))
+					db.set_uint32(id, target_property, (uint32)value);
+				if (value.holds(typeof(uint64)))
+					db.set_uint64(id, target_property, (uint64)value);
 				if (value.holds(typeof(double)))
 					db.set_double(id, target_property, (double)value);
 				if (value.holds(typeof(string)))
@@ -2384,6 +2540,10 @@ public class Database
 						redo.write_set_type_action(Action.SET_TYPE, id, object_type(id));
 					if (value.holds(typeof(bool)))
 						redo.write_set_bool_action(Action.SET_BOOL, id, property, (bool)value);
+					if (value.holds(typeof(uint32)))
+						redo.write_set_uint32_action(Action.SET_UINT32, id, property, (uint32)value);
+					if (value.holds(typeof(uint64)))
+						redo.write_set_uint64_action(Action.SET_UINT64, id, property, (uint64)value);
 					if (value.holds(typeof(double)))
 						redo.write_set_double_action(Action.SET_DOUBLE, id, property, (double)value);
 					if (value.holds(typeof(string)))
@@ -2407,6 +2567,26 @@ public class Database
 
 				if (has_local_property(id, property))
 					redo.write_set_bool_action(Action.SET_BOOL, id, property, get_bool(id, property));
+				else
+					redo.write_set_null_action(Action.SET_NULL, id, property);
+				set(dir, id, property, val);
+			} else if (action == Action.SET_UINT32) {
+				Guid id = undo.read_guid();
+				uint32 property = undo.read_uint32();
+				uint32 val = undo.read_uint32();
+
+				if (has_local_property(id, property))
+					redo.write_set_uint32_action(Action.SET_UINT32, id, property, get_uint32(id, property));
+				else
+					redo.write_set_null_action(Action.SET_NULL, id, property);
+				set(dir, id, property, val);
+			} else if (action == Action.SET_UINT64) {
+				Guid id = undo.read_guid();
+				uint32 property = undo.read_uint32();
+				uint64 val = undo.read_uint64();
+
+				if (has_local_property(id, property))
+					redo.write_set_uint64_action(Action.SET_UINT64, id, property, get_uint64(id, property));
 				else
 					redo.write_set_null_action(Action.SET_NULL, id, property);
 				set(dir, id, property, val);
@@ -2520,6 +2700,30 @@ public class Database
 				if (def.deffault == null)
 					def.deffault = false;
 				assert(def.deffault.holds(typeof(bool)));
+				break;
+			case PropertyType.UINT32:
+				if (def.deffault == null)
+					def.deffault = uint32.MIN;
+				if (def.min == null)
+					def.min = uint32.MIN;
+				if (def.max == null)
+					def.max = uint32.MAX;
+
+				assert(def.deffault.holds(typeof(uint32)));
+				assert(def.min.holds(typeof(uint32)));
+				assert(def.max.holds(typeof(uint32)));
+				break;
+			case PropertyType.UINT64:
+				if (def.deffault == null)
+					def.deffault = uint64.MIN;
+				if (def.min == null)
+					def.min = uint64.MIN;
+				if (def.max == null)
+					def.max = uint64.MAX;
+
+				assert(def.deffault.holds(typeof(uint64)));
+				assert(def.min.holds(typeof(uint64)));
+				assert(def.max.holds(typeof(uint64)));
 				break;
 			case PropertyType.DOUBLE:
 				if (def.deffault == null)

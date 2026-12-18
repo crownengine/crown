@@ -19,8 +19,8 @@ public struct Vector2
 
 	public Vector2.from_array(GLib.GenericArray<Value?> arr)
 	{
-		this.x = (double)arr[0];
-		this.y = (double)arr[1];
+		this.x = number_as_double(arr[0]);
+		this.y = number_as_double(arr[1]);
 	}
 
 	public GLib.GenericArray<Value?> to_array()

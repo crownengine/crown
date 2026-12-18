@@ -21,6 +21,12 @@ namespace json
 	/// Returns the JSON number @a json as int.
 	s32 parse_int(const char *json);
 
+	/// Returns the JSON number @a json as u32.
+	u32 parse_uint32(const char *json);
+
+	/// Returns the JSON number @a json as u64.
+	u64 parse_uint64(const char *json);
+
 	/// Returns the JSON number @a json as f32.
 	f32 parse_float(const char *json);
 

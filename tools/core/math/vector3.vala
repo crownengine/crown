@@ -21,9 +21,9 @@ public struct Vector3
 
 	public Vector3.from_array(GLib.GenericArray<Value?> arr)
 	{
-		this.x = (double)arr[0];
-		this.y = (double)arr[1];
-		this.z = (double)arr[2];
+		this.x = number_as_double(arr[0]);
+		this.y = number_as_double(arr[1]);
+		this.z = number_as_double(arr[2]);
 	}
 
 	public GLib.GenericArray<Value?> to_array()
