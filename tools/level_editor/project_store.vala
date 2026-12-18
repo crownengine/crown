@@ -713,6 +713,8 @@ public class ProjectStore
 				continue;
 
 			Value kind = resource["kind"];
+			if (kind.holds(typeof(uint64)) && (uint64)kind < (uint64)RowKind.COUNT)
+				kind = (int)(uint64)kind;
 			if (!kind.holds(typeof(int)))
 				continue;
 			Value type = resource["type"];

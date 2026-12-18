@@ -72,28 +72,28 @@ public class SpriteImportOptions
 
 	public void decode(GLib.HashTable<string, Value?> obj)
 	{
-		cells = Vector2((double)obj["num_h"], (double)obj["num_v"]);
-		cell = Vector2((double)obj["cell_w"], (double)obj["cell_h"]);
-		offset = Vector2((double)obj["offset_x"], (double)obj["offset_y"]);
-		spacing = Vector2((double)obj["spacing_x"], (double)obj["spacing_y"]);
-		layer = (double)obj["layer"];
-		depth = (double)obj["depth"];
-		pivot = (int)(double)obj["pivot"];
+		cells = Vector2(number_as_double(obj["num_h"]), number_as_double(obj["num_v"]));
+		cell = Vector2(number_as_double(obj["cell_w"]), number_as_double(obj["cell_h"]));
+		offset = Vector2(number_as_double(obj["offset_x"]), number_as_double(obj["offset_y"]));
+		spacing = Vector2(number_as_double(obj["spacing_x"]), number_as_double(obj["spacing_y"]));
+		layer = number_as_double(obj["layer"]);
+		depth = number_as_double(obj["depth"]);
+		pivot = (int)number_as_double(obj["pivot"]);
 		collision_enabled = (bool)obj["collision_enabled"];
-		collision_xy = Vector2((double)obj["collision_x"], (double)obj["collision_y"]);
-		collision_wh = Vector2((double)obj["collision_w"], (double)obj["collision_h"]);
+		collision_xy = Vector2(number_as_double(obj["collision_x"]), number_as_double(obj["collision_y"]));
+		collision_wh = Vector2(number_as_double(obj["collision_w"]), number_as_double(obj["collision_h"]));
 
-		circle_collision_center = Vector2(obj.contains("circle_collision_center_x") ? (double)obj["circle_collision_center_x"] : cell.x/2.0, obj.contains("circle_collision_center_y") ? (double)obj["circle_collision_center_y"] : cell.y/2.0);
-		circle_collision_radius = obj.contains("circle_collision_radius") ? (double)obj["circle_collision_radius"] : 32;
+		circle_collision_center = Vector2(obj.contains("circle_collision_center_x") ? number_as_double(obj["circle_collision_center_x"]) : cell.x/2.0, obj.contains("circle_collision_center_y") ? number_as_double(obj["circle_collision_center_y"]) : cell.y/2.0);
+		circle_collision_radius = obj.contains("circle_collision_radius") ? number_as_double(obj["circle_collision_radius"]) : 32;
 
-		capsule_collision_center = Vector2(obj.contains("capsule_collision_center_x") ? (double)obj["capsule_collision_center_x"] : cell.x/2.0, obj.contains("capsule_collision_center_y") ? (double)obj["capsule_collision_center_y"] : cell.y/2.0);
-		capsule_collision_radius = obj.contains("capsule_collision_radius") ? (double)obj["capsule_collision_radius"] : 32;
-		capsule_collision_height = obj.contains("capsule_collision_height") ? (double)obj["capsule_collision_height"] : 64;
+		capsule_collision_center = Vector2(obj.contains("capsule_collision_center_x") ? number_as_double(obj["capsule_collision_center_x"]) : cell.x/2.0, obj.contains("capsule_collision_center_y") ? number_as_double(obj["capsule_collision_center_y"]) : cell.y/2.0);
+		capsule_collision_radius = obj.contains("capsule_collision_radius") ? number_as_double(obj["capsule_collision_radius"]) : 32;
+		capsule_collision_height = obj.contains("capsule_collision_height") ? number_as_double(obj["capsule_collision_height"]) : 64;
 
 		shape_active_name = obj.contains("shape_active_name") ? ((string)obj["shape_active_name"]).dup() : "square_collider";
 		actor_class = obj.contains("actor_class") ? ((string)obj["actor_class"]).dup() : "static";
 		lock_rotation_z = obj.contains("lock_rotation_z") ? (bool)obj["lock_rotation_z"] : true;
-		mass = obj.contains("mass") ? (double)obj["mass"] : 10.0;
+		mass = obj.contains("mass") ? number_as_double(obj["mass"]) : 10.0;
 		options_loaded = true;
 	}
 

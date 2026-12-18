@@ -346,9 +346,46 @@ namespace sjson
 		return val;
 	}
 
+	static bool parse_uint(u64 &value, const char *json, u64 limit)
+	{
+		if (json == NULL || *json < '0' || *json > '9')
+			return false;
+
+		value = 0;
+		do {
+			const u32 digit = *json++ - '0';
+			if (value > limit/10 || (value == limit/10 && digit > limit%10))
+				return false;
+			value = value*10 + digit;
+		} while (*json >= '0' && *json <= '9');
+
+		return *json == '\0' || *json == ',' || *json == ']' || *json == '}'
+			|| *json == ' ' || *json == '\t' || *json == '\r' || *json == '\n';
+	}
+
 	s32 parse_int(const char *json)
 	{
 		return (s32)parse_number(json);
+	}
+
+	u32 parse_uint32(const char *json)
+	{
+		u64 value;
+		if (!parse_uint(value, json, UINT32_MAX)) {
+			fatal("Invalid u32 number");
+			return 0;
+		}
+		return (u32)value;
+	}
+
+	u64 parse_uint64(const char *json)
+	{
+		u64 value;
+		if (!parse_uint(value, json, UINT64_MAX)) {
+			fatal("Invalid u64 number");
+			return 0;
+		}
+		return (u64)value;
 	}
 
 	f32 parse_float(const char *json)

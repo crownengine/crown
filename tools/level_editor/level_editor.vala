@@ -233,12 +233,12 @@ public class LevelEditorWindow : Gtk.ApplicationWindow
 	public void decode(GLib.HashTable<string, Value?> json_obj)
 	{
 		if (json_obj.contains("width"))
-			this.default_width = (int)(double)json_obj["width"];
+			this.default_width = (int)number_as_double(json_obj["width"]);
 		else
 			this.default_width = WINDOW_DEFAULT_WIDTH;
 
 		if (json_obj.contains("height"))
-			this.default_height = (int)(double)json_obj["height"];
+			this.default_height = (int)number_as_double(json_obj["height"]);
 		else
 			this.default_height = WINDOW_DEFAULT_HEIGHT;
 
@@ -1460,8 +1460,8 @@ public class LevelEditorApplication : Gtk.Application
 			GLib.GenericArray<Value?> pos = (GLib.GenericArray<Value?>)msg["position"];
 			GLib.GenericArray<Value?> rot = (GLib.GenericArray<Value?>)msg["rotation"];
 			GLib.GenericArray<Value?> scl = (GLib.GenericArray<Value?>)msg["scale"];
-			double range = (double)msg["range"];
-			double volume = (double)msg["volume"];
+			double range = number_as_double(msg["range"]);
+			double volume = number_as_double(msg["volume"]);
 			bool loop = (bool)msg["loop"];
 
 			_level.on_sound_spawned(id
@@ -1494,28 +1494,28 @@ public class LevelEditorApplication : Gtk.Application
 				int element_index = int.parse(key) - 1;
 				int object_index = element_index / 3;
 				switch (element_index % 3) {
-				case 0: n_positions[object_index].x = (double)value; break;
-				case 1: n_positions[object_index].y = (double)value; break;
-				case 2: n_positions[object_index].z = (double)value; break;
+				case 0: n_positions[object_index].x = number_as_double(value); break;
+				case 1: n_positions[object_index].y = number_as_double(value); break;
+				case 2: n_positions[object_index].z = number_as_double(value); break;
 				}
 			});
 			new_rotations.foreach((key, value) => {
 				int element_index = int.parse(key) - 1;
 				int object_index = element_index / 4;
 				switch (element_index % 4) {
-				case 0: n_rotations[object_index].x = (double)value; break;
-				case 1: n_rotations[object_index].y = (double)value; break;
-				case 2: n_rotations[object_index].z = (double)value; break;
-				case 3: n_rotations[object_index].w = (double)value; break;
+				case 0: n_rotations[object_index].x = number_as_double(value); break;
+				case 1: n_rotations[object_index].y = number_as_double(value); break;
+				case 2: n_rotations[object_index].z = number_as_double(value); break;
+				case 3: n_rotations[object_index].w = number_as_double(value); break;
 				}
 			});
 			new_scales.foreach((key, value) => {
 				int element_index = int.parse(key) - 1;
 				int object_index = element_index / 3;
 				switch (element_index % 3) {
-				case 0: n_scales[object_index].x = (double)value; break;
-				case 1: n_scales[object_index].y = (double)value; break;
-				case 2: n_scales[object_index].z = (double)value; break;
+				case 0: n_scales[object_index].x = number_as_double(value); break;
+				case 1: n_scales[object_index].y = number_as_double(value); break;
+				case 2: n_scales[object_index].z = number_as_double(value); break;
 				}
 			});
 
@@ -1548,8 +1548,8 @@ public class LevelEditorApplication : Gtk.Application
 			string path = (string)msg["path"];
 			_thumbnail_cache.thumbnail_ready(resource_type, resource_name, path);
 		} else if (msg_type == "expr_suggestions") {
-			uint request_id = (uint)(double)msg["id"];
-			uint replace_start = (uint)(double)msg["replace_start"];
+			uint request_id = (uint)number_as_double(msg["id"]);
+			uint replace_start = (uint)number_as_double(msg["replace_start"]);
 			_command_bar.set_lua_suggestions(request_id, replace_start, (GLib.GenericArray<Value?>)msg["items"]);
 		} else {
 			loge("Unknown message type: " + msg_type);

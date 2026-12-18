@@ -133,6 +133,10 @@ public class SJSON
 			builder.append_printf("%u", (uint8)o);
 		else if (o.holds(typeof(int)))
 			builder.append_printf("%d", (int)o);
+		else if (o.holds(typeof(uint32)))
+			builder.append_printf("%" + uint32.FORMAT, (uint32)o);
+		else if (o.holds(typeof(uint64)))
+			builder.append_printf("%" + uint64.FORMAT, (uint64)o);
 		else if (o.holds(typeof(float)))
 			builder.append_printf("%.9g", (float)o);
 		else if (o.holds(typeof(double)))
@@ -304,7 +308,7 @@ public class SJSON
 		} else if (c == '"') {
 			return parse_string(json, ref index);
 		} else if (c == '-' || c >= '0' && c <= '9') {
-			return parse_number(json, ref index);
+			return JSON.parse_number(json, ref index);
 		} else if (c == 't') {
 			consume(json, ref index, "true");
 			return true;
@@ -402,17 +406,6 @@ public class SJSON
 		}
 		s.append({ '\0' });
 		return (string)s.steal();
-	}
-
-	static double parse_number(uint8[] json, ref int index)
-	{
-		int end = index;
-		while (end < json.length && "0123456789+-.eE".index_of_char((char)json[end]) != -1)
-			++end;
-		uint8[] num = json[index : end];
-		num += '\0';
-		index = end;
-		return double.parse((string)num);
 	}
 }
 

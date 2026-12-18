@@ -23,10 +23,10 @@ public struct Quaternion
 
 	public Quaternion.from_array(GLib.GenericArray<Value?> arr)
 	{
-		this.x = (double)arr[0];
-		this.y = (double)arr[1];
-		this.z = (double)arr[2];
-		this.w = (double)arr[3];
+		this.x = number_as_double(arr[0]);
+		this.y = number_as_double(arr[1]);
+		this.z = number_as_double(arr[2]);
+		this.w = number_as_double(arr[3]);
 	}
 
 	public Quaternion.from_axis_angle(Vector3 axis, float angle)

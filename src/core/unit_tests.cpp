@@ -1474,6 +1474,23 @@ static void test_json()
 {
 	memory_globals::init();
 	{
+		ENSURE(json::parse_uint32("0") == 0u);
+		ENSURE(json::parse_uint32("2147483648,") == 2147483648u);
+		ENSURE(json::parse_uint32("4294967295]") == UINT32_MAX);
+		ENSURE(json::parse_uint64("4294967296 ") == 4294967296ull);
+		ENSURE(json::parse_uint64("9007199254740993}") == 9007199254740993ull);
+		ENSURE(json::parse_uint64("18446744073709551615") == UINT64_MAX);
+	}
+	{
+		TempAllocator1024 ta;
+		JsonObject obj(ta);
+		JsonArray values(ta);
+		json::parse_object(obj, "{\"values\":[4294967295,18446744073709551615]}");
+		json::parse_array(values, obj["values"]);
+		ENSURE(json::parse_uint32(values[0]) == UINT32_MAX);
+		ENSURE(json::parse_uint64(values[1]) == UINT64_MAX);
+	}
+	{
 		JsonValueType::Enum t = json::type("null");
 		ENSURE(t == JsonValueType::NIL);
 	}
@@ -1546,6 +1563,23 @@ static void test_sjson()
 {
 	memory_globals::init();
 	{
+		ENSURE(sjson::parse_uint32("0") == 0u);
+		ENSURE(sjson::parse_uint32("2147483648,") == 2147483648u);
+		ENSURE(sjson::parse_uint32("4294967295]") == UINT32_MAX);
+		ENSURE(sjson::parse_uint64("4294967296 ") == 4294967296ull);
+		ENSURE(sjson::parse_uint64("9007199254740993}") == 9007199254740993ull);
+		ENSURE(sjson::parse_uint64("18446744073709551615") == UINT64_MAX);
+	}
+	{
+		TempAllocator1024 ta;
+		JsonObject obj(ta);
+		JsonArray values(ta);
+		sjson::parse_object(obj, "{ values = [4294967295 18446744073709551615] }");
+		sjson::parse_array(values, obj["values"]);
+		ENSURE(sjson::parse_uint32(values[0]) == UINT32_MAX);
+		ENSURE(sjson::parse_uint64(values[1]) == UINT64_MAX);
+	}
+	{
 		JsonValueType::Enum t = sjson::type("null");
 		ENSURE(t == JsonValueType::NIL);
 	}
@@ -1602,6 +1636,13 @@ static void test_sjson()
 		ENSURE(negative == 0.0f);
 		ENSURE(sjson::has_error());
 		ENSURE(num_errors == 2);
+
+		sjson::parse_uint32("4294967296");
+		sjson::parse_uint64("18446744073709551616");
+		sjson::parse_uint64("-1");
+		sjson::parse_uint64("1.2");
+		sjson::parse_uint32("1e2");
+		ENSURE(num_errors == 7);
 
 		sjson::set_error_callback(NULL, NULL);
 		sjson::clear_error();

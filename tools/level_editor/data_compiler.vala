@@ -35,7 +35,7 @@ public class DataCompiler
 		if (msg.contains("start")) {
 			start();
 		} else if (msg.contains("success")) {
-			compile_finished((bool)msg["success"], (uint)(double)msg["revision"]);
+			compile_finished((bool)msg["success"], (uint)number_as_double(msg["revision"]));
 		}
 	}
 
