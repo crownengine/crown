@@ -165,7 +165,7 @@ bgfx_shaders = {
 				uv = (uv - center) * transform.w + center + transform.yz;
 				uv.y = flip_y > 0.0 ? 1.0 - uv.y : uv.y;
 				vec2 atlas_uv = mix(rect.xy, rect.zw, fract(uv));
-				return texture2D(u_lights_cookie_atlas, atlas_uv).rgb;
+				return texture2DLod(u_lights_cookie_atlas, atlas_uv, 0.0).rgb;
 			}
 
 			vec2 equirectangular_uv(vec3 direction)
@@ -178,7 +178,7 @@ bgfx_shaders = {
 			vec4 lights_data(int offset)
 			{
 				float u = (float(offset) + 0.5) / float(LIGHT_SIZE * MAX_NUM_LIGHTS);
-				return texture2D(u_lights_data, vec2(u, 0.0));
+				return texture2DLod(u_lights_data, vec2(u, 0.0), 0.0);
 			}
 
 			vec3 calc_lighting(mat3 tbn
