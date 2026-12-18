@@ -8,7 +8,11 @@ Changelog
 
 **Fixes**
 
+* Tools: FBX import now skips area and volume lights and preserves their transforms and children.
+
 * Runtime: fixed smoothed timestep spikes at startup.
+
+* Data Compiler: fixed compilation errors caused by previously imported area and volume lights.
 
 .. _v0.65.8:
 

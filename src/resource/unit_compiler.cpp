@@ -29,6 +29,8 @@ LOG_SYSTEM(UNIT_COMPILER, "unit_compiler")
 
 namespace crown
 {
+static const s32 SKIP_COMPONENT = 1;
+
 bool operator==(const ComponentKey &a, const ComponentKey &b)
 {
 	return a.component_id == b.component_id
@@ -434,6 +436,13 @@ static s32 compile_light(Buffer &output, UnitCompiler &compiler, CompilerObject 
 	RETURN_IF_ERROR(sjson::parse_string(type, flat_json_object::get(obj, "data.type")));
 
 	LightType::Enum lt = light_name_to_enum(type.c_str());
+
+	// Older importers wrote unsupported FBX light types into units.
+	if (lt == LightType::COUNT && (type == "area" || type == "volume")) {
+		opts.warning(UNIT_COMPILER, "Skipping unsupported light type: '%s'", type.c_str());
+		return SKIP_COMPONENT;
+	}
+
 	RETURN_IF_FALSE(UNIT_COMPILER, lt != LightType::COUNT
 		, opts
 		, "Unknown light type: '%s'"
@@ -1619,6 +1628,8 @@ namespace unit_compiler
 			Buffer comp_data(default_allocator());
 			c._current_unit_index = unit_index;
 			s32 err = ctd._compiler(comp_data, c, component, opts);
+			if (err == SKIP_COMPONENT)
+				continue;
 			ENSURE_OR_RETURN(UNIT_COMPILER, err == 0, opts);
 
 			// One component per unit max.
