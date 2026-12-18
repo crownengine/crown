@@ -35,20 +35,24 @@ public static Quaternion quaternion(ufbx.Quat q)
 	return Quaternion(q.x, q.y, q.z, q.w);
 }
 
-public static string light_type(ufbx.LightType ufbx_type)
+public static string? light_type(ufbx.LightType ufbx_type, string node_name)
 {
 	switch (ufbx_type) {
 	case ufbx.LightType.DIRECTIONAL:
 		return "directional";
 	case ufbx.LightType.SPOT:
 		return "spot";
-	case ufbx.LightType.AREA:
-		return "area";
-	case ufbx.LightType.VOLUME:
-		return "volume";
 	case ufbx.LightType.POINT:
-	default:
 		return "omni";
+	case ufbx.LightType.AREA:
+		logw("Skipping unsupported area light '%s'".printf(node_name));
+		return null;
+	case ufbx.LightType.VOLUME:
+		logw("Skipping unsupported volume light '%s'".printf(node_name));
+		return null;
+	default:
+		logw("Skipping unsupported light '%s' (type %d)".printf(node_name, ufbx_type));
+		return null;
 	}
 }
 
@@ -299,6 +303,10 @@ public class FBXImporter
 			return;
 		}
 
+		string? light_type_name = null;
+		if (node.light != null)
+			light_type_name = light_type(node.light.type, editor_name);
+
 		// Create mesh_renderer.
 		if (node.mesh != null) {
 			if (!db.has_object(unit_id))
@@ -366,21 +374,17 @@ public class FBXImporter
 					}
 				}
 			}
-		} else if (node.light != null) {
-			if (!options.import_lights)
-				return;
-
+		} else if (light_type_name != null) {
 			if (!db.has_object(unit_id))
 				unit.create_empty();
-			if (unit.set_prefab("core/units/light") != 0)
-				return;
+			unit.set_prefab("core/units/light");
 			unit.set_local_position(pos);
 			unit.set_local_rotation(rot);
 			unit.set_local_scale(scl);
 
 			Guid component_id;
 			if (unit.has_component(out component_id, STRING_ID_64(OBJECT_TYPE_LIGHT, 0x7dd7224fbb9f08c2))) {
-				unit.set_component_string (component_id, unit._db.property_index(component_id, STRING_ID_64("data.type", 0x3d4dcce26f0f13fd)), light_type(node.light.type));
+				unit.set_component_string (component_id, unit._db.property_index(component_id, STRING_ID_64("data.type", 0x3d4dcce26f0f13fd)), light_type_name);
 				unit.set_component_double (component_id, unit._db.property_index(component_id, STRING_ID_64("data.range", 0x969effdaa778c82b)), 10.0);
 				unit.set_component_double (component_id, unit._db.property_index(component_id, STRING_ID_64("data.intensity", 0xd1e406b3aeae4d67)), (double)node.light.intensity);
 				unit.set_component_double (component_id, unit._db.property_index(component_id, STRING_ID_64("data.spot_angle", 0xad796e4ae667dead)), 0.5 * MathUtils.rad((double)node.light.outer_angle));
@@ -413,13 +417,15 @@ public class FBXImporter
 			if (!db.has_object(unit_id))
 				db.create(unit_id, STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f));
 
-			// Create transform.
+			// On reimport, give the node its own transform before removing the light prefab.
+			bool remove_light = node.light != null && unit.is_light();
 			Guid component_id;
-			if (!unit.has_component(out component_id, STRING_ID_64(OBJECT_TYPE_TRANSFORM, 0x69e14b13ad9b5315))) {
-				component_id = Guid.new_guid();
-				db.create(component_id, STRING_ID_64(OBJECT_TYPE_TRANSFORM, 0x69e14b13ad9b5315));
-				db.add_to_set(unit_id, db.property_index(unit_id, STRING_ID_64("components", 0xe71d1687374e5a54)), component_id);
-			}
+			if (!unit.has_component(out component_id, STRING_ID_64(OBJECT_TYPE_TRANSFORM, 0x69e14b13ad9b5315))
+				|| (remove_light && db.owner(component_id) != unit_id)
+				)
+				component_id = unit.add_component_type(STRING_ID_64(OBJECT_TYPE_TRANSFORM, 0x69e14b13ad9b5315));
+			if (remove_light)
+				unit.set_prefab(null);
 
 			unit.set_component_vector3   (component_id, unit._db.property_index(component_id, STRING_ID_64("data.position", 0xbf17708e8bd2a30b)), pos);
 			unit.set_component_quaternion(component_id, unit._db.property_index(component_id, STRING_ID_64("data.rotation", 0x3c8974411eeaf63c)), rot);

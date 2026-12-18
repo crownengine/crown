@@ -66,6 +66,7 @@ Changelog
 * Tools: fixed angle inputs returning unclamped values.
 * Tools: fixed Android APKs failing to install on newer Android versions.
 * Tools: hide glTF buffer files in the project browser.
+* Tools: FBX import now skips area and volume lights and preserves their transforms and children.
 * Runtime: HTML5: fixed ``Window.show_cursor()`` having no effect.
 * Runtime: fixed ``Gui`` drawing depth not being honored in some cases.
 * Runtime: Linux: fix a Window-related race at shutdown.
@@ -101,6 +102,7 @@ Changelog
 * Data Compiler: fixed importing meshes and triangle colliders with indices exceeding the 16-bit range.
 * Data Compiler: fixed intermittent ``Geometry redefined`` errors when compiling OBJ and FBX meshes.
 * Data Compiler: fixed uninitialized bytes in compiled level sound data.
+* Data Compiler: fixed compilation errors caused by previously imported area and volume lights.
 
 .. _v0.65.0:
 
