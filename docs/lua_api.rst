@@ -1159,7 +1159,7 @@ Actor
 		This call only affects nonkinematic actors.
 
 **actor_push_at** (pw, actor, velocity, mass, position)
-	Like push() but applies the force at the world *position*.
+	Like actor_push() but applies the force at the world *position*.
 
 	.. note::
 		This call only affects nonkinematic actors.
