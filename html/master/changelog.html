@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-12-18T13:01:11+00:00" /><meta property="og:title" content="Changelog" />
+    <meta property="article:modified_time" content="2026-12-18T13:55:20+00:00" /><meta property="og:title" content="Changelog" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/changelog.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -266,6 +266,7 @@
 <li><p>Tools: fixed angle inputs returning unclamped values.</p></li>
 <li><p>Tools: fixed Android APKs failing to install on newer Android versions.</p></li>
 <li><p>Tools: hide glTF buffer files in the project browser.</p></li>
+<li><p>Tools: FBX import now skips area and volume lights and preserves their transforms and children.</p></li>
 <li><p>Runtime: HTML5: fixed <code class="docutils literal notranslate"><span class="pre">Window.show_cursor()</span></code> having no effect.</p></li>
 <li><p>Runtime: fixed <code class="docutils literal notranslate"><span class="pre">Gui</span></code> drawing depth not being honored in some cases.</p></li>
 <li><p>Runtime: Linux: fix a Window-related race at shutdown.</p></li>
@@ -301,6 +302,7 @@
 <li><p>Data Compiler: fixed importing meshes and triangle colliders with indices exceeding the 16-bit range.</p></li>
 <li><p>Data Compiler: fixed intermittent <code class="docutils literal notranslate"><span class="pre">Geometry</span> <span class="pre">redefined</span></code> errors when compiling OBJ and FBX meshes.</p></li>
 <li><p>Data Compiler: fixed uninitialized bytes in compiled level sound data.</p></li>
+<li><p>Data Compiler: fixed compilation errors caused by previously imported area and volume lights.</p></li>
 </ul>
 </section>
 <section id="sep-2026">
