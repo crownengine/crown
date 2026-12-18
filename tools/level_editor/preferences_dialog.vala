@@ -26,6 +26,8 @@ public class PreferencesDialog : Gtk.Window
 	public InputAngle _camera_rotation_speed;
 	public InputDouble _camera_speed_modifier;
 	public InputAngle _camera_fov;
+	public InputDouble _camera_near_range;
+	public InputDouble _camera_far_range;
 	public InputEnum _editor_renderer;
 	public InputBool _game_keep_above;
 	public PropertyGridSet _viewport_set;
@@ -144,6 +146,10 @@ public class PreferencesDialog : Gtk.Window
 		_camera_speed_modifier.value_changed.connect(on_camera_settings_value_changed);
 		_camera_fov = new InputAngle(45, 1, 90);
 		_camera_fov.value_changed.connect(on_camera_fov_value_changed);
+		_camera_near_range = new InputDouble(0.1, 0.01, float.MAX);
+		_camera_near_range.value_changed.connect(on_camera_range_value_changed);
+		_camera_far_range = new InputDouble(1000, 0.01, float.MAX);
+		_camera_far_range.value_changed.connect(on_camera_range_value_changed);
 
 		cv = new PropertyGrid();
 		cv.column_homogeneous = true;
@@ -151,6 +157,8 @@ public class PreferencesDialog : Gtk.Window
 		cv.add_row(_("Rotation Speed"), _camera_rotation_speed, _("Camera rotation speed in degrees per pixel."));
 		cv.add_row(_("Speed Modifier"), _camera_speed_modifier, _("Flythrough camera speed multiplier/divisor."));
 		cv.add_row(_("FOV"), _camera_fov, _("Vertical Field of View."));
+		cv.add_row(_("Near Range"), _camera_near_range, _("Objects closer than this value will not be rendered."));
+		cv.add_row(_("Far Range"), _camera_far_range, _("Objects farther than this value will not be rendered."));
 		_viewport_set.add_property_grid(cv, _("Camera"));
 
 #if CROWN_PLATFORM_LINUX
@@ -294,6 +302,16 @@ public class PreferencesDialog : Gtk.Window
 		_editor.send(DeviceApi.frame());
 	}
 
+	public void on_camera_range_value_changed(InputField p, int undo_redo)
+	{
+		if (_editor == null || undo_redo == -1)
+			return;
+
+		_editor.send_script("World.camera_set_near_clip_distance(LevelEditor._world, LevelEditor._camera:camera(), %.17g)".printf(_camera_near_range.value));
+		_editor.send_script("World.camera_set_far_clip_distance(LevelEditor._world, LevelEditor._camera:camera(), %.17g)".printf(_camera_far_range.value));
+		_editor.send(DeviceApi.frame());
+	}
+
 	public static string validate_editor_renderer(string renderer)
 	{
 #if CROWN_PLATFORM_LINUX
@@ -323,6 +341,8 @@ public class PreferencesDialog : Gtk.Window
 		_camera_rotation_speed.value      = preferences.contains("camera_rotation_speed") ? (double)preferences["camera_rotation_speed"] : _camera_rotation_speed.value;
 		_camera_speed_modifier.value      = preferences.contains("camera_speed_modifier") ? (double)preferences["camera_speed_modifier"] : _camera_speed_modifier.value;
 		_camera_fov.value                 = preferences.contains("camera_fov") ? (double)preferences["camera_fov"] : _camera_fov.value;
+		_camera_near_range.value          = preferences.contains("camera_near_range") ? (double)preferences["camera_near_range"] : _camera_near_range.value;
+		_camera_far_range.value           = preferences.contains("camera_far_range") ? (double)preferences["camera_far_range"] : _camera_far_range.value;
 		_undo_redo_max_size.value         = (preferences.contains("undo_redo_max_size") ? (double)preferences["undo_redo_max_size"] : _undo_redo_max_size.value);
 		_log_delete_after_days.value      = preferences.contains("log_expiration") ? (double)preferences["log_expiration"] : _log_delete_after_days.value;
 		_console_max_lines.value          = preferences.contains("console_max_lines") ? (double)preferences["console_max_lines"] : _console_max_lines.value;
@@ -411,6 +431,8 @@ public class PreferencesDialog : Gtk.Window
 		preferences["camera_rotation_speed"] = _camera_rotation_speed.value;
 		preferences["camera_speed_modifier"] = _camera_speed_modifier.value;
 		preferences["camera_fov"] = _camera_fov.value;
+		preferences["camera_near_range"] = _camera_near_range.value;
+		preferences["camera_far_range"] = _camera_far_range.value;
 		preferences["undo_redo_max_size"] = _undo_redo_max_size.value;
 		preferences["log_expiration"] = _log_delete_after_days.value;
 		preferences["console_max_lines"] = _console_max_lines.value;
@@ -469,6 +491,7 @@ public class PreferencesDialog : Gtk.Window
 		GLib.Signal.emit_by_name(_level_autosave_spin_button, "value-changed");
 		GLib.Signal.emit_by_name(_camera_movement_speed, "value-changed");
 		GLib.Signal.emit_by_name(_camera_fov, "value-changed", _camera_fov, 1);
+		GLib.Signal.emit_by_name(_camera_near_range, "value-changed", _camera_near_range, 1);
 		GLib.Signal.emit_by_name(_log_delete_after_days, "value-changed");
 	}
 }

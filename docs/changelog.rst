@@ -8,7 +8,7 @@ Changelog
 
 **New Features and Improvements**
 
-* Tools: added a preference to adjust the viewport camera's field of view.
+* Tools: added preferences to adjust the viewport camera's FOV, near range and far range.
 
 **Fixes**
 
