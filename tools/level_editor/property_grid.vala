@@ -395,6 +395,12 @@ public class PropertyGrid : Gtk.Grid
 			case PropertyType.BOOL:
 				p = new InputBool();
 				break;
+			case PropertyType.UINT32:
+				p = new InputUint32((uint32)def.deffault, (uint32)def.min, (uint32)def.max);
+				break;
+			case PropertyType.UINT64:
+				p = new InputUint64((uint64)def.deffault, (uint64)def.min, (uint64)def.max);
+				break;
 			case PropertyType.DOUBLE:
 				if (def.editor == PropertyEditorType.ANGLE)
 					p = new InputAngle((double)def.deffault, (double)def.min, (double)def.max);
@@ -628,6 +634,34 @@ public class PropertyGrid : Gtk.Grid
 					changed = true;
 				}
 			}
+		} else if (def.type == PropertyType.UINT32) {
+			bool component = _db.object_type(_id) == STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f);
+			uint32 property = _db.property_index(component ? _component_id : _id, StringId64(def.name));
+			uint32 value = (uint32)new_value;
+			uint32 old = component
+				? Unit(_db, _id).get_component_uint32(_component_id, property, (uint32)def.deffault)
+				: _db.get_uint32(_id, property, (uint32)def.deffault);
+			if (old != value) {
+				if (component)
+					Unit(_db, _id).set_component_uint32(_component_id, property, value);
+				else
+					_db.set_uint32(_id, property, value);
+				changed = true;
+			}
+		} else if (def.type == PropertyType.UINT64) {
+			bool component = _db.object_type(_id) == STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f);
+			uint32 property = _db.property_index(component ? _component_id : _id, StringId64(def.name));
+			uint64 value = (uint64)new_value;
+			uint64 old = component
+				? Unit(_db, _id).get_component_uint64(_component_id, property, (uint64)def.deffault)
+				: _db.get_uint64(_id, property, (uint64)def.deffault);
+			if (old != value) {
+				if (component)
+					Unit(_db, _id).set_component_uint64(_component_id, property, value);
+				else
+					_db.set_uint64(_id, property, value);
+				changed = true;
+			}
 		} else if (def.type == PropertyType.DOUBLE) {
 			if (_db.object_type(_id) == STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f)) {
 				Unit u = Unit(_db, _id);
@@ -804,6 +838,20 @@ public class PropertyGrid : Gtk.Grid
 						p.set_union_value(u.get_component_bool(_component_id, u._db.property_index(_component_id, StringId64(def.name)), (bool)def.deffault));
 					} else {
 						p.set_union_value(_db.get_bool(_id, _db.property_index(_id, StringId64(def.name)), (bool)def.deffault));
+					}
+				} else if (def.type == PropertyType.UINT32) {
+					if (_db.object_type(_id) == STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f)) {
+						Unit u = Unit(_db, _id);
+						p.set_union_value(u.get_component_uint32(_component_id, u._db.property_index(_component_id, StringId64(def.name)), (uint32)def.deffault));
+					} else {
+						p.set_union_value(_db.get_uint32(_id, _db.property_index(_id, StringId64(def.name)), (uint32)def.deffault));
+					}
+				} else if (def.type == PropertyType.UINT64) {
+					if (_db.object_type(_id) == STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f)) {
+						Unit u = Unit(_db, _id);
+						p.set_union_value(u.get_component_uint64(_component_id, u._db.property_index(_component_id, StringId64(def.name)), (uint64)def.deffault));
+					} else {
+						p.set_union_value(_db.get_uint64(_id, _db.property_index(_id, StringId64(def.name)), (uint64)def.deffault));
 					}
 				} else if (def.type == PropertyType.DOUBLE) {
 					if (_db.object_type(_id) == STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f)) {
