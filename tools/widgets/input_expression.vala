@@ -53,13 +53,13 @@ public class InputExpression : InputField
 		_handle = box;
 		_motion = new Gtk.EventControllerMotion(_handle);
 		_motion.enter.connect(() => {
-			if (!_drag.dragging)
-				set_cursor("ew-resize");
-		});
+				if (!_drag.dragging)
+					set_cursor("ew-resize");
+			});
 		_motion.leave.connect(() => {
-			if (!_drag.dragging)
-				set_cursor("default");
-		});
+				if (!_drag.dragging)
+					set_cursor("default");
+			});
 		Gtk.GestureMultiPress click = new Gtk.GestureMultiPress(_handle);
 		overlay.add(_entry);
 		this.add(overlay);
@@ -76,57 +76,57 @@ public class InputExpression : InputField
 		_handle.add_controller(click);
 		overlay.set_child(_entry);
 		this.set_child(overlay);
-#endif
+#endif /* if CROWN_GTK3 */
 		overlay.add_overlay(_handle);
 		_keys.key_pressed.connect((key, code, state) => {
-			if (key != Gdk.Key.Escape)
-				return Gdk.EVENT_PROPAGATE;
+				if (key != Gdk.Key.Escape)
+					return Gdk.EVENT_PROPAGATE;
 
-			_entry.text = display_value();
-			clear_focus();
-			return Gdk.EVENT_STOP;
-		});
+				_entry.text = display_value();
+				clear_focus();
+				return Gdk.EVENT_STOP;
+			});
 
 		_drag = new InfiniteDragController(_handle);
 		_drag.preserve_legacy_events = true;
 		_drag.drag_started.connect(() => {
-			_offset = -_drag._total_dx;
-			set_cursor("none");
-		});
+				_offset = -_drag._total_dx;
+				set_cursor("none");
+			});
 		_drag.drag_delta.connect(on_drag_delta);
 		_drag.drag_cancelled.connect(() => commit(_original, 0));
 		_drag.drag_committed.connect(() => {
-			// Restore the initial value so one drag produces one undo entry.
-			string result = _value;
-			commit(_original, -1);
-			commit(result, 1);
-		});
+				// Restore the initial value so one drag produces one undo entry.
+				string result = _value;
+				commit(_original, -1);
+				commit(result, 1);
+			});
 		_drag.drag_finished.connect((dragged) => {
-			if (dragged)
-				set_cursor("ew-resize");
-			else
-				_entry.grab_focus();
-		});
+				if (dragged)
+					set_cursor("ew-resize");
+				else
+					_entry.grab_focus();
+			});
 		_drag.release_detected_externally.connect(() => {
-			_resetting = true;
-			_click.reset();
-			_resetting = false;
-		});
+				_resetting = true;
+				_click.reset();
+				_resetting = false;
+			});
 		_click = click;
 		click.set_button(Gdk.BUTTON_PRIMARY);
 		click.pressed.connect(() => {
-			clear_focus();
-			_original = _value;
-			_start = to_display(double.parse(_value));
-			_drag.start();
-			if (!_drag._pressed)
-				_entry.grab_focus();
-		});
+				clear_focus();
+				_original = _value;
+				_start = to_display(double.parse(_value));
+				_drag.start();
+				if (!_drag._pressed)
+					_entry.grab_focus();
+			});
 		click.released.connect(() => _drag.release());
 		click.cancel.connect(() => {
-			if (!_resetting)
-				_drag.cancel();
-		});
+				if (!_resetting)
+					_drag.cancel();
+			});
 
 		set_union_value(val);
 	}
