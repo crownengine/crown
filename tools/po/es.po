@@ -11,11 +11,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Crowdin-Project: crown-engine\n"
-"X-Crowdin-Project-ID: 930555\n"
-"X-Crowdin-Language: es-ES\n"
-"X-Crowdin-File: /master/tools/po/crown-editor.pot\n"
-"X-Crowdin-File-ID: 8\n"
 
 #: tools/deploy/options.vala:34
 msgid "Release"
