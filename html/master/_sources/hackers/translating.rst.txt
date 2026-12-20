@@ -66,18 +66,18 @@ completed translation.
 Build and Test
 ==============
 
-The tools build compiles every language listed in ``tools/po/LINGUAS`` into the
-build directory:
+The editor build compiles every language listed in ``tools/po/LINGUAS`` into the
+build directory.
 
 .. code::
 
-	make crown-editor-linux-debug64
+	make editor-linux-debug64
 
 Run the editor in a language with:
 
 .. code::
 
-	env -u LC_ALL LANGUAGE=it build/linux64/bin/crown-editor
+	env -u LC_ALL LANGUAGE=it build/linux64/bin/crown-editor-debug
 
 ``LC_ALL`` overrides other locale variables, so unset it while testing. Using
 ``LANG=it_IT.UTF-8`` also works when that locale is installed on the system

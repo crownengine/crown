@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-07-14T17:51:43+00:00" /><meta property="og:title" content="Translating" />
+    <meta property="article:modified_time" content="2026-12-20T18:27:10+00:00" /><meta property="og:title" content="Translating" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/hackers/translating.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -236,13 +236,13 @@ completed translation.</p>
 </section>
 <section id="build-and-test">
 <h2>Build and Test<a class="headerlink" href="#build-and-test" title="Permalink to this headline">¶</a></h2>
-<p>The tools build compiles every language listed in <code class="docutils literal notranslate"><span class="pre">tools/po/LINGUAS</span></code> into the
-build directory:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span> <span class="n">crown</span><span class="o">-</span><span class="n">editor</span><span class="o">-</span><span class="n">linux</span><span class="o">-</span><span class="n">debug64</span>
+<p>The editor build compiles every language listed in <code class="docutils literal notranslate"><span class="pre">tools/po/LINGUAS</span></code> into the
+build directory.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span> <span class="n">editor</span><span class="o">-</span><span class="n">linux</span><span class="o">-</span><span class="n">debug64</span>
 </pre></div>
 </div>
 <p>Run the editor in a language with:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">env</span> <span class="o">-</span><span class="n">u</span> <span class="n">LC_ALL</span> <span class="n">LANGUAGE</span><span class="o">=</span><span class="n">it</span> <span class="n">build</span><span class="o">/</span><span class="n">linux64</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">crown</span><span class="o">-</span><span class="n">editor</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">env</span> <span class="o">-</span><span class="n">u</span> <span class="n">LC_ALL</span> <span class="n">LANGUAGE</span><span class="o">=</span><span class="n">it</span> <span class="n">build</span><span class="o">/</span><span class="n">linux64</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">crown</span><span class="o">-</span><span class="n">editor</span><span class="o">-</span><span class="n">debug</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">LC_ALL</span></code> overrides other locale variables, so unset it while testing. Using
@@ -269,7 +269,7 @@ title case in the translation too, for example <code class="docutils literal not
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Jul 14, 2026.
+      <span class="lastupdated">Last updated on Dec 20, 2026.
       </span></p>
   </div>
 

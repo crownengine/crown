@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-10-26T16:44:48+00:00" /><meta property="og:title" content="Building" />
+    <meta property="article:modified_time" content="2026-12-20T18:27:10+00:00" /><meta property="og:title" content="Building" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/hackers/building.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -304,14 +304,14 @@
 </pre></div>
 </div>
 <ol class="arabic simple" start="3">
-<li><p>Open MSYS2 MINGW64 shell and install dependencies:</p></li>
+<li><p>In an MSYS2 shell, install the MINGW64 compiler for the engine and the
+UCRT64 dependencies for the editor and launcher.</p></li>
 </ol>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>    <span class="n">pacman</span> <span class="o">-</span><span class="n">Sy</span> <span class="n">make</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">gcc</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">pkgconf</span> \
-    <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">gtk3</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">sassc</span> \
-    <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">vala</span> <span class="n">gettext</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pacman</span> <span class="o">-</span><span class="n">S</span> <span class="o">--</span><span class="n">needed</span> <span class="n">make</span> <span class="n">gettext</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="p">{</span><span class="n">gcc</span><span class="p">,</span><span class="n">pkgconf</span><span class="p">}</span> \
+        <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">ucrt</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="p">{</span><span class="n">gcc</span><span class="p">,</span><span class="n">pkgconf</span><span class="p">,</span><span class="n">gtk3</span><span class="p">,</span><span class="n">sassc</span><span class="p">,</span><span class="n">vala</span><span class="p">}</span>
 
-<span class="c1"># Optionally, to build docs:</span>
-<span class="n">pacman</span> <span class="o">-</span><span class="n">Sy</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">python</span><span class="o">-</span><span class="n">sphinx</span>
+<span class="c1"># Optional documentation</span>
+<span class="n">pacman</span> <span class="o">-</span><span class="n">S</span> <span class="o">--</span><span class="n">needed</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">ucrt</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">python</span><span class="o">-</span><span class="n">sphinx</span>
 </pre></div>
 </div>
 <ol class="arabic simple" start="4">
@@ -369,41 +369,44 @@
 </section>
 <section id="build-linux">
 <span id="id3"></span><h3>Linux<a class="headerlink" href="#build-linux" title="Permalink to this headline">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span> <span class="n">tools</span><span class="o">-</span><span class="n">linux</span><span class="o">-</span><span class="n">release64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+<p>Build the development runtime and the release editor.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span> <span class="n">linux</span><span class="o">-</span><span class="n">development64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+<span class="n">make</span> <span class="n">editor</span><span class="o">-</span><span class="n">linux</span><span class="o">-</span><span class="n">release64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
 </pre></div>
 </div>
 </section>
 <section id="build-msys2">
 <span id="id4"></span><h3>Windows (MSYS2)<a class="headerlink" href="#build-msys2" title="Permalink to this headline">¶</a></h3>
-<p>Open MSYS2 MINGW64 shell:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">export</span> <span class="n">MINGW</span><span class="o">=/</span><span class="n">mingw64</span>
-<span class="n">make</span> <span class="n">tools</span><span class="o">-</span><span class="n">mingw</span><span class="o">-</span><span class="n">release64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+<p>Build the development runtime in an MSYS2 MINGW64 shell.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">export</span> <span class="n">MINGW</span><span class="o">=</span><span class="s2">&quot;$MINGW_PREFIX&quot;</span>
+<span class="n">make</span> <span class="n">mingw</span><span class="o">-</span><span class="n">development64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+</pre></div>
+</div>
+<p>Then open an MSYS2 UCRT64 shell in the same checkout to build the editor
+and launcher.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">export</span> <span class="n">MINGW</span><span class="o">=</span><span class="s2">&quot;$MINGW_PREFIX&quot;</span>
+<span class="n">make</span> <span class="n">editor</span><span class="o">-</span><span class="n">mingw</span><span class="o">-</span><span class="n">release64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+<span class="n">make</span> <span class="n">crown</span><span class="o">-</span><span class="n">launcher</span><span class="o">-</span><span class="n">mingw</span><span class="o">-</span><span class="n">release64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
 </pre></div>
 </div>
 </section>
 <section id="build-vs-code">
 <span id="id5"></span><h3>Windows (VS Code)<a class="headerlink" href="#build-vs-code" title="Permalink to this headline">¶</a></h3>
-<p>Open Visual Studio Code Shell:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$env:MINGW = &quot;C:\\msys64\\mingw64&quot;
-make tools-mingw-release64 MAKE_JOBS=4
-</pre></div>
-</div>
+<p>Use the MSYS2 shells in the integrated terminal and follow the
+<a class="reference internal" href="#build-msys2"><span class="std std-ref">MSYS2 build instructions</span></a>.</p>
 </section>
 <section id="build-vs-2022">
 <span id="id6"></span><h3>Windows (VS 2022)<a class="headerlink" href="#build-vs-2022" title="Permalink to this headline">¶</a></h3>
 <ol class="arabic simple">
 <li><p>Open Visual Studio 2022 Command Prompt:</p></li>
 </ol>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span> <span class="n">tools</span><span class="o">-</span><span class="n">windows</span><span class="o">-</span><span class="n">release64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span> <span class="n">windows</span><span class="o">-</span><span class="n">development64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
 </pre></div>
 </div>
 <ol class="arabic simple" start="2">
-<li><p>To build tools, open a MSYS2 MINGW64 shell:</p></li>
+<li><p>To build the editor and launcher, follow the UCRT64 steps in the
+<a class="reference internal" href="#build-msys2"><span class="std std-ref">MSYS2 build instructions</span></a>.</p></li>
 </ol>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">export</span> <span class="n">MINGW</span><span class="o">=/</span><span class="n">mingw64</span>
-<span class="n">make</span> <span class="n">tools</span><span class="o">-</span><span class="n">mingw</span><span class="o">-</span><span class="n">release64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
-</pre></div>
-</div>
 </section>
 </section>
 </section>
@@ -420,7 +423,7 @@ make tools-mingw-release64 MAKE_JOBS=4
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Oct 26, 2026.
+      <span class="lastupdated">Last updated on Dec 20, 2026.
       </span></p>
   </div>
 
