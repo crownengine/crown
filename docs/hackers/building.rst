@@ -116,16 +116,16 @@ Windows (MSYS2)
 
 	C:\msys64\usr\bin
 
-3. Open MSYS2 MINGW64 shell and install dependencies:
+3. In an MSYS2 shell, install the MINGW64 compiler for the engine and the
+   UCRT64 dependencies for the editor and launcher.
 
 .. code::
 
-	pacman -Sy make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf \
-	mingw-w64-x86_64-gtk3 mingw-w64-x86_64-sassc \
-	mingw-w64-x86_64-vala gettext
+	pacman -S --needed make gettext mingw-w64-x86_64-{gcc,pkgconf} \
+		mingw-w64-ucrt-x86_64-{gcc,pkgconf,gtk3,sassc,vala}
 
-    # Optionally, to build docs:
-    pacman -Sy mingw-w64-x86_64-python-sphinx
+	# Optional documentation
+	pacman -S --needed mingw-w64-ucrt-x86_64-python-sphinx
 
 4. :ref:`Build for Windows (MSYS2)<build_msys2>`.
 
@@ -182,34 +182,41 @@ HTML5
 Linux
 -----
 
+Build the development runtime and the release editor.
+
 .. code::
 
-	make tools-linux-release64 MAKE_JOBS=4
+	make linux-development64 MAKE_JOBS=4
+	make editor-linux-release64 MAKE_JOBS=4
 
 .. _build_msys2:
 
 Windows (MSYS2)
 ---------------
 
-Open MSYS2 MINGW64 shell:
+Build the development runtime in an MSYS2 MINGW64 shell.
 
 .. code::
 
-	export MINGW=/mingw64
-	make tools-mingw-release64 MAKE_JOBS=4
+	export MINGW="$MINGW_PREFIX"
+	make mingw-development64 MAKE_JOBS=4
 
+Then open an MSYS2 UCRT64 shell in the same checkout to build the editor
+and launcher.
+
+.. code::
+
+	export MINGW="$MINGW_PREFIX"
+	make editor-mingw-release64 MAKE_JOBS=4
+	make crown-launcher-mingw-release64 MAKE_JOBS=4
 
 .. _build_vs_code:
 
 Windows (VS Code)
 -----------------
 
-Open Visual Studio Code Shell:
-
-.. code::
-
-	$env:MINGW = "C:\\msys64\\mingw64"
-	make tools-mingw-release64 MAKE_JOBS=4
+Use the MSYS2 shells in the integrated terminal and follow the
+:ref:`MSYS2 build instructions <build_msys2>`.
 
 .. _build_vs_2022:
 
@@ -220,11 +227,7 @@ Windows (VS 2022)
 
 .. code::
 
-	make tools-windows-release64 MAKE_JOBS=4
+	make windows-development64 MAKE_JOBS=4
 
-2. To build tools, open a MSYS2 MINGW64 shell:
-
-.. code::
-
-	export MINGW=/mingw64
-	make tools-mingw-release64 MAKE_JOBS=4
+2. To build the editor and launcher, follow the UCRT64 steps in the
+   :ref:`MSYS2 build instructions <build_msys2>`.
