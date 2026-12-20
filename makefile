@@ -329,29 +329,29 @@ crown-editor-projects-mingw: build/projects/mingw
 crown-editor-projects-mingw-gtk4: build/projects/mingw
 	"$(GENIE)" --gfxapi=d3d11 --with-tools --compiler=mingw-gcc --with-gtk4 gmake
 
-crown-editor-linux-debug64: \
+editor-linux-debug64: \
 	crown-editor-projects-linux
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/linux crown-editor config=debug64
-crown-editor-linux-release64: \
+editor-linux-release64: \
 	crown-editor-projects-linux
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/linux crown-editor config=release64
-crown-editor-linux-debug64-gtk4: \
+editor-linux-debug64-gtk4: \
 	crown-editor-projects-linux-gtk4
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/linux crown-editor config=debug64
-crown-editor-linux-release64-gtk4: \
+editor-linux-release64-gtk4: \
 	crown-editor-projects-linux-gtk4
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/linux crown-editor config=release64
 
-crown-editor-mingw-debug64: \
+editor-mingw-debug64: \
 	crown-editor-projects-mingw
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/mingw crown-editor config=debug64
-crown-editor-mingw-release64: \
+editor-mingw-release64: \
 	crown-editor-projects-mingw
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/mingw crown-editor config=release64
-crown-editor-mingw-debug64-gtk4: \
+editor-mingw-debug64-gtk4: \
 	crown-editor-projects-mingw-gtk4
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/mingw crown-editor config=debug64
-crown-editor-mingw-release64-gtk4: \
+editor-mingw-release64-gtk4: \
 	crown-editor-projects-mingw-gtk4
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/mingw crown-editor config=release64
 
@@ -368,39 +368,6 @@ crown-launcher-mingw-debug64: \
 crown-launcher-mingw-release64: \
 	build/projects/mingw
 	"$(MAKE)" -j$(MAKE_JOBS) -R -C build/projects/mingw crown-launcher config=release64
-
-tools-linux-debug64: \
-	linux-debug64    \
-	crown-editor-linux-debug64
-tools-linux-release64:  \
-	linux-development64 \
-	crown-editor-linux-release64
-
-tools-linux-debug64-gtk4: \
-	linux-debug64    \
-	crown-editor-linux-debug64-gtk4
-tools-linux-release64-gtk4:  \
-	linux-development64 \
-	crown-editor-linux-release64-gtk4
-
-tools-windows-debug64: \
-	windows-debug64
-tools-windows-release64: \
-	windows-development64
-
-tools-mingw-debug64: \
-	mingw-debug64    \
-	crown-editor-mingw-debug64
-tools-mingw-release64:  \
-	mingw-development64 \
-	crown-editor-mingw-release64
-
-tools-mingw-debug64-gtk4: \
-	mingw-debug64    \
-	crown-editor-mingw-debug64-gtk4
-tools-mingw-release64-gtk4:  \
-	mingw-development64 \
-	crown-editor-mingw-release64-gtk4
 
 .PHONY: docs
 docs:

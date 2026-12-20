@@ -255,7 +255,9 @@ jobs:
           set -euo pipefail
           case "${{ matrix.arch }}" in
             x64)
-              pacman --noconfirm -S make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf mingw-w64-x86_64-gtk3 mingw-w64-x86_64-vala gettext git mingw-w64-x86_64-python-sphinx
+              pacman --noconfirm -S make gettext git \
+                mingw-w64-x86_64-{gcc,pkgconf} \
+                mingw-w64-ucrt-x86_64-{gcc,pkgconf,gtk3,vala,python-sphinx}
               ;;
             x32)
               pacman --noconfirm -S make mingw-w64-i686-gcc mingw-w64-i686-pkgconf git

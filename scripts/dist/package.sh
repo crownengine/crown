@@ -108,65 +108,63 @@ elif [ "${PLATFORM}" = "html5" ]; then
 elif [ "${PLATFORM}" = "linux" ]; then
 	make docs
 	make linux-development32 MAKE_JOBS="${BUILD_JOBS}"
-	make tools-linux-release64 MAKE_JOBS="${BUILD_JOBS}"
+	make linux-development64 MAKE_JOBS="${BUILD_JOBS}"
+	make editor-linux-release64 MAKE_JOBS="${BUILD_JOBS}"
 	if [ "${BRANCH}" != "" ]; then
 		make linux-debug32 MAKE_JOBS="${BUILD_JOBS}"
-		make tools-linux-debug64 MAKE_JOBS="${BUILD_JOBS}"
+		make linux-debug64 MAKE_JOBS="${BUILD_JOBS}"
+		make editor-linux-debug64 MAKE_JOBS="${BUILD_JOBS}"
 	fi
 	make crown-launcher-linux-release64 MAKE_JOBS="${BUILD_JOBS}"
 	make linux-release64 MAKE_JOBS="${BUILD_JOBS}"
 elif [ "${PLATFORM}" = "windows" ]; then
 	if [ "${ARCH}" = "x64" ]; then
-		make docs
 		export MINGW=/mingw64
 		export PATH="${MINGW}/bin:${PATH}"
-		make tools-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
-		make crown-launcher-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
+		make mingw-development64 MAKE_JOBS="${BUILD_JOBS}"
 		make mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
 
-		# Copy required DLLs.
-		ldd build/mingw64/bin/crown-editor-release.exe | grep '\/mingw.*\.dll' -o | xargs -I{} cp "{}" build/mingw64/bin
+		# Build the editor and launcher and collect their dependencies in UCRT64.
+		MSYSTEM=UCRT64 CHERE_INVOKING=1 bash --login -s -- "${BUILD_JOBS}" <<-'UCRT64'
+			set -euo pipefail
 
-		# Copy GTK-related executables.
-		cp /mingw64/bin/fc-cache.exe                    build/mingw64/bin
-		cp /mingw64/bin/fc-cat.exe                      build/mingw64/bin
-		cp /mingw64/bin/fc-list.exe                     build/mingw64/bin
-		cp /mingw64/bin/fc-match.exe                    build/mingw64/bin
-		cp /mingw64/bin/fc-pattern.exe                  build/mingw64/bin
-		cp /mingw64/bin/fc-query.exe                    build/mingw64/bin
-		cp /mingw64/bin/fc-scan.exe                     build/mingw64/bin
-		cp /mingw64/bin/fc-validate.exe                 build/mingw64/bin
-		cp /mingw64/bin/gdbus.exe                       build/mingw64/bin
-		cp /mingw64/bin/gdk-pixbuf-query-loaders.exe    build/mingw64/bin
-		cp /mingw64/bin/gspawn-win64-helper-console.exe build/mingw64/bin
-		cp /mingw64/bin/gspawn-win64-helper.exe         build/mingw64/bin
-		cp /mingw64/bin/gtk-query-immodules-3.0.exe     build/mingw64/bin
-		cp /mingw64/bin/gtk-update-icon-cache.exe       build/mingw64/bin
+			BUILD_JOBS=$1
+			export MINGW="${MINGW_PREFIX}"
+			DEST=build/mingw64
 
-		# Copy additional DLLs.
-		cp /mingw64/bin/liblzma-5.dll   build/mingw64/bin
-		cp /mingw64/bin/librsvg-2-2.dll build/mingw64/bin
-		cp /mingw64/bin/libxml2-16.dll  build/mingw64/bin
+			make docs
+			make editor-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
+			make crown-launcher-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
 
-		# Copy GDK pixbuf loaders.
-		mkdir -p build/mingw64/lib/gdk-pixbuf-2.0/2.10.0/loaders
-		cp -r /mingw64/lib/gdk-pixbuf-2.0/2.10.0/loaders/*pixbufloader*.dll build/mingw64/lib/gdk-pixbuf-2.0/2.10.0/loaders
-		cp -r /mingw64/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache              build/mingw64/lib/gdk-pixbuf-2.0/2.10.0
+			# Copy the editor's runtime DLLs from the active MSYS2 environment.
+			ldd "${DEST}/bin/crown-editor-release.exe" \
+				| grep -o "${MINGW}/bin/.*\.dll" \
+				| xargs -I{} cp "{}" "${DEST}/bin"
 
-		# Copy GLib schemas.
-		mkdir -p build/mingw64/share/glib-2.0/schemas
-		cp -r /mingw64/share/glib-2.0/schemas/gschemas.compiled build/mingw64/share/glib-2.0/schemas
+			# GTK helpers and additional DLLs.
+			cp "${MINGW}"/bin/fc-{cache,cat,list,match,pattern,query,scan,validate}.exe \
+				"${MINGW}"/bin/gdbus.exe \
+				"${MINGW}"/bin/gdk-pixbuf-query-loaders.exe \
+				"${MINGW}"/bin/gspawn-win64-helper{,-console}.exe \
+				"${MINGW}"/bin/gtk-query-immodules-3.0.exe \
+				"${MINGW}"/bin/gtk-update-icon-cache.exe \
+				"${MINGW}"/bin/liblzma-5.dll \
+				"${MINGW}"/bin/librsvg-2-2.dll \
+				"${MINGW}"/bin/libxml2-16.dll \
+				"${DEST}/bin"
 
-		# Copy Adwaita and hicolor icons.
-		mkdir -p build/mingw64/share/icons/Adwaita/scalable
-		mkdir -p build/mingw64/share/icons/Adwaita/symbolic
-		mkdir -p build/mingw64/share/icons/Adwaita/cursors
-		cp -r /mingw64/share/icons/Adwaita/icon-theme.cache   build/mingw64/share/icons/Adwaita
-		cp -r /mingw64/share/icons/Adwaita/index.theme        build/mingw64/share/icons/Adwaita
-		cp -r /mingw64/share/icons/Adwaita/scalable/*         build/mingw64/share/icons/Adwaita/scalable
-		cp -r /mingw64/share/icons/Adwaita/symbolic/*         build/mingw64/share/icons/Adwaita/symbolic
-		cp -r /mingw64/share/icons/Adwaita/cursors/*          build/mingw64/share/icons/Adwaita/cursors
-		cp -r /mingw64/share/icons/hicolor                    build/mingw64/share/icons
+			# GDK pixbuf loaders.
+			PIXBUF=lib/gdk-pixbuf-2.0/2.10.0
+			mkdir -p "${DEST}/${PIXBUF}/loaders"
+			cp "${MINGW}/${PIXBUF}"/loaders/*pixbufloader*.dll "${DEST}/${PIXBUF}/loaders"
+			cp "${MINGW}/${PIXBUF}/loaders.cache" "${DEST}/${PIXBUF}"
+
+			# GLib schemas and icon themes.
+			mkdir -p "${DEST}/share/glib-2.0/schemas" "${DEST}/share/icons/Adwaita"
+			cp "${MINGW}/share/glib-2.0/schemas/gschemas.compiled" "${DEST}/share/glib-2.0/schemas"
+			cp -r "${MINGW}"/share/icons/Adwaita/{icon-theme.cache,index.theme,scalable,symbolic,cursors} "${DEST}/share/icons/Adwaita"
+			cp -r "${MINGW}/share/icons/hicolor" "${DEST}/share/icons"
+		UCRT64
 
 		mv build/mingw64 build/windows64 # Rename mingw* to windows*.
 	else

@@ -167,10 +167,12 @@ jobs:
     steps:
     - uses: actions/checkout@v6
     - uses: msys2/setup-msys2@v2
+      with:
+        msystem: MINGW64
     - name: mingw-prepare
       shell: msys2 {0}
       run: |
-        pacman --noconfirm -S make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf mingw-w64-x86_64-gtk3 mingw-w64-x86_64-vala gettext
+        pacman --noconfirm -S make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf
     - name: mingw-make-debug64
       shell: msys2 {0}
       run: |
@@ -203,15 +205,23 @@ jobs:
       run: |
         export MINGW=/mingw64
         make MAKE_JOBS=4 samples SAMPLES_PLATFORM=windows
+  mingw-launcher:
+    runs-on: windows-2022
+    steps:
+    - uses: actions/checkout@v6
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        install: make mingw-w64-ucrt-x86_64-gcc
     - name: mingw-make-crown-launcher-debug64
       shell: msys2 {0}
       run: |
-        export MINGW=/mingw64
+        export MINGW="$MINGW_PREFIX"
         make MAKE_JOBS=4 crown-launcher-mingw-debug64
     - name: mingw-make-crown-launcher-release64
       shell: msys2 {0}
       run: |
-        export MINGW=/mingw64
+        export MINGW="$MINGW_PREFIX"
         make MAKE_JOBS=4 crown-launcher-mingw-release64
   linux-tools:
     name: linux-tools-${{ matrix.toolkit }}
@@ -312,14 +322,14 @@ jobs:
     - name: linux-make-crown-editor-debug64
       run: |
         make MAKE_JOBS=4 crown-editor-theme${{ matrix.target_suffix }}
-        make MAKE_JOBS=4 crown-editor-linux-debug64${{ matrix.target_suffix }}
+        make MAKE_JOBS=4 editor-linux-debug64${{ matrix.target_suffix }}
     - name: linux-test-crown-editor-debug64
       run: |
         cd ./build/linux64/bin && ./crown-editor-debug --run-unit-tests
     - name: linux-make-crown-editor-release64
       run: |
         make MAKE_JOBS=4 crown-editor-theme${{ matrix.target_suffix }}
-        make MAKE_JOBS=4 crown-editor-linux-release64${{ matrix.target_suffix }}
+        make MAKE_JOBS=4 editor-linux-release64${{ matrix.target_suffix }}
     - name: linux-test-crown-editor-release64
       run: |
         cd ./build/linux64/bin && ./crown-editor-release --run-unit-tests
@@ -330,24 +340,24 @@ jobs:
       matrix:
         include:
         - toolkit: gtk3
-          package: mingw-w64-x86_64-gtk3
           target_suffix: ""
         - toolkit: gtk4
-          package: mingw-w64-x86_64-gtk4
           target_suffix: -gtk4
     steps:
     - uses: actions/checkout@v6
     - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
     - name: prepare
       shell: msys2 {0}
       run: |
-        pacman --noconfirm -S make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf ${{ matrix.package }} mingw-w64-x86_64-vala mingw-w64-x86_64-sassc gettext
+        pacman --noconfirm -S make "${MINGW_PACKAGE_PREFIX}"-{gcc,pkgconf,${{ matrix.toolkit }},vala,sassc} gettext
     - name: mingw-make-crown-editor-debug64
       shell: msys2 {0}
       run: |
-        export MINGW=/mingw64
+        export MINGW="$MINGW_PREFIX"
         make MAKE_JOBS=4 crown-editor-theme${{ matrix.target_suffix }}
-        make MAKE_JOBS=4 crown-editor-mingw-debug64${{ matrix.target_suffix }}
+        make MAKE_JOBS=4 editor-mingw-debug64${{ matrix.target_suffix }}
     - name: mingw-test-crown-editor-debug64
       shell: msys2 {0}
       run: |
@@ -355,9 +365,9 @@ jobs:
     - name: mingw-make-crown-editor-release64
       shell: msys2 {0}
       run: |
-        export MINGW=/mingw64
+        export MINGW="$MINGW_PREFIX"
         make MAKE_JOBS=4 crown-editor-theme${{ matrix.target_suffix }}
-        make MAKE_JOBS=4 crown-editor-mingw-release64${{ matrix.target_suffix }}
+        make MAKE_JOBS=4 editor-mingw-release64${{ matrix.target_suffix }}
     - name: mingw-test-crown-editor-release64
       shell: msys2 {0}
       run: |
