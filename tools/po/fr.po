@@ -301,7 +301,7 @@ msgstr "Alias"
 
 #: tools/level_editor/deploy_dialog.vala:591
 msgid "Key password"
-msgstr "Mot de passe de la Clé"
+msgstr "Mot de passe de la clé"
 
 #: tools/level_editor/deploy_dialog.vala:592
 msgid "Signing"
@@ -1965,7 +1965,7 @@ msgstr "Origine du sprite."
 
 #: tools/resource/sprite_resource.vala:442
 msgid "Collision"
-msgstr ""
+msgstr "Collision"
 
 #: tools/resource/sprite_resource.vala:442
 msgid "Enable collision detection."
@@ -2898,7 +2898,7 @@ msgstr "Bleu"
 
 #: tools/widgets/input_color3.vala:436 tools/widgets/input_color3.vala:444
 msgid "Alpha"
-msgstr ""
+msgstr "Alpha"
 
 #: tools/widgets/input_color3.vala:441
 msgid "Hue"
