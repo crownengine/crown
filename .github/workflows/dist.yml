@@ -341,12 +341,31 @@ jobs:
             --include "${VERSIONNAME}-linux-x64.tar.gz" \
             --format i)
           echo "gdrive_file_id=${GDRIVE_FILE_ID}" >> $GITHUB_OUTPUT
+      - name: stable-release-notes
+        if: github.event_name == 'push' && env.IS_TAG == 'true'
+        run: |
+          set -euo pipefail
+          version=${VERSION#v}
+          anchor=${VERSION//./-}
+          notes="${RUNNER_TEMP}/release.md"
+          release=${version%.*}
+          awk -v tag="$VERSION" '
+            /^\.\. _v/ {
+              if (matched) exit
+              matched = ($0 == ".. _" tag ":")
+            }
+            matched && /^---+$/ { body = 1; next }
+            body && (started || NF) { started = 1; print }
+            END { if (!started) exit 1 }
+          ' docs/changelog.rst > "$notes"
+          echo "[Release Notes](https://www.crownengine.org/news/crown-${release//./-}/) · [Changes in ${version}](https://docs.crownengine.org/html/latest/changelog.html#${anchor}) · [Compare build sizes](https://stats.crownengine.org/) · [Play the latest demos](https://www.crownengine.org/play/)" >> "$notes"
       - name: stable
         if: github.event_name == 'push' && env.IS_TAG == 'true'
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          body_path: ${{ runner.temp }}/release.md
           files: ${{ env.DIST_DIR }}/*
 
   request-stats:
