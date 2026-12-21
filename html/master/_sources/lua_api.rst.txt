@@ -1476,6 +1476,9 @@ Mesh
 **mesh_set_cast_shadows** (rw, mesh, cast_shadows)
 	Sets whether the *mesh* cast shadows.
 
+**mesh_set_render_layer** (rw, mesh, render_layer)
+	Sets the 32-bit render layer mask of the *mesh*.
+
 **mesh_obb** (rw, mesh) : Matrix4x4, Vector3
 	Returns the Oriented-Bounding-Box of the *mesh* as (pose, half_extents).
 
@@ -1609,6 +1612,39 @@ Light
 **light_debug_draw** (rw, light, debug_line, [draw_bounds = true])
 	Fills *debug_line* with debug lines from the *light*. Draws the light bounds when
 	*draw_bounds* is true.
+
+Decal
+-----
+
+**decal_create** (rw, unit, [texture_resource, color, opacity, sort_order, visible]) : Id
+	Creates a new decal instance for the *unit* and returns its id.
+
+**decal_destroy** (rw, decal)
+	Destroys the *decal* instance.
+
+**decal_instance** (rw, unit) : Id
+	Returns the ID of the decal owned by the *unit*, or ``nil``.
+
+**decal_set_texture** (rw, decal, texture_resource)
+	Sets the texture resource of the *decal*. Pass ``nil`` to remove it.
+
+**decal_set_color** (rw, decal, color)
+	Sets the *color* of the *decal*. *color* is a Vector3.
+
+**decal_set_opacity** (rw, decal, opacity)
+	Sets the *opacity* of the *decal*.
+
+**decal_set_sort_order** (rw, decal, sort_order)
+	Sets the sort order of the *decal*.
+
+**decal_set_visible** (rw, decal, visible)
+	Sets whether the *decal* is *visible*.
+
+**decal_set_cull_mask** (rw, decal, cull_mask)
+	Sets the 32-bit cull mask of the *decal*.
+
+**decal_obb** (rw, decal) : Matrix4x4, Vector3
+	Returns the Oriented-Bounding-Box of the *decal* as (pose, half_extents).
 
 Fog
 ---

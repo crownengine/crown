@@ -70,6 +70,7 @@ Crown |version| Manual
     rendering/materials
     rendering/shading_environment
     rendering/render_config
+    rendering/decals
 
 .. toctree::
     :maxdepth: 2

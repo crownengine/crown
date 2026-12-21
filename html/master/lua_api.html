@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-12-18T12:10:27+00:00" /><meta property="og:title" content="Lua API reference" />
+    <meta property="article:modified_time" content="2026-12-17T17:36:55+00:00" /><meta property="og:title" content="Lua API reference" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/lua_api.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -107,6 +107,7 @@
 <li class="toctree-l1"><a class="reference internal" href="rendering/materials.html">Materials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="rendering/shading_environment.html">Shading Environment</a></li>
 <li class="toctree-l1"><a class="reference internal" href="rendering/render_config.html">Render Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rendering/decals.html">Decals</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Physics</span></p>
 <ul>
@@ -202,6 +203,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#sprite">Sprite</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#lodgroup">LODGroup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#light">Light</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#decal">Decal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#fog">Fog</a></li>
 </ul>
 </li>
@@ -1484,6 +1486,8 @@ no <code class="docutils literal notranslate"><span class="pre">default</span></
 </dd>
 <dt><strong>mesh_set_cast_shadows</strong> (rw, mesh, cast_shadows)</dt><dd><p>Sets whether the <em>mesh</em> cast shadows.</p>
 </dd>
+<dt><strong>mesh_set_render_layer</strong> (rw, mesh, render_layer)</dt><dd><p>Sets the 32-bit render layer mask of the <em>mesh</em>.</p>
+</dd>
 <dt><strong>mesh_obb</strong> (rw, mesh)<span class="classifier">Matrix4x4, Vector3</span></dt><dd><p>Returns the Oriented-Bounding-Box of the <em>mesh</em> as (pose, half_extents).</p>
 </dd>
 <dt><strong>mesh_cast_ray</strong> (rw, mesh, from, dir)<span class="classifier">float</span></dt><dd><p>Returns the distance along ray (from, dir) to intersection point with the <em>mesh</em> or -1.0 if no intersection.</p>
@@ -1584,6 +1588,31 @@ current cookie.</p>
 </dd>
 <dt><strong>light_debug_draw</strong> (rw, light, debug_line, [draw_bounds = true])</dt><dd><p>Fills <em>debug_line</em> with debug lines from the <em>light</em>. Draws the light bounds when
 <em>draw_bounds</em> is true.</p>
+</dd>
+</dl>
+</section>
+<section id="decal">
+<h3>Decal<a class="headerlink" href="#decal" title="Permalink to this headline">¶</a></h3>
+<dl class="simple">
+<dt><strong>decal_create</strong> (rw, unit, [texture_resource, color, opacity, sort_order, visible])<span class="classifier">Id</span></dt><dd><p>Creates a new decal instance for the <em>unit</em> and returns its id.</p>
+</dd>
+<dt><strong>decal_destroy</strong> (rw, decal)</dt><dd><p>Destroys the <em>decal</em> instance.</p>
+</dd>
+<dt><strong>decal_instance</strong> (rw, unit)<span class="classifier">Id</span></dt><dd><p>Returns the ID of the decal owned by the <em>unit</em>, or <code class="docutils literal notranslate"><span class="pre">nil</span></code>.</p>
+</dd>
+<dt><strong>decal_set_texture</strong> (rw, decal, texture_resource)</dt><dd><p>Sets the texture resource of the <em>decal</em>. Pass <code class="docutils literal notranslate"><span class="pre">nil</span></code> to remove it.</p>
+</dd>
+<dt><strong>decal_set_color</strong> (rw, decal, color)</dt><dd><p>Sets the <em>color</em> of the <em>decal</em>. <em>color</em> is a Vector3.</p>
+</dd>
+<dt><strong>decal_set_opacity</strong> (rw, decal, opacity)</dt><dd><p>Sets the <em>opacity</em> of the <em>decal</em>.</p>
+</dd>
+<dt><strong>decal_set_sort_order</strong> (rw, decal, sort_order)</dt><dd><p>Sets the sort order of the <em>decal</em>.</p>
+</dd>
+<dt><strong>decal_set_visible</strong> (rw, decal, visible)</dt><dd><p>Sets whether the <em>decal</em> is <em>visible</em>.</p>
+</dd>
+<dt><strong>decal_set_cull_mask</strong> (rw, decal, cull_mask)</dt><dd><p>Sets the 32-bit cull mask of the <em>decal</em>.</p>
+</dd>
+<dt><strong>decal_obb</strong> (rw, decal)<span class="classifier">Matrix4x4, Vector3</span></dt><dd><p>Returns the Oriented-Bounding-Box of the <em>decal</em> as (pose, half_extents).</p>
 </dd>
 </dl>
 </section>
@@ -1993,7 +2022,7 @@ spawned by the level are unspawned.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 18, 2026.
+      <span class="lastupdated">Last updated on Dec 17, 2026.
       </span></p>
   </div>
 

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 
-    <meta property="article:modified_time" content="2026-08-04T18:29:46+00:00" /><meta property="og:title" content="Render Config" />
+    <meta property="article:modified_time" content="2026-12-17T17:36:55+00:00" /><meta property="og:title" content="Render Config" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/rendering/render_config.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -34,7 +34,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="copyright" title="Copyright" href="../copyright.html" />
-    <link rel="next" title="Rigid Bodies" href="../physics/rigid_bodies.html" />
+    <link rel="next" title="Decals" href="decals.html" />
     <link rel="prev" title="Shading Environment" href="shading_environment.html" /> 
 </head>
 
@@ -111,6 +111,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#the-shaders-block">The shaders block</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="decals.html">Decals</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Physics</span></p>
 <ul>
@@ -189,6 +190,11 @@ specifying it in the <a class="reference internal" href="../reference/boot_confi
 <p>This block contains a number of global rendering settings. Each setting in this
 block can be overridden via the <a class="reference internal" href="../reference/boot_config.html#boot-config-reference"><span class="std std-ref">Boot Config</span></a> on a
 general or per-platform basis.</p>
+<p>Light cookies and <a class="reference internal" href="decals.html#decals"><span class="std std-ref">Decals</span></a> share a texture atlas. Set
+<code class="docutils literal notranslate"><span class="pre">projection_atlas_size</span></code> to <code class="docutils literal notranslate"><span class="pre">[width</span> <span class="pre">height]</span></code> in pixels. Textures that
+do not fit in the atlas are skipped.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">lights_cookie_enabled</span></code> and <code class="docutils literal notranslate"><span class="pre">decals_enabled</span></code> to enable or disable
+light cookies and decals independently.</p>
 </section>
 <section id="the-shaders-block">
 <h2>The shaders block<a class="headerlink" href="#the-shaders-block" title="Permalink to this headline">¶</a></h2>
@@ -203,14 +209,14 @@ properly loaded.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="shading_environment.html" class="btn btn-neutral float-left" title="Shading Environment" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="../physics/rigid_bodies.html" class="btn btn-neutral float-right" title="Rigid Bodies" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="decals.html" class="btn btn-neutral float-right" title="Decals" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Aug 04, 2026.
+      <span class="lastupdated">Last updated on Dec 17, 2026.
       </span></p>
   </div>
 
