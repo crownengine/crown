@@ -395,14 +395,15 @@ void InputManager::read(const OsEvent &event)
 			axis.z = ev.axis_z;
 		}
 
-		// Publish the event.
-		dev->set_axis(ev.axis_num, axis.x, axis.y, axis.z);
-
 		input_ev.id     = ev.axis_num;
 		input_ev.type   = InputEventType::AXIS_CHANGED;
 		input_ev.value  = axis;
 		input_ev.device = dev;
 
+		if (ev.axis_num == MouseAxis::WHEEL && dev == _mouse)
+			axis += dev->axis(MouseAxis::WHEEL);
+
+		dev->set_axis(ev.axis_num, axis.x, axis.y, axis.z);
 		array::push_back(_events, input_ev);
 		break;
 	}
@@ -436,6 +437,7 @@ void InputManager::update()
 			);
 	}
 	_has_delta_axis_event = false;
+	_mouse->set_axis(MouseAxis::WHEEL, 0, 0, 0);
 	_mouse->update();
 
 	_touch->update();
