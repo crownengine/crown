@@ -2110,6 +2110,9 @@ struct SystemX11 : public System
 			case ButtonPress:
 			case ButtonRelease: {
 				if (event.xbutton.button == Button4 || event.xbutton.button == Button5) {
+					if (event.type == ButtonRelease)
+						break;
+
 					queue.push_axis_event(InputDeviceType::MOUSE
 						, 0
 						, MouseAxis::WHEEL

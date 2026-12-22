@@ -94,6 +94,7 @@ Changelog
 * Runtime: fixed child transforms lagging behind physics-driven parents.
 * Runtime: fixed a crash when loading levels without units in builds with resource reloading enabled.
 * Runtime: fixed smoothed timestep spikes at startup.
+* Runtime: Linux: fixed duplicate mouse wheel events on X11.
 * Data Compiler: texture ``mip_skip_largest`` now skips the largest mip levels; unused ``mip_skip_smallest`` settings produce a warning.
 * Data Compiler: fixed a crash when restoring projects with large dependency lists.
 * Data Compiler: fixed a buffer overflow when compiling shaders with overly long uniform names.
