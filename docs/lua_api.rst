@@ -399,7 +399,8 @@ Mouse Axis Names
 
 * ``cursor``: Returns the cursor position (x, y) in screen coordinates.
 * ``cursor_delta``: Returns the delta of the cursor position (x, y) since last frame.
-* ``wheel``: Returns the movement of the mouse wheel in the y axis. Positive values of y mean upward scrolling, negative values mean downward scrolling.
+* ``wheel``: Returns the total wheel movement in the current frame, or zero if the wheel didn't move.
+  Positive y means upward scrolling and negative y means downward scrolling.
 
 Touch
 =====

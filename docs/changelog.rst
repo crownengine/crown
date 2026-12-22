@@ -9,6 +9,7 @@ Changelog
 **Fixes**
 
 * Runtime: Linux: fixed duplicate mouse wheel events on X11.
+* Runtime: the mouse wheel axis now accumulates movement within each frame and resets to zero between frames.
 
 .. _v0.65.9:
 
