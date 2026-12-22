@@ -6,6 +6,10 @@ Changelog
 :ref:`0.65.10 --- DD MMM YYYY <v0.65.10>`
 -----------------------------------------
 
+**Fixes**
+
+* Runtime: Linux: fixed duplicate mouse wheel events on X11.
+
 .. _v0.65.9:
 
 :ref:`0.65.9 --- 18 Dec 2026 <v0.65.9>`
