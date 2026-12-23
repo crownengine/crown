@@ -462,24 +462,14 @@ jobs:
           path: ${{ runner.temp }}/unstable.json
           if-no-files-found: error
           retention-days: 1
-      - name: stable-release-notes
+      - name: stable-release-links
         if: github.event_name == 'push' && env.IS_TAG == 'true'
         run: |
           set -euo pipefail
           version=${VERSION#v}
           anchor=${VERSION//./-}
-          notes="${RUNNER_TEMP}/release.md"
           release=${version%.*}
-          awk -v tag="$VERSION" '
-            /^\.\. _v/ {
-              if (matched) exit
-              matched = ($0 == ".. _" tag ":")
-            }
-            matched && /^---+$/ { body = 1; next }
-            body && (started || NF) { started = 1; print }
-            END { if (!started) exit 1 }
-          ' docs/changelog.rst > "$notes"
-          echo "[Release Notes](https://www.crownengine.org/news/crown-${release//./-}/) · [Changes in ${version}](https://docs.crownengine.org/html/latest/changelog.html#${anchor}) · [Compare build sizes](https://stats.crownengine.org/) · [Play the latest demos](https://www.crownengine.org/play/)" >> "$notes"
+          echo "[Release Notes](https://www.crownengine.org/news/crown-${release//./-}/) · [Changes in ${version}](https://docs.crownengine.org/html/latest/changelog.html#${anchor}) · [Compare build sizes](https://stats.crownengine.org/) · [Play the latest demos](https://www.crownengine.org/play/)" > "${RUNNER_TEMP}/release.md"
       - name: stable
         if: github.event_name == 'push' && env.IS_TAG == 'true'
         uses: softprops/action-gh-release@v2
