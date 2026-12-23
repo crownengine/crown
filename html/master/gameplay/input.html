@@ -1,0 +1,302 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+
+    <meta property="article:modified_time" content="2026-12-23T17:47:58+00:00" /><meta property="og:title" content="Handling input" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://docs.crownengine.org/html/latest/gameplay/input.html" />
+<meta property="og:site_name" content="Crown 0.66.0 Manual" />
+<meta property="og:description" content="Players interact with your game through input devices such as the keyboard and mouse. When a player presses a key, for example, Crown receives an input event and updates the state of the keyboard. Your Lua scripts can query a device directly, a technique known as polling. They..." />
+<meta property="og:image" content="https://docs.crownengine.org/html/latest/_static/ogp_default_card.png" />
+<meta property="og:image:alt" content="Crown 0.66.0 Manual" />
+<meta name="description" content="Players interact with your game through input devices such as the keyboard and mouse. When a player presses a key, for example, Crown receives an input event and updates the state of the keyboard. Your Lua scripts can query a device directly, a technique known as polling. They..." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@crown_engine" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handling input &mdash; Crown 0.66.0 Manual</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/custom.css" />
+
+  
+    <link rel="shortcut icon" href="../_static/org.crownengine.Crown.svg"/>
+    <link rel="canonical" href="https://docs.crownengine.org/html/latest/gameplay/input.html" />
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+      <script src="../_static/jquery.js"></script>
+      <script src="../_static/underscore.js"></script>
+      <script src="../_static/doctools.js"></script>
+      <script src="../_static/js/sidebar_sections.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="copyright" title="Copyright" href="../copyright.html" />
+    <link rel="next" title="Lua API reference" href="../lua_api.html" />
+    <link rel="prev" title="Interacting with Units" href="unit_interaction.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/org.crownengine.Crown.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../introduction.html">Introduction</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Installing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/installing.html">Installing Crown</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/hardware_requirements.html">Hardware Requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/installing_on_linux.html">Installing on Linux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/installing_on_windows.html">Installing on Windows</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/basic_concepts.html">Basic Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/for_the_impatient.html">For the Impatient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/create_new_project.html">Creating a new project</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/import_existing_project.html">Importing an existing project</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/level_editor.html">Editor overview</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Level Editor</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/project_browser.html">Project Browser</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/console.html">Console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/inspector.html">Inspector</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/level_tree.html">Level Tree</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/level_viewport.html">Level Viewport</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/texture_settings.html">Texture Settings</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Importing Resources</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_resources.html">Importing resources</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_scenes.html">Importing Scenes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_sprites.html">Importing Sprites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_textures.html">Importing Textures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_sounds.html">Importing Sounds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_fonts.html">Importing Fonts</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Units</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../units/introduction.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../units/creating_units.html">Creating Units</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../units/unit_editor.html">Unit Editor</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Rendering</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/lighting.html">Lighting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/materials.html">Materials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/shading_environment.html">Shading Environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/render_config.html">Render Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/decals.html">Decals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Physics</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../physics/rigid_bodies.html">Rigid Bodies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../physics/global_physics_config.html">Global Physics Config</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="lua_scripting.html">Scripting in Lua</a></li>
+<li class="toctree-l1"><a class="reference internal" href="objects_binding.html">Objects binding and lifetime</a></li>
+<li class="toctree-l1"><a class="reference internal" href="unit_interaction.html">Interacting with Units</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Handling input</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#input-devices">Input devices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#input-events">Input events</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../lua_api.html">Lua API reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Deploying</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/index.html">Deploying</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/android.html">Deploying to Android</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/html5.html">Deploying to HTML5</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/desktop.html">Deploying to Desktop Platforms</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/console_commands.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/boot_config.html">boot.config reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/command_line.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Engine Hackers</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/building.html">Building</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/translating.html">Translating</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/console_api.html">Console API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">License</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../copyright.html">License</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Crown 0.66.0 Manual</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Handling input</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/gameplay/input.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="handling-input">
+<h1>Handling input<a class="headerlink" href="#handling-input" title="Permalink to this headline">¶</a></h1>
+<p>Players interact with your game through input devices such as the keyboard and
+mouse. When a player presses a key, for example, Crown receives an <em>input event</em>
+and updates the state of the keyboard.</p>
+<p>Your Lua scripts can query a device directly, a technique known as <em>polling</em>.
+They can also process all the input events received during the frame in the
+order in which they occurred.</p>
+<p>You will typically handle input in <code class="docutils literal notranslate"><span class="pre">update(dt)</span></code> or, if you are using the
+<a class="reference internal" href="lua_scripting.html#the-gamebase-framework"><span class="std std-ref">GameBase framework</span></a>, in <code class="docutils literal notranslate"><span class="pre">Game.update(dt)</span></code>.</p>
+<section id="input-devices">
+<h2>Input devices<a class="headerlink" href="#input-devices" title="Permalink to this headline">¶</a></h2>
+<p>Each device numbers its buttons and axes separately, starting at zero.  The
+following code prints the ID and name of every button on the mouse when the game
+starts.</p>
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span class="kr">function</span> <span class="nc">Game</span><span class="p">.</span><span class="nf">init</span><span class="p">()</span>
+    <span class="kr">for</span> <span class="n">id</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">Mouse</span><span class="p">.</span><span class="n">num_buttons</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span> <span class="kr">do</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">id</span><span class="p">,</span> <span class="n">Mouse</span><span class="p">.</span><span class="n">button_name</span><span class="p">(</span><span class="n">id</span><span class="p">))</span>
+    <span class="kr">end</span>
+<span class="kr">end</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">button_id()</span></code> and <code class="docutils literal notranslate"><span class="pre">axis_id()</span></code> to look up a button or axis by name.  You
+can then pass the ID to <code class="docutils literal notranslate"><span class="pre">button()</span></code> or <code class="docutils literal notranslate"><span class="pre">axis()</span></code> to read its value.</p>
+<p>The following examples assume that your game provides a <code class="docutils literal notranslate"><span class="pre">player</span></code> object.  To
+move forward while holding W and look around with the mouse, you can poll both
+devices once per frame.</p>
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span class="kr">if</span> <span class="n">Keyboard</span><span class="p">.</span><span class="n">button</span><span class="p">(</span><span class="n">Keyboard</span><span class="p">.</span><span class="n">button_id</span><span class="p">(</span><span class="s2">&quot;w&quot;</span><span class="p">))</span> <span class="o">~=</span> <span class="mi">0</span> <span class="kr">then</span>
+    <span class="n">player</span><span class="p">:</span><span class="n">move_forward</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
+<span class="kr">end</span>
+
+<span class="kd">local</span> <span class="n">delta</span> <span class="o">=</span> <span class="n">Mouse</span><span class="p">.</span><span class="n">axis</span><span class="p">(</span><span class="n">Mouse</span><span class="p">.</span><span class="n">axis_id</span><span class="p">(</span><span class="s2">&quot;cursor_delta&quot;</span><span class="p">))</span>
+<span class="n">player</span><span class="p">:</span><span class="n">look</span><span class="p">(</span><span class="n">delta</span><span class="p">.</span><span class="n">x</span><span class="p">,</span> <span class="n">delta</span><span class="p">.</span><span class="n">y</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">axis()</span></code> returns a <code class="docutils literal notranslate"><span class="pre">Vector3</span></code>. For <code class="docutils literal notranslate"><span class="pre">&quot;cursor_delta&quot;</span></code>, the X and Y components
+represent horizontal and vertical mouse movement respectively.</p>
+<p><code class="docutils literal notranslate"><span class="pre">button()</span></code> reports the <em>current state</em> of a button. It returns <code class="docutils literal notranslate"><span class="pre">1</span></code> while the
+button is down and <code class="docutils literal notranslate"><span class="pre">0</span></code> while it is up. In the example above,
+<code class="docutils literal notranslate"><span class="pre">player:move_forward(dt)</span></code> is called every frame the player holds down W.</p>
+<p><code class="docutils literal notranslate"><span class="pre">pressed()</span></code> and <code class="docutils literal notranslate"><span class="pre">released()</span></code> report <em>changes of state</em> during the current
+frame. <code class="docutils literal notranslate"><span class="pre">pressed()</span></code> returns true if the button went from up to down and
+<code class="docutils literal notranslate"><span class="pre">released()</span></code> returns true if it went from down to up.</p>
+<p>For example, the following code fires a single shot even if the player holds
+down the left mouse button for several frames.</p>
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span class="kr">if</span> <span class="n">Mouse</span><span class="p">.</span><span class="n">pressed</span><span class="p">(</span><span class="n">Mouse</span><span class="p">.</span><span class="n">button_id</span><span class="p">(</span><span class="s2">&quot;left&quot;</span><span class="p">))</span> <span class="kr">then</span>
+    <span class="n">player</span><span class="p">:</span><span class="n">fire</span><span class="p">()</span>
+<span class="kr">end</span>
+</pre></div>
+</div>
+<p>If the player presses and releases the button within a single frame, both
+<code class="docutils literal notranslate"><span class="pre">pressed()</span></code> and <code class="docutils literal notranslate"><span class="pre">released()</span></code> return true. The button is already up, so
+<code class="docutils literal notranslate"><span class="pre">button()</span></code> returns <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+</section>
+<section id="input-events">
+<h2>Input events<a class="headerlink" href="#input-events" title="Permalink to this headline">¶</a></h2>
+<p>If the player clicks faster than the game polls the mouse, polling can miss some
+clicks. Suppose the player clicks twice between two calls to <code class="docutils literal notranslate"><span class="pre">update(dt)</span></code>.
+<code class="docutils literal notranslate"><span class="pre">Mouse.pressed()</span></code> returns true if the button was pressed at least once, so the
+code above fires only one shot.</p>
+<p>To fire once for each click, use <a class="reference internal" href="../lua_api.html#input"><span class="std std-ref">Input.events()</span></a>. It returns an
+array of all the input events for the current frame in the order in which they
+occurred.</p>
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span class="kr">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">event</span> <span class="kr">in</span> <span class="nb">ipairs</span><span class="p">(</span><span class="n">Input</span><span class="p">.</span><span class="n">events</span><span class="p">())</span> <span class="kr">do</span>
+    <span class="kr">if</span> <span class="n">event</span><span class="p">.</span><span class="n">device</span> <span class="o">==</span> <span class="n">Mouse</span>
+        <span class="ow">and</span> <span class="n">event</span><span class="p">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">InputEventType</span><span class="p">.</span><span class="n">BUTTON_PRESSED</span>
+        <span class="ow">and</span> <span class="n">event</span><span class="p">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">Mouse</span><span class="p">.</span><span class="n">button_id</span><span class="p">(</span><span class="s2">&quot;left&quot;</span><span class="p">)</span>
+    <span class="kr">then</span>
+        <span class="n">player</span><span class="p">:</span><span class="n">fire</span><span class="p">()</span>
+    <span class="kr">end</span>
+<span class="kr">end</span>
+</pre></div>
+</div>
+<p>Each click generates two <a class="reference internal" href="../lua_api.html#inputevent"><span class="std std-ref">input events</span></a>, one for the press and
+one for the release. The loop checks the <a class="reference internal" href="../lua_api.html#inputeventtype"><span class="std std-ref">event type</span></a> and
+calls <code class="docutils literal notranslate"><span class="pre">player:fire()</span></code> for each press. Two clicks now fire two shots.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="unit_interaction.html" class="btn btn-neutral float-left" title="Interacting with Units" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../lua_api.html" class="btn btn-neutral float-right" title="Lua API reference" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
+      <span class="lastupdated">Last updated on Dec 23, 2026.
+      </span></p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+    <!-- Theme Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XNVGCMNDZH"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-XNVGCMNDZH', {
+          'anonymize_ip': true,
+      });
+    </script> 
+
+</body>
+</html>
