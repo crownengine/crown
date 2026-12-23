@@ -10,7 +10,6 @@ Changelog
 
 * Runtime: Linux: fixed duplicate mouse wheel events on X11.
 * Runtime: the mouse wheel axis now accumulates movement within each frame and resets to zero between frames.
-
 * Samples: fixed a crash on startup in the joypad sample.
 
 .. _v0.65.9:
@@ -25,9 +24,7 @@ Changelog
 **Fixes**
 
 * Tools: FBX import now skips area and volume lights and preserves their transforms and children.
-
 * Runtime: fixed smoothed timestep spikes at startup.
-
 * Data Compiler: fixed compilation errors caused by previously imported area and volume lights.
 
 .. _v0.65.8:
