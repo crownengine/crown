@@ -10,7 +10,7 @@ Game = Game or {
 GameBase.game = Game
 GameBase.game_level = nil
 
-function Game.init()
+function Game.level_loaded()
 	-- Override default camera's settings
 	local camera = World.camera_instance(GameBase.world, GameBase.camera_unit)
 	World.camera_set_projection_type(GameBase.world, camera, "orthographic")

@@ -11,6 +11,8 @@ Changelog
 * Runtime: Linux: fixed duplicate mouse wheel events on X11.
 * Runtime: the mouse wheel axis now accumulates movement within each frame and resets to zero between frames.
 
+* Samples: fixed a crash on startup in the joypad sample.
+
 .. _v0.65.9:
 
 :ref:`0.65.9 --- 18 Dec 2026 <v0.65.9>`
