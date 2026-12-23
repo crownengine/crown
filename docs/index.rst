@@ -87,6 +87,7 @@ Crown |version| Manual
     gameplay/lua_scripting
     gameplay/objects_binding
     gameplay/unit_interaction
+    gameplay/input
     lua_api
 
 .. toctree::
