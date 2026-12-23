@@ -231,9 +231,29 @@ EM_JS(void, crown_js_user_agent, (void), {
 // code-format on
 EM_JS_DEPS(crown_js_user_agent, "$lengthBytesUTF8,$stringToUTF8");
 
+static const char *s_cursor_name[] =
+{
+	"default",   // MouseCursor::ARROW
+	"pointer",   // MouseCursor::HAND
+	"text",      // MouseCursor::TEXT_INPUT
+	"nw-resize", // MouseCursor::CORNER_TOP_LEFT
+	"ne-resize", // MouseCursor::CORNER_TOP_RIGHT
+	"sw-resize", // MouseCursor::CORNER_BOTTOM_LEFT
+	"se-resize", // MouseCursor::CORNER_BOTTOM_RIGHT
+	"ew-resize", // MouseCursor::SIZE_HORIZONTAL
+	"ns-resize", // MouseCursor::SIZE_VERTICAL
+	"wait"       // MouseCursor::WAIT
+};
+CE_STATIC_ASSERT(countof(s_cursor_name) == MouseCursor::COUNT);
+
 struct WindowEmscripten : public Window
 {
+	MouseCursor::Enum _cursor;
+	bool _cursor_visible;
+
 	WindowEmscripten()
+		: _cursor(MouseCursor::ARROW)
+		, _cursor_visible(true)
 	{
 	}
 
@@ -293,13 +313,19 @@ struct WindowEmscripten : public Window
 		CE_UNUSED(title);
 	}
 
-	void show_cursor(bool show) override
+	void apply_cursor()
 	{
 		// code-format off
 		MAIN_THREAD_EM_ASM({
-				Module.canvas.style.cursor = $0 ? "" : "none";
-			}, show);
+				Module.canvas.style.cursor = UTF8ToString($0);
+			}, _cursor_visible ? s_cursor_name[_cursor] : "none");
 		// code-format on
+	}
+
+	void show_cursor(bool show) override
+	{
+		_cursor_visible = show;
+		apply_cursor();
 	}
 
 	f32 pixel_density() override;
@@ -318,7 +344,9 @@ struct WindowEmscripten : public Window
 
 	void set_cursor(MouseCursor::Enum cursor) override
 	{
-		CE_UNUSED(cursor);
+		_cursor = cursor;
+		if (_cursor_visible)
+			apply_cursor();
 	}
 
 	CursorMode::Enum cursor_mode() override
