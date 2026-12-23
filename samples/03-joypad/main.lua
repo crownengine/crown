@@ -16,7 +16,7 @@ if Device.platform() == "html5" then
 	Device.set_timestep_policy("smoothed")
 end
 
-function Game.init()
+function Game.level_loaded()
 	-- Override default camera's settings
 	local camera = World.camera_instance(GameBase.world, GameBase.camera_unit)
 	World.camera_set_projection_type(GameBase.world, camera, "orthographic")
