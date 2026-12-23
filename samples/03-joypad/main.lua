@@ -105,6 +105,8 @@ function Game.update(dt)
 
 	DebugLine.submit(Game.dl)
 	DebugLine.reset(Game.dl)
+
+	GameBase.draw_links(GameBase.screen_gui, "03-joypad")
 end
 
 function Game.render(dt)

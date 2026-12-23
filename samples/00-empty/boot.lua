@@ -22,6 +22,8 @@ function update(dt)
 	if Keyboard.released(Keyboard.button_id("escape")) then
 		Device.quit()
 	end
+
+	GameBase.draw_links(screen_gui, "00-empty")
 end
 
 function render(dt)

@@ -68,6 +68,8 @@ function Game.update(dt)
 		{ key = "esc", desc = "Quit" }}
 		, "Crown Animation Sample"
 		)
+
+	GameBase.draw_links(GameBase.screen_gui, "02-animation")
 end
 
 function Game.render(dt)

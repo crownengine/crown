@@ -87,6 +87,8 @@ function Game.level_loaded()
 end
 
 function Game.update(dt)
+	local over_link = GameBase.draw_links(GameBase.screen_gui, "01-physics")
+
 	-- Track the last active input device for show_help labels.
 	local keyboard_used = Keyboard.any_pressed() ~= nil
 	local pad_used = Pad1.any_pressed() ~= nil
@@ -148,7 +150,7 @@ function Game.update(dt)
 
 	-- Shoot a bullet when left mouse button is pressed.
 	local touch_pad = GameBase.virtual_joypad
-	local shoot_pressed = Mouse.pressed(Mouse.button_id("left"))
+	local shoot_pressed = (not over_link and Mouse.pressed(Mouse.button_id("left")))
 		or Pad1.pressed(Pad1.button_id("shoulder_right"))
 		or (touch_pad and touch_pad:pressed(touch_pad:button_id("b")))
 	if shoot_pressed then

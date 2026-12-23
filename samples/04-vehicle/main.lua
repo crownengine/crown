@@ -114,6 +114,8 @@ function Game.update(dt)
 			credit_y = credit_y - 26 * help_scale
 		end
 	end
+
+	GameBase.draw_links(GameBase.screen_gui, "04-vehicle")
 end
 
 function Game.render(dt)

@@ -199,7 +199,7 @@ function GameBase.draw_help(controls, title, scale)
 	end
 
 	local window_w, window_h = Device.resolution()
-	scale = scale or math.min(Window and Window.pixel_density() or 1, window_w / 640, window_h / (90 + #controls * 31))
+	scale = scale or math.min(Window and Window.pixel_density() or 1, window_w / 640, window_h / (130 + #controls * 31))
 	local line_y = window_h - 60 * scale
 	local key_x = 40 * scale
 	local desc_x = key_x + 180 * scale
@@ -261,4 +261,66 @@ function GameBase.draw_fps(dt, gui)
 	local position = Vector2(window_w - extents.x - right, bottom)
 
 	Gui.text(gui, position, font_size, fps, font, material)
+end
+
+local pressed_link
+local hand_cursor
+
+function GameBase.draw_links(gui, sample)
+	local width, height = Device.resolution()
+	local density = Window and Window.pixel_density() or 1
+	local scale = math.min(density, width / 640, height / 360)
+	local font = "core/game/hud/debug"
+	local size = 22 * scale
+	local margin = 20 * density
+	local home = Gui.text_extents(gui, size, "home", font)
+	local source = Gui.text_extents(gui, size, "source", font)
+	local source_x = margin + home.x + 24 * scale
+	Gui.text(gui, Vector3(margin, margin, -2), size, "home", font)
+	Gui.text(gui, Vector3(source_x, margin, -2), size, "source", font)
+
+	if not Window or Window.cursor_mode() == "disabled" then
+		pressed_link = nil
+		hand_cursor = nil
+		return false
+	end
+
+	local device = Mouse
+	local button = Mouse.button_id("left")
+	local axis = Mouse.axis_id("cursor")
+	local pointer = Touch and Touch.button_id("pointer_0")
+	if pointer and (Touch.button(pointer) ~= 0 or Touch.released(pointer)) then
+		device = Touch
+		button = pointer
+		axis = Touch.axis_id("pointer_0")
+	end
+
+	local position = device.axis(axis)
+	local x, y = position.x * density, height - position.y * density
+	local hovered
+	if y >= margin - 12 * scale and y <= margin + 28 * scale then
+		if x >= margin - 12 * scale and x < source_x - 12 * scale then
+			hovered = "home"
+		elseif x >= source_x - 12 * scale and x <= source_x + source.x + 12 * scale then
+			hovered = "source"
+		end
+	end
+
+	local hand = device == Mouse and hovered ~= nil
+	if hand ~= hand_cursor then
+		Window.set_cursor(hand and "hand" or "arrow")
+		hand_cursor = hand
+	end
+
+	if device.pressed(button) then
+		pressed_link = hovered
+	end
+	if device.released(button) then
+		if hovered and hovered == pressed_link then
+			Device.open_uri(hovered == "home" and "https://play.crownengine.org"
+				or "https://github.com/crownengine/crown/tree/master/samples/" .. sample)
+		end
+		pressed_link = nil
+	end
+	return hovered ~= nil
 end
