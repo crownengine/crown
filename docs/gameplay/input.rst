@@ -1,3 +1,6 @@
+.. meta::
+    :description: Handle input devices in Lua using polling and input events.
+
 ==============
 Handling input
 ==============

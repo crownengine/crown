@@ -1,3 +1,6 @@
+.. meta::
+    :description: View and edit the properties of selected objects in Crown's Inspector.
+
 =========
 Inspector
 =========

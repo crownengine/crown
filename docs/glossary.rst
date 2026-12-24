@@ -1,3 +1,6 @@
+.. meta::
+    :description: Definitions of common terms used throughout Crown Engine and its documentation.
+
 Glossary
 ========
 

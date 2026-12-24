@@ -1,3 +1,6 @@
+.. meta::
+    :description: Reference for Crown's Lua API.
+
 =================
 Lua API reference
 =================

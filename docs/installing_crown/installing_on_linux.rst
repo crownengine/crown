@@ -1,3 +1,6 @@
+.. meta::
+    :description: System requirements and installation instructions for Crown Engine on Linux.
+
 ===================
 Installing on Linux
 ===================

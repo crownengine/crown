@@ -1,3 +1,6 @@
+.. meta::
+    :description: Control global lighting and post-processing with Crown's Shading Environment unit.
+
 ===================
 Shading Environment
 ===================

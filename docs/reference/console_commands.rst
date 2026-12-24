@@ -1,3 +1,6 @@
+.. meta::
+    :description: Commands and arguments for debugging and profiling games in the Crown Console.
+
 .. _console_commands:
 
 Console commands

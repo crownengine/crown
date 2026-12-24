@@ -1,3 +1,6 @@
+.. meta::
+    :description: How to import an existing project into the Crown Editor.
+
 =============================
 Importing an existing project
 =============================

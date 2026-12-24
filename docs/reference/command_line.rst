@@ -1,3 +1,6 @@
+.. meta::
+    :description: Command-line options and examples for the Crown runtime and editor.
+
 Command line
 ============
 

@@ -1,3 +1,6 @@
+.. meta::
+    :description: Browse and organize objects in a level with Crown's Level Tree.
+
 ==========
 Level Tree
 ==========

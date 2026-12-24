@@ -1,3 +1,6 @@
+.. meta::
+    :description: How to contribute to Crown Engine and submit patches on GitHub.
+
 ============
 Contributing
 ============

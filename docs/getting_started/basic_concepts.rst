@@ -1,3 +1,6 @@
+.. meta::
+    :description: How Crown projects are organized and how resources, units and levels fit together.
+
 Basic Concepts
 ==============
 

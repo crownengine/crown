@@ -1,3 +1,6 @@
+.. meta::
+    :description: An overview of Crown's Level Editor and its tools for building and testing levels.
+
 .. _level_editor:
 
 ===============
