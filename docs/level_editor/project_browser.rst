@@ -1,3 +1,6 @@
+.. meta::
+    :description: Browse, search and organize game assets in Crown's Project Browser.
+
 ===============
 Project Browser
 ===============

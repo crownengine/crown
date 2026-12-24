@@ -1,3 +1,6 @@
+.. meta::
+    :description: Licenses for the Crown runtime, tools, manual and third-party libraries.
+
 =======
 License
 =======

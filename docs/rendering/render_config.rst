@@ -1,3 +1,6 @@
+.. meta::
+    :description: Global rendering settings and shader libraries in Crown's .render_config files.
+
 =============
 Render Config
 =============

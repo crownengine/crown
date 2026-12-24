@@ -1,3 +1,6 @@
+.. meta::
+    :description: Crown can package games for the current desktop platform without extra setup.
+
 ==============================
 Deploying to Desktop Platforms
 ==============================

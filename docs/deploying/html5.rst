@@ -1,3 +1,6 @@
+.. meta::
+    :description: Deploy Crown games to the web with Emscripten and stream game resources on demand.
+
 ==================
 Deploying to HTML5
 ==================

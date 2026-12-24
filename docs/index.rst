@@ -1,3 +1,7 @@
+.. meta::
+    :description: Learn how to build 2D and 3D games with Crown Engine, from installation and level
+        editing to Lua scripting and deployment.
+
 Crown |version| Manual
 ======================
 

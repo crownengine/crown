@@ -1239,3 +1239,6 @@ Changelog
 * The game will now be started or stopped according to its running state when launched from the Level Editor
 * The Properties Panel now accepts more sensible numeric ranges
 * The Properties Panel now allows the user to modify most Unit's component properties
+
+.. meta::
+    :description: New features, improvements and fixes in each Crown Engine release.
