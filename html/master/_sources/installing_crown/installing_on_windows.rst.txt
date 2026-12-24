@@ -1,3 +1,6 @@
+.. meta::
+    :description: How to install and run Crown Engine on Windows.
+
 =====================
 Installing on Windows
 =====================

@@ -1,3 +1,6 @@
+.. meta::
+    :description: Package a Crown project for testing or distribution with the built-in deployer.
+
 Deploying
 =========
 

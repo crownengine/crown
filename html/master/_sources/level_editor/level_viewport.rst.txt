@@ -1,3 +1,6 @@
+.. meta::
+    :description: Mouse and keyboard controls for navigating the Level Viewport in Crown.
+
 ==============
 Level Viewport
 ==============

@@ -1,3 +1,6 @@
+.. meta::
+    :description: Connect external tools to Crown and run Lua scripts over TCP with the Console API.
+
 ===========
 Console API
 ===========

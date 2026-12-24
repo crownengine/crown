@@ -1,3 +1,6 @@
+.. meta::
+    :description: Create and assign materials in Crown and update them at runtime with Lua.
+
 =========
 Materials
 =========

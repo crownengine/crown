@@ -1,3 +1,6 @@
+.. meta::
+    :description: Import images as standalone textures for materials and user interfaces in Crown.
+
 ==================
 Importing Textures
 ==================

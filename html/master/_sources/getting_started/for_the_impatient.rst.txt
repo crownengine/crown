@@ -1,3 +1,6 @@
+.. meta::
+    :description: Try the Crown Editor with the temporary project it opens on first launch.
+
 =================
 For the Impatient
 =================

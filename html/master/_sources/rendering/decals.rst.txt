@@ -1,3 +1,6 @@
+.. meta::
+    :description: Project textures onto surfaces in Crown and control which meshes receive decals.
+
 ======
 Decals
 ======

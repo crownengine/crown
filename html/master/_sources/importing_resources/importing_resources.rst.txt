@@ -1,3 +1,6 @@
+.. meta::
+    :description: How to import game assets into Crown from the editor or the command line.
+
 .. _importing_resources:
 
 Importing resources

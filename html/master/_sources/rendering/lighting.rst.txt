@@ -1,3 +1,6 @@
+.. meta::
+    :description: Set up lights and shadows in Crown and use a skydome for the scene background.
+
 ========
 Lighting
 ========

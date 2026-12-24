@@ -1,3 +1,6 @@
+.. meta::
+    :description: Set up Crown for Android deployment and create a keystore for signing your game.
+
 ====================
 Deploying to Android
 ====================

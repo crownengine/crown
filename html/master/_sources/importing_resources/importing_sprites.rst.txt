@@ -1,3 +1,6 @@
+.. meta::
+    :description: Import and slice spritesheets with Crown's Sprite Importer.
+
 .. _importing_sprites:
 
 =================

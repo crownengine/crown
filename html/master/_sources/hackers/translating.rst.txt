@@ -1,3 +1,6 @@
+.. meta::
+    :description: Create, update and test translations of the Crown Editor with GNU gettext.
+
 ===========
 Translating
 ===========

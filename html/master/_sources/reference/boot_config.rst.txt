@@ -1,3 +1,6 @@
+.. meta::
+    :description: Startup settings and platform overrides in Crown's boot.config file.
+
 boot.config reference
 =====================
 

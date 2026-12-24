@@ -1,3 +1,6 @@
+.. meta::
+    :description: Access units from Lua and attach scripts that respond to game events.
+
 ======================
 Interacting with Units
 ======================

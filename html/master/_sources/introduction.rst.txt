@@ -1,3 +1,6 @@
+.. meta::
+    :description: An overview of Crown Engine, its features and supported platforms.
+
 ============
 Introduction
 ============

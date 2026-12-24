@@ -1,3 +1,6 @@
+.. meta::
+    :description: Prerequisites and build instructions for compiling Crown Engine from source.
+
 ========
 Building
 ========
