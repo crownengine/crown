@@ -245,6 +245,44 @@ namespace sjson
 		}
 	}
 
+	static bool decode_escape(char &ch)
+	{
+		switch (ch) {
+		case '"':
+		case '\\':
+		case '/': return true;
+		case 'b': ch = '\b'; break;
+		case 'f': ch = '\f'; break;
+		case 'n': ch = '\n'; break;
+		case 'r': ch = '\r'; break;
+		case 't': ch = '\t'; break;
+		default: return false;
+		}
+
+		return true;
+	}
+
+	static const char *parse_quoted_string(DynamicString &str, const char *json)
+	{
+		while (*++json) {
+			char ch = *json;
+			if (ch == '"')
+				return json + 1;
+
+			if (ch == '\\') {
+				ch = *++json;
+				if (!decode_escape(ch)) {
+					fatal("Bad escape character");
+					return NULL;
+				}
+			}
+			str += ch;
+		}
+
+		fatal("Bad string");
+		return NULL;
+	}
+
 	static const char *parse_key(const char *json, DynamicString &key)
 	{
 		if (json == NULL) {
@@ -252,33 +290,8 @@ namespace sjson
 			return NULL;
 		}
 
-		if (*json == '"') {
-			while (*++json) {
-				if (*json == '"')
-					return json + 1;
-
-				if (*json == '\\') {
-					++json;
-
-					switch (*json) {
-					case '"':  key += '"';  break;
-					case '\\': key += '\\'; break;
-					case '/':  key += '/';  break;
-					case 'b':  key += '\b'; break;
-					case 'f':  key += '\f'; break;
-					case 'n':  key += '\n'; break;
-					case 'r':  key += '\r'; break;
-					case 't':  key += '\t'; break;
-					default: fatal("Bad escape character"); return NULL; break;
-					}
-				} else {
-					key += *json;
-				}
-			}
-
-			fatal("Bad string");
-			return NULL;
-		}
+		if (*json == '"')
+			return parse_quoted_string(key, json);
 
 		while (*json) {
 			if (isspace(*json) || *json == '=' || *json == ':')
@@ -436,32 +449,42 @@ namespace sjson
 			return;
 		}
 
-		if (*json == '"') {
-			while (*++json) {
-				if (*json == '"')
-					return;
-
-				if (*json == '\\') {
-					++json;
-
-					switch (*json) {
-					case '"': str += '"'; break;
-					case '\\': str += '\\'; break;
-					case '/': str += '/'; break;
-					case 'b': str += '\b'; break;
-					case 'f': str += '\f'; break;
-					case 'n': str += '\n'; break;
-					case 'r': str += '\r'; break;
-					case 't': str += '\t'; break;
-					default: fatal("Bad escape character"); return; break;
-					}
-				} else {
-					str += *json;
-				}
-			}
+		if (*json != '"') {
+			fatal("Bad string");
+			return;
 		}
 
-		fatal("Bad string");
+		parse_quoted_string(str, json);
+	}
+
+	bool parse_string_in_place(char *json, const char *end)
+	{
+		if (json == NULL || json >= end || *json != '"')
+			return false;
+
+		const char *src = json + 1;
+		char *dst = json;
+		while (src < end) {
+			char ch = *src++;
+			if (ch == '\0')
+				return false;
+
+			if (ch == '"') {
+				*dst = '\0';
+				return true;
+			}
+
+			if (ch == '\\') {
+				if (src == end)
+					return false;
+				ch = *src++;
+				if (!decode_escape(ch))
+					return false;
+			}
+			*dst++ = ch;
+		}
+
+		return false;
 	}
 
 	void parse_array(JsonArray &arr, const char *json)

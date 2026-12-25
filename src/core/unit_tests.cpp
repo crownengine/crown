@@ -1680,6 +1680,25 @@ static void test_sjson()
 		ENSURE(strcmp(str.c_str(), "This is JSON") == 0);
 	}
 	{
+		char json[] = "\"a b\\\"\\\\\\/\\b\\f\\n\\r\\t\",next";
+		const char *end = json + sizeof(json) - 1;
+		ENSURE(sjson::parse_string_in_place(json, end));
+		ENSURE(strcmp(json, "a b\"\\/\b\f\n\r\t") == 0);
+		ENSURE(strcmp(end - 5, ",next") == 0);
+
+		char empty[] = { '"', '"' };
+		ENSURE(sjson::parse_string_in_place(empty, empty + sizeof(empty)));
+		ENSURE(empty[0] == '\0');
+	}
+	{
+		char truncated[] = "\"a\\n\"";
+		char invalid[] = "\"\\q\"";
+		char number[] = "12";
+		ENSURE(!sjson::parse_string_in_place(truncated, truncated + 3));
+		ENSURE(!sjson::parse_string_in_place(invalid, invalid + sizeof(invalid) - 1));
+		ENSURE(!sjson::parse_string_in_place(number, number + sizeof(number) - 1));
+	}
+	{
 		const Vector2 a = sjson::parse_vector2("[ 1.2 -2.5 ]");
 		ENSURE(fequal(a.x,  1.2f));
 		ENSURE(fequal(a.y, -2.5f));

@@ -293,41 +293,40 @@ struct BgfxAllocator : public bx::AllocatorI
 	}
 };
 
-static void device_command_pause(ConsoleServer & /*cs*/, u32 /*client_id*/, const JsonArray & /*args*/, void * /*user_data*/)
+static const char *device_command_pause(int argc, const char *const *argv, void *user_data)
 {
-	device()->pause();
+	CE_UNUSED_2(argc, argv);
+	((Device *)user_data)->pause();
+	return NULL;
 }
 
-static void device_command_unpause(ConsoleServer & /*cs*/, u32 /*client_id*/, const JsonArray & /*args*/, void * /*user_data*/)
+static const char *device_command_unpause(int argc, const char *const *argv, void *user_data)
 {
-	device()->unpause();
+	CE_UNUSED_2(argc, argv);
+	((Device *)user_data)->unpause();
+	return NULL;
 }
 
-static void device_command_game(ConsoleServer &cs, u32 client_id, const JsonArray &args, void *user_data)
+static const char *device_command_game(int argc, const char *const *argv, void *user_data)
+{
+	Device *dev = (Device *)user_data;
+
+	if (argc < 2)
+		return "Usage: game <pause|resume>";
+
+	if (strcmp(argv[1], "pause") == 0)
+		dev->pause();
+	else if (strcmp(argv[1], "resume") == 0)
+		dev->unpause();
+	else
+		return "Unknown game parameter";
+
+	return NULL;
+}
+
+static const char *device_command_crash(int argc, const char *const *argv, void *user_data)
 {
 	CE_UNUSED(user_data);
-	TempAllocator1024 ta;
-
-	if (array::size(args) < 2) {
-		cs.error(client_id, "Usage: game <pause|resume>");
-		return;
-	}
-
-	DynamicString subcmd(ta);
-	sjson::parse_string(subcmd, args[1]);
-	if (subcmd == "pause") {
-		device()->pause();
-	} else if (subcmd == "resume") {
-		device()->unpause();
-	} else {
-		loge(DEVICE, "Unknown game parameter");
-	}
-}
-
-static void device_command_crash(ConsoleServer &cs, u32 client_id, const JsonArray &args, void *user_data)
-{
-	CE_UNUSED(user_data);
-	TempAllocator1024 ta;
 
 	struct
 	{
@@ -345,37 +344,28 @@ static void device_command_crash(ConsoleServer &cs, u32 client_id, const JsonArr
 	};
 	CE_STATIC_ASSERT(countof(crash_info) == CrashType::COUNT);
 
-	if (array::size(args) < 2) {
-		cs.error(client_id, "Usage: crash <type>");
-		return;
-	}
+	if (argc < 2)
+		return "Usage: crash <type>";
 
-	DynamicString subcmd(ta);
-	sjson::parse_string(subcmd, args[1]);
-
-	if (subcmd == "help") {
-		for (u32 i = 0; i < countof(crash_info); ++i) {
+	if (strcmp(argv[1], "help") == 0) {
+		for (u32 i = 0; i < countof(crash_info); ++i)
 			logi(DEVICE, "%s %s", crash_info[i].type_name, crash_info[i].desc);
-		}
-	} else {
-		// Decode crash type.
-		CrashType::Enum crash_type = CrashType::COUNT;
-		for (u32 i = 0; i < countof(crash_info); ++i) {
-			if (subcmd == crash_info[i].type_name) {
-				crash_type = crash_info[i].type;
-				break;
-			}
-		}
-
-		if (crash_type == CrashType::COUNT)
-			loge(DEVICE, "Unknown crash parameter");
-		else
-			debug::crash(crash_type);
+		return NULL;
 	}
+
+	for (u32 i = 0; i < countof(crash_info); ++i) {
+		if (strcmp(argv[1], crash_info[i].type_name) == 0) {
+			debug::crash(crash_info[i].type);
+			return NULL;
+		}
+	}
+
+	return "Unknown crash parameter";
 }
 
-static void device_message_resize(ConsoleServer & /*cs*/, u32 /*client_id*/, const char *json, void *user_data)
+static void device_message_resize(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
+	CE_UNUSED_2(cs, client_id);
 	TempAllocator256 ta;
 	JsonObject obj(ta);
 	s32 width;
@@ -397,18 +387,19 @@ static void device_message_resize(ConsoleServer & /*cs*/, u32 /*client_id*/, con
 	++dev->_needs_draw;
 }
 
-static void device_message_frame(ConsoleServer & /*cs*/, u32 /*client_id*/, const char * /*json*/, void *user_data)
+static void device_message_frame(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
+	CE_UNUSED_3(cs, client_id, json);
 	++((Device *)user_data)->_needs_draw;
 }
 
-static void device_message_quit(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void device_message_quit(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	CE_UNUSED_3(cs, client_id, json);
 	((Device *)user_data)->quit();
 }
 
-static void device_message_refresh(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void device_message_refresh(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	CE_UNUSED_2(cs, client_id);
 	((Device *)user_data)->refresh(json);
@@ -433,7 +424,7 @@ RenderSettings merged_render_settings(const Device *device)
 	return rs;
 }
 
-static void device_message_release_export_buffer(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void device_message_release_export_buffer(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	CE_UNUSED_2(cs, client_id);
 	TempAllocator256 ta;

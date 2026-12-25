@@ -16,6 +16,7 @@
 #include "core/os.h"
 #include "core/process.h"
 #include "core/profiler.h"
+#include "core/strings/string.inl"
 #include "core/thread/scoped_mutex.inl"
 #include "core/thread/spsc_queue.inl"
 #include "core/thread/task_manager.h"

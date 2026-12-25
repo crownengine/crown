@@ -6,7 +6,6 @@
 #pragma once
 
 #include "core/containers/types.h"
-#include "core/json/types.h"
 #include "core/network/socket.h"
 #include "core/strings/types.h"
 #include "core/thread/condition_variable.h"
@@ -22,8 +21,8 @@ namespace crown
 /// @ingroup Device
 struct ConsoleServer
 {
-	typedef void (*CommandTypeFunction)(ConsoleServer &cs, u32 client_id, const JsonArray &args, void *user_data);
-	typedef void (*MessageTypeFunction)(ConsoleServer &cs, u32 client_id, const char *json, void *user_data);
+	typedef const char *(*CommandTypeFunction)(int argc, const char *const *argv, void *user_data);
+	typedef void (*MessageTypeFunction)(ConsoleServer &cs, u32 client_id, char *json, void *user_data);
 
 	struct CommandData
 	{
@@ -87,17 +86,21 @@ struct ConsoleServer
 	/// Sends the specified JSON-encoded string to @a client_id.
 	void send(u32 client_id, const char *json);
 
-	/// Sends an error message to @a client.
+	/// Sends an error message to @a client_id.
 	void error(u32 client_id, const char *msg);
 
 	/// Sends the specified JSON-encoded string to all clients.
 	void broadcast(const char *json);
 
-	// Registers the command @a type.
+	/// Registers the command @a name.
 	void register_command_name(const char *name, const char *brief, CommandTypeFunction cmd, void *user_data);
 
 	/// Registers the message @a type.
 	void register_message_type(const char *type, MessageTypeFunction cmd, void *user_data);
+
+	/// Executes the command named by @a argv[0]. The arguments are borrowed
+	/// for the duration of the call. Returns NULL on success or an error message.
+	const char *execute_command(int argc, const char *const *argv);
 
 	/// Executes the message handlers for all the messages successfully received by
 	/// the console so far. If @a sync is true, this function blocks until there is

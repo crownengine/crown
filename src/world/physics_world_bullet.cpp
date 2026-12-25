@@ -10,7 +10,6 @@
 #include "core/containers/hash_map.inl"
 #include "core/containers/hash_set.inl"
 #include "core/event_stream.inl"
-#include "core/json/sjson.h"
 #include "core/math/color4.inl"
 #include "core/math/constants.h"
 #include "core/math/matrix4x4.inl"
@@ -18,13 +17,12 @@
 #include "core/math/vector3.inl"
 #include "core/memory/pool_allocator.h"
 #include "core/memory/proxy_allocator.h"
-#include "core/memory/temp_allocator.inl"
 #include "core/murmur.h"
 #include "core/profiler.h"
 #include "core/profiler.inl"
-#include "core/strings/dynamic_string.inl"
 #include "core/strings/string.h"
 #include "core/strings/string_id.inl"
+#include "core/strings/string_view.inl"
 #include "device/console_server.h"
 #include "device/log.h"
 #include "resource/mesh_resource.h"
@@ -135,86 +133,59 @@ namespace physics_globals
 		logi(PHYSICS, "hide <PARAMETER>    Hide a physics visualization parameter.");
 	}
 
-	static void console_command_physics(ConsoleServer &cs, u32 client_id, const JsonArray &args, void * /*user_data*/)
+	static const char *console_command_physics(int argc, const char *const *argv, void *user_data)
 	{
-		TempAllocator1024 ta;
+		CE_UNUSED(user_data);
 
-		if (array::size(args) < 2) {
-			cs.error(client_id, "Usage: physics <debug|scale|show|hide> ...");
-			return;
-		}
+		if (argc < 2)
+			return "Usage: physics <debug|scale|show|hide> ...";
 
-		DynamicString subcmd(ta);
-		sjson::parse_string(subcmd, args[1]);
-
+		const StringView subcmd(argv[1]);
 		if (subcmd == "help") {
 			command_help();
-			return;
+			return NULL;
 		}
 
 		if (subcmd == "debug") {
-			if (array::size(args) > 3) {
-				cs.error(client_id, "Usage: physics debug [ON|OFF]");
-				return;
-			}
-
-			if (array::size(args) == 3) {
-				DynamicString value(ta);
-				sjson::parse_string(value, args[2]);
-				if (value.length() == 2 && strncasecmp(value.c_str(), "on", 2) == 0) {
-					_debug_enabled = true;
-				} else if (value.length() == 3 && strncasecmp(value.c_str(), "off", 3) == 0) {
-					_debug_enabled = false;
-				} else {
-					cs.error(client_id, "Usage: physics debug [ON|OFF]");
-					return;
-				}
-			} else {
+			if (argc == 2)
 				_debug_enabled = !_debug_enabled;
-			}
-			return;
+			else if (argc == 3 && strncasecmp(argv[2], "on", 3) == 0)
+				_debug_enabled = true;
+			else if (argc == 3 && strncasecmp(argv[2], "off", 4) == 0)
+				_debug_enabled = false;
+			else
+				return "Usage: physics debug [ON|OFF]";
+
+			return NULL;
 		}
 
 		if (subcmd == "scale") {
-			if (array::size(args) != 3) {
-				cs.error(client_id, "Usage: physics scale <VALUE>");
-				return;
-			}
+			f32 scale;
+			if (argc != 3 || from_float(scale, argv[2]) != 0)
+				return "Usage: physics scale <VALUE>";
+			if (scale < 0.0f)
+				return "Physics scale must be >= 0";
 
-			DynamicString value(ta);
-			sjson::parse_string(value, args[2]);
-			const f32 scale = sjson::parse_float(value.c_str());
-			if (scale < 0.0f) {
-				cs.error(client_id, "Physics scale must be >= 0");
-				return;
-			}
 			_debug_scale = scale;
-			return;
+			return NULL;
 		}
 
 		if (subcmd == "show" || subcmd == "hide") {
-			if (array::size(args) != 3) {
-				cs.error(client_id, "Usage: physics <show|hide> <PARAMETER>");
-				return;
-			}
+			if (argc != 3)
+				return "Usage: physics <show|hide> <PARAMETER>";
 
-			DynamicString parameter_name(ta);
-			sjson::parse_string(parameter_name, args[2]);
-
-			const u32 flag = parameter_flag(parameter_name.to_string_id());
-			if (flag == 0u) {
-				cs.error(client_id, "Unknown physics visualization parameter");
-				return;
-			}
+			const u32 flag = parameter_flag(StringId32(argv[2]));
+			if (flag == 0u)
+				return "Unknown physics visualization parameter";
 
 			if (subcmd == "show")
 				_debug_flags |= flag;
 			else
 				_debug_flags &= ~flag;
-			return;
+			return NULL;
 		}
 
-		cs.error(client_id, "Unknown physics command");
+		return "Unknown physics command";
 	}
 
 	inline void *aligned_alloc_func(size_t size, int alignment)

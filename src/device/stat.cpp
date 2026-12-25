@@ -3,13 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "core/containers/array.inl"
-#include "core/json/sjson.h"
 #include "core/math/constants.h"
-#include "core/memory/temp_allocator.inl"
 #include "core/profiler.h"
-#include "core/strings/dynamic_string.inl"
 #include "core/strings/string_id.inl"
+#include "core/strings/string_view.inl"
 #include "device/console_server.h"
 #include "device/device.h"
 #include "device/log.h"
@@ -123,22 +120,14 @@ namespace stat_internal
 		return value;
 	}
 
-	static void handle_command(ConsoleServer &cs, u32 client_id, const JsonArray &args, void * /*user_data*/)
+	static const char *handle_command(int argc, const char *const *argv, void *user_data)
 	{
-		TempAllocator1024 ta;
-		DynamicString subcmd(ta);
-		const u32 num_args = array::size(args);
+		CE_UNUSED(user_data);
 
-		if (num_args > 3) {
-			cs.error(client_id, "Usage: stat [panel] [on|off]");
-			return;
-		}
+		if (argc > 3)
+			return "Usage: stat [panel] [on|off]";
 
-		if (num_args == 1)
-			subcmd = "general";
-		else
-			sjson::parse_string(subcmd, args[1]);
-
+		const StringView subcmd(argc == 1 ? "general" : argv[1]);
 		if (subcmd == "help") {
 			logi(STAT, "Usage: stat [panel] [on|off]");
 			logi(STAT, "       stat none");
@@ -147,17 +136,15 @@ namespace stat_internal
 				for (u32 i = 0; i < _config->num_panels; ++i)
 					logi(STAT, "%s %s", panels[i].name, panels[i].label);
 			}
-			return;
+			return NULL;
 		}
 
 		if (subcmd == "none") {
-			if (num_args != 2) {
-				cs.error(client_id, "Usage: stat none");
-				return;
-			}
+			if (argc != 2)
+				return "Usage: stat none";
 
 			_enabled_panels = 0;
-			return;
+			return NULL;
 		}
 
 		u32 mask = 0;
@@ -170,23 +157,18 @@ namespace stat_internal
 				}
 			}
 		}
-		if (mask == 0) {
-			cs.error(client_id, "Usage: stat [panel] [on|off]");
-			return;
-		}
+		if (mask == 0)
+			return "Usage: stat [panel] [on|off]";
 
 		bool enabled = (_enabled_panels & mask) != 0;
-		if (num_args == 3) {
-			DynamicString value(ta);
-			sjson::parse_string(value, args[2]);
-			if (value == "on") {
+		if (argc == 3) {
+			const StringView value(argv[2]);
+			if (value == "on")
 				enabled = true;
-			} else if (value == "off") {
+			else if (value == "off")
 				enabled = false;
-			} else {
-				cs.error(client_id, "Usage: stat [panel] [on|off]");
-				return;
-			}
+			else
+				return "Usage: stat [panel] [on|off]";
 		} else {
 			enabled = !enabled;
 		}
@@ -195,6 +177,8 @@ namespace stat_internal
 			_enabled_panels |= mask;
 		else
 			_enabled_panels &= ~mask;
+
+		return NULL;
 	}
 
 } // namespace stat_internal

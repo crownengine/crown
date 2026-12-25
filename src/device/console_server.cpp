@@ -116,37 +116,44 @@ namespace console_server_internal
 		return abr;
 	}
 
-	static void message_command(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+	static void message_command(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 	{
+		CE_UNUSED(user_data);
 		TempAllocator4096 ta;
 		JsonObject obj(ta);
 		JsonArray args(ta);
 
 		sjson::parse(obj, json);
-		sjson::parse_array(args, obj["args"]);
-
-		DynamicString command_name(ta);
-		sjson::parse_string(command_name, args[0]);
-
-		ConsoleServer::CommandData cmd;
-		cmd.command_function = NULL;
-		cmd.user_data = NULL;
-		cmd = hash_map::get(cs._commands, command_name.to_string_id(), cmd);
-
-		if (cmd.command_function == NULL) {
-			((ConsoleServer *)user_data)->error(client_id, "Command not found");
-			return;
+		const char *values = obj["args"];
+		if (values != NULL) {
+			if (sjson::type(values) != JsonValueType::ARRAY) {
+				cs.error(client_id, "Invalid command arguments");
+				return;
+			}
+			sjson::parse_array(args, values);
 		}
 
-		cmd.command_function(cs, client_id, args, cmd.user_data);
+		// Overwrite each opening quote so we can reuse the pointers as argv.
+		for (u32 i = 0; i < array::size(args); ++i) {
+			char *arg = json + (args[i] - json);
+			if (!sjson::parse_string_in_place(arg, obj._end)) {
+				cs.error(client_id, "Invalid command argument");
+				return;
+			}
+		}
+
+		const char *err = cs.execute_command(array::size(args), array::begin(args));
+		if (err != NULL)
+			cs.error(client_id, err);
 	}
 
-	static void command_help(ConsoleServer &cs, u32 client_id, const JsonArray &args, void * /*user_data*/)
+	static const char *command_help(int argc, const char *const *argv, void *user_data)
 	{
-		if (array::size(args) != 1) {
-			cs.error(client_id, "Usage: help");
-			return;
-		}
+		CE_UNUSED(argv);
+		const ConsoleServer &cs = *(const ConsoleServer *)user_data;
+
+		if (argc != 1)
+			return "Usage: help";
 
 		u32 longest = 0;
 
@@ -171,6 +178,8 @@ namespace console_server_internal
 				, cur->second.brief
 				);
 		}
+
+		return NULL;
 	}
 
 	static u32 add_client(ConsoleServer &cs, const TCPSocket &socket)
@@ -245,7 +254,7 @@ ConsoleServer::ConsoleServer(Allocator &a)
 	, _output_write(&_output_0)
 	, _output_read(&_output_1)
 {
-	this->register_message_type("command", console_server_internal::message_command, this);
+	this->register_message_type("command", console_server_internal::message_command, NULL);
 	this->register_command_name("help", "List all commands.", console_server_internal::command_help, this);
 }
 
@@ -411,6 +420,21 @@ void ConsoleServer::broadcast(const char *json)
 		send(clients[i], json);
 }
 
+const char *ConsoleServer::execute_command(int argc, const char *const *argv)
+{
+	if (argc == 0)
+		return "Missing command name";
+
+	const StringId32 name(argv[0]);
+	CommandData missing;
+	missing.command_function = NULL;
+	const CommandData &cmd = hash_map::get(_commands, name, missing);
+	if (cmd.command_function == NULL)
+		return "Command not found";
+
+	return cmd.command_function(argc, argv, cmd.user_data);
+}
+
 void ConsoleServer::execute_message_handlers(bool sync)
 {
 	bool locked = true;
@@ -440,7 +464,7 @@ void ConsoleServer::execute_message_handlers(bool sync)
 		u32 msg_len;
 		br.read(client_id);
 		br.read(msg_len);
-		const char *msg = array::begin(*_input_read) + fb.position();
+		char *msg = array::begin(*_input_read) + fb.position();
 		br.skip(msg_len);
 
 		if (msg_len > 0) {

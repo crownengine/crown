@@ -31,6 +31,7 @@
 #include "core/network/http.h"
 #include "device/input_device.h"
 #include "device/input_manager.h"
+#include "device/log.h"
 #include "device/save_game.h"
 #include "lua/lua_environment.h"
 #include "lua/lua_stack.inl"
@@ -50,6 +51,8 @@
 #include "world/world.h"
 #include <float.h> // FLT_MAX
 #include <math.h>  // HUGE_VAL
+
+LOG_SYSTEM(LUA, "lua")
 
 namespace crown
 {
@@ -4184,6 +4187,29 @@ void load_api(LuaEnvironment &env)
 			lua_dump_table(L, 1, json);
 
 			console_server()->broadcast(string_stream::c_str(json));
+			return 0;
+		});
+	env.add_module_function("Device", "execute_console_command", [](lua_State *L) {
+			const int argc = lua_gettop(L);
+
+			// Validate before allocating as Lua errors can bypass destructors.
+			luaL_checktype(L, 1, LUA_TSTRING);
+			luaL_argcheck(L, lua_objlen(L, 1) != 0, 1, "empty command name");
+			for (int i = 1; i <= argc; ++i) {
+				size_t len;
+				const char *str = luaL_checklstring(L, i, &len);
+				luaL_argcheck(L, memchr(str, '\0', len) == NULL, i, "embedded NUL");
+			}
+
+			TempAllocator1024 ta;
+			Array<const char *> argv(ta);
+			array::resize(argv, argc);
+			for (int i = 0; i < argc; ++i)
+				argv[i] = lua_tostring(L, i + 1);
+
+			const char *err = console_server()->execute_command(argc, array::begin(argv));
+			if (err != NULL)
+				loge(LUA, "%s", err);
 			return 0;
 		});
 	env.add_module_function("Device", "can_get", [](lua_State *L) {
