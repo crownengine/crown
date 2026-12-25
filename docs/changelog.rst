@@ -52,6 +52,7 @@ Changelog
 * Lua: added ``Device.target_frame_rate()`` and ``Device.frame_delta_time()`` to query the target frame rate and unsmoothed frame time.
 * Lua: added ``Device.set_render_scale()`` to change the scene render scale at runtime.
 * Lua: added ``physics_update(world, dt)`` unit script callback, called after each physics substep.
+* Lua: added ``Device.execute_console_command()``.
 * Samples: added touchscreen controls to the physics and animation samples.
 * Samples: reduced shadow map sizes in the HTML5 physics sample.
 * Samples: reduced the shadow filtering cost in the HTML5 physics sample.

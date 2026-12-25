@@ -144,6 +144,11 @@ Interface to access global application-level functionalities.
 	Sends the specified lua *table* to clients connected to the engine.
 	Values can be either ``nil``, bool, number, string, table, array, Vector2, Vector3, Quaternion, Matrix4x4 or Color4.
 
+**execute_console_command** (command [, arg1, arg2, ...])
+	Executes the specified :ref:`console command <console_commands>`.
+	*command* must be a non-empty string without the ``:`` prefix.
+	Each optional argument must be a string or number.
+
 **can_get** (type, name) : bool
 	Returns whether the resource (type, name) is loaded.
 	When resource autoload is enabled it always returns true.

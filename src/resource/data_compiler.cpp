@@ -200,7 +200,7 @@ void SourceIndex::scan(const HashMap<DynamicString, DynamicString> &source_dirs)
 	}
 }
 
-static void console_command_compile(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_compile(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	TempAllocator4096 ta;
 	JsonObject obj(ta);
@@ -235,12 +235,13 @@ static void console_command_compile(ConsoleServer &cs, u32 client_id, const char
 	cs.send(client_id, string_stream::c_str(ss));
 }
 
-static void console_command_quit(ConsoleServer & /*cs*/, u32 /*client_id*/, const char * /*json*/, void * /*user_data*/)
+static void console_command_quit(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
+	CE_UNUSED_4(cs, client_id, json, user_data);
 	_quit = true;
 }
 
-static void console_command_refresh_list(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_refresh_list(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	DataCompiler *dc = (DataCompiler *)user_data;
 
@@ -814,7 +815,7 @@ static void collect_outgoing_paths(HashSet<DynamicString> &paths
 	hash_set::remove(paths, path);
 }
 
-static void console_command_dependencies(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_dependencies(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	DataCompiler *dc = (DataCompiler *)user_data;
 
@@ -871,7 +872,7 @@ static void console_command_dependencies(ConsoleServer &cs, u32 client_id, const
 	cs.send(client_id, string_stream::c_str(ss));
 }
 
-static void console_command_delete_preview(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_delete_preview(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	DataCompiler *dc = (DataCompiler *)user_data;
 
@@ -1071,7 +1072,7 @@ static void console_command_delete_preview(ConsoleServer &cs, u32 client_id, con
 	cs.send(client_id, string_stream::c_str(ss));
 }
 
-static void console_command_move_preview(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_move_preview(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	DataCompiler *dc = (DataCompiler *)user_data;
 
@@ -1511,7 +1512,7 @@ static void prune_empty_dirs(DataCompiler &dc
 	}
 }
 
-static void console_command_delete_apply(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_delete_apply(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	DataCompiler *dc = (DataCompiler *)user_data;
 
@@ -1610,7 +1611,7 @@ static void console_command_delete_apply(ConsoleServer &cs, u32 client_id, const
 	cs.send(client_id, string_stream::c_str(ss));
 }
 
-static void console_command_move_apply(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_move_apply(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	DataCompiler *dc = (DataCompiler *)user_data;
 

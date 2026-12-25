@@ -57,8 +57,12 @@ namespace sjson
 	/// Returns the SJSON boolean @a json as bool.
 	bool parse_bool(const char *json);
 
-	/// Parses the SJSON string @a json ad puts it into @a str.
+	/// Parses the SJSON string @a json and puts it into @a str.
 	void parse_string(DynamicString &str, const char *json);
+
+	/// Decodes a quoted string in [@a json, @a end) into a null-terminated string
+	/// starting at @a json. Returns false if the string is invalid or incomplete.
+	bool parse_string_in_place(char *json, const char *end);
 
 	/// Parses the SJSON array @a json and puts it into @a arr as pointers to
 	/// the corresponding items into the original @a json string.

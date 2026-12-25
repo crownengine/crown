@@ -650,7 +650,7 @@ void LuaEnvironment::reset_temporaries()
 #endif
 }
 
-static void console_command_script(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_script(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	CE_UNUSED_2(cs, client_id);
 	TempAllocator1024 ta;
@@ -683,7 +683,7 @@ static void do_REPL(LuaEnvironment *env, const char *lua)
 	return;
 }
 
-static void console_command_REPL(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_REPL(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	CE_UNUSED_2(cs, client_id);
 	TempAllocator1024 ta;
@@ -781,7 +781,7 @@ static bool resolve_lua_table(DynamicString &table_prefix, lua_State *L, const c
 	return true;
 }
 
-static void console_command_suggest(ConsoleServer &cs, u32 client_id, const char *json, void *user_data)
+static void console_command_suggest(ConsoleServer &cs, u32 client_id, char *json, void *user_data)
 {
 	TempAllocator4096 ta;
 	JsonObject obj(ta);

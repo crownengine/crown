@@ -7,21 +7,22 @@
 
 #if CROWN_DEBUG
 
-#include "core/json/sjson.h"
 #include "core/list.inl"
 #include "core/math/color4.inl"
 #include "core/math/constants.h"
 #include "core/math/matrix4x4.inl"
-#include "core/memory/temp_allocator.inl"
+#include "core/memory/globals.h"
+#include "core/memory/memory.inl"
 #include "core/profiler.h"
 #include "core/strings/dynamic_string.inl"
 #include "core/strings/string_id.inl"
+#include "core/strings/string_view.inl"
 #include "device/console_server.h"
 #include "device/device.h"
 #include "device/log.h"
 #include "world/debug_line.h"
-#include <errno.h>
 #include <stb_sprintf.h>
+#include <stdlib.h> // strtod, strtol
 
 LOG_SYSTEM(GRAPH, "graph")
 
@@ -501,17 +502,14 @@ namespace graph
 
 namespace graph_internal
 {
-	void handle_command(ConsoleServer &cs, u32 client_id, const JsonArray &args, void * /*user_data*/)
+	static const char *handle_command(int argc, const char *const *argv, void *user_data)
 	{
-		TempAllocator1024 ta;
+		CE_UNUSED(user_data);
 
-		if (array::size(args) < 2) {
-			cs.error(client_id, "Usage: graph make <name>");
-			return;
-		}
+		if (argc < 2)
+			return "Usage: graph make <name>";
 
-		DynamicString subcmd(ta);
-		sjson::parse_string(subcmd, args[1]);
+		const StringView subcmd(argv[1]);
 		if (subcmd == "help") {
 			logi(GRAPH, "make       Create a new graph.");
 			logi(GRAPH, "list       List graphs.");
@@ -523,190 +521,112 @@ namespace graph_internal
 			logi(GRAPH, "layout     Set the layout of a graph.");
 			logi(GRAPH, "color      Set the color of a field in a graph.");
 			logi(GRAPH, "samples    Set the number of samples to show in a graph.");
-		} else if (subcmd == "make") {
-			if (array::size(args) != 3) {
-				cs.error(client_id, "Usage: graph make <name>");
-				return;
-			}
+			return NULL;
+		}
 
-			DynamicString name(ta);
-			sjson::parse_string(name, args[2]);
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph != NULL) {
-				cs.error(client_id, "Graph with this name already exists");
-				return;
-			}
-			graph::create(_graphs, name.c_str());
-		} else if (subcmd == "list") {
+		if (subcmd == "list") {
 			ListNode *cur;
 			list_for_each(cur, &_graphs)
 			{
 				Graph *graph = (Graph *)container_of(cur, Graph, _node);
 				logi(GRAPH, "%s", graph->_name.c_str());
 			}
+			return NULL;
+		}
+
+		Graph *graph = argc > 2 ? graph::find(_graphs, argv[2]) : NULL;
+		if (subcmd == "make") {
+			if (argc != 3)
+				return "Usage: graph make <name>";
+			if (graph != NULL)
+				return "Graph with this name already exists";
+
+			graph::create(_graphs, argv[2]);
 		} else if (subcmd == "range") {
-			if (array::size(args) != 3 && array::size(args) != 5) {
-				cs.error(client_id, "Usage: graph range <graph> [min max]");
-				return;
-			}
+			f32 min = 0.0f;
+			f32 max = 0.0f;
+			if (argc != 3
+				&& (argc != 5 || from_float(min, argv[3]) != 0 || from_float(max, argv[4]) != 0)
+				)
+				return "Usage: graph range <graph> [min max]";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			DynamicString min(ta);
-			DynamicString max(ta);
-			sjson::parse_string(name, args[2]);
-			if (array::size(args) == 5) {
-				sjson::parse_string(min, args[3]);
-				sjson::parse_string(max, args[4]);
-			} else {
-				min = "0";
-				max = "0";
-			}
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
-			}
-			graph->set_range(sjson::parse_float(min.c_str()), sjson::parse_float(max.c_str()), array::size(args) == 3);
+			graph->set_range(min, max, argc == 3);
 		} else if (subcmd == "add") {
-			if (array::size(args) != 4) {
-				cs.error(client_id, "Usage: graph add <graph> <field>");
-				return;
-			}
+			if (argc != 4)
+				return "Usage: graph add <graph> <field>";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			DynamicString field(ta);
-			sjson::parse_string(name, args[2]);
-			sjson::parse_string(field, args[3]);
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
-			}
-			graph->add(field.c_str());
+			graph->add(argv[3]);
 		} else if (subcmd == "remove") {
-			if (array::size(args) != 4) {
-				cs.error(client_id, "Usage: graph remove <graph> <field>");
-				return;
-			}
+			if (argc != 4)
+				return "Usage: graph remove <graph> <field>";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			DynamicString field(ta);
-			sjson::parse_string(name, args[2]);
-			sjson::parse_string(field, args[3]);
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
-			}
-			graph->remove(field.c_str());
+			graph->remove(argv[3]);
 		} else if (subcmd == "hide") {
-			if (array::size(args) != 3) {
-				cs.error(client_id, "Usage: graph hide <graph>");
-				return;
-			}
+			if (argc != 3)
+				return "Usage: graph hide <graph>";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			sjson::parse_string(name, args[2]);
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
-			}
 			graph->_visible = false;
 		} else if (subcmd == "show") {
-			if (array::size(args) != 3) {
-				cs.error(client_id, "Usage: graph show <graph>");
-				return;
-			}
+			if (argc != 3)
+				return "Usage: graph show <graph>";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			sjson::parse_string(name, args[2]);
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
-			}
 			graph->_visible = true;
 		} else if (subcmd == "layout") {
-			if (array::size(args) != 4) {
-				cs.error(client_id, "Usage: graph layout <graph> <type>");
-				return;
-			}
+			if (argc != 4)
+				return "Usage: graph layout <graph> <type>";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			DynamicString type(ta);
-			sjson::parse_string(name, args[2]);
-			sjson::parse_string(type, args[3]);
-
-			s32 lt = Graph::FILL;
-			if (type == "fill") {
-				lt = Graph::FILL;
-			} else if (type == "left") {
-				lt = Graph::LEFT;
-			} else if (type == "right") {
-				lt = Graph::RIGHT;
-			} else if (type == "bottom") {
-				lt = Graph::BOTTOM;
-			} else if (type == "top") {
-				lt = Graph::TOP;
-			} else {
-				cs.error(client_id, "Invalid layout type");
-				return;
-			}
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
-			}
-			graph->_layout = (Graph::Layout)lt;
+			const StringView type(argv[3]);
+			if (type == "fill")
+				graph->_layout = Graph::FILL;
+			else if (type == "left")
+				graph->_layout = Graph::LEFT;
+			else if (type == "right")
+				graph->_layout = Graph::RIGHT;
+			else if (type == "bottom")
+				graph->_layout = Graph::BOTTOM;
+			else if (type == "top")
+				graph->_layout = Graph::TOP;
+			else
+				return "Invalid layout type";
 		} else if (subcmd == "color") {
-			if (array::size(args) != 5) {
-				cs.error(client_id, "Usage: graph color <graph> <field> <color>");
-				return;
-			}
+			if (argc != 5)
+				return "Usage: graph color <graph> <field> <color>";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			DynamicString color_name(ta);
-			StringId32 field = sjson::parse_string_id(args[3]);
-			sjson::parse_string(name, args[2]);
-			sjson::parse_string(color_name, args[4]);
-
+			const StringId32 field(argv[3]);
+			const char *color_name = argv[4];
 			Color4 color;
-			u32 color_index = name_to_color_index(color_name.to_string_id());
+			const u32 color_index = name_to_color_index(StringId32(color_name));
 			if (color_index == UINT32_MAX) {
-				if (color_name.length() != 3 && color_name.length() != 6) {
-					cs.error(client_id, "Invalid color");
-					return;
+				const u32 len = strlen32(color_name);
+				if (len != 3 && len != 6)
+					return "Invalid color";
+
+				// Decode hex color.
+				const u32 val = (u32)strtol(color_name, NULL, 16);
+				if (len == 3) {
+					const u8 r = ((val & 0xf00) >> 8) | ((val & 0xf00) >> 4);
+					const u8 g = ((val & 0x0f0) >> 4) | ((val & 0x0f0) >> 0);
+					const u8 b = ((val & 0x00f) >> 0) | ((val & 0x00f) << 4);
+					color = from_rgb(r, g, b);
 				} else {
-					// Decode hex color.
-					errno = 0;
-					u32 val = strtol(color_name.c_str(), NULL, 16);
-					if (errno != ERANGE && errno != EINVAL) {
-						if (color_name.length() == 3) {
-							u8 r = ((val & 0xf00) >> 8) | ((val & 0xf00) >> 4);
-							u8 g = ((val & 0x0f0) >> 4) | ((val & 0x0f0) >> 0);
-							u8 b = ((val & 0x00f) >> 0) | ((val & 0x00f) << 4);
-							color = from_rgb(r, g, b);
-						} else {
-							color = from_rgb(val);
-						}
-					}
+					color = from_rgb(val);
 				}
 			} else {
 				color = s_colors[color_index].color;
-			}
-
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
 			}
 
 			for (u32 i = 0; i < array::size(graph->_channels); ++i) {
@@ -716,26 +636,22 @@ namespace graph_internal
 				}
 			}
 		} else if (subcmd == "samples") {
-			if (array::size(args) != 4) {
-				cs.error(client_id, "Usage: graph samples <graph> <samples>");
-				return;
-			}
+			if (argc != 4)
+				return "Usage: graph samples <graph> <samples>";
+			if (graph == NULL)
+				return "Graph not found";
 
-			DynamicString name(ta);
-			DynamicString samples(ta);
-			sjson::parse_string(name, args[2]);
-			sjson::parse_string(samples, args[3]);
+			char *end;
+			const f64 samples = strtod(argv[3], &end);
+			if (end == argv[3] || !(samples >= INT32_MIN && samples <= INT32_MAX))
+				return "Usage: graph samples <graph> <samples>";
 
-			Graph *graph = graph::find(_graphs, name.c_str());
-			if (graph == NULL) {
-				cs.error(client_id, "Graph not found");
-				return;
-			}
-
-			graph->set_samples((u32)sjson::parse_int(samples.c_str()));
+			graph->set_samples((u32)(s32)samples);
 		} else {
-			cs.error(client_id, "Unknown graph parameter");
+			return "Unknown graph parameter";
 		}
+
+		return NULL;
 	}
 
 } // namespace graph_internal
