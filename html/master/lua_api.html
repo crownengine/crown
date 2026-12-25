@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 <meta content="Reference for Crown's Lua API." name="description" />
 
-    <meta property="article:modified_time" content="2026-12-24T15:49:31+00:00" /><meta property="og:title" content="Lua API reference" />
+    <meta property="article:modified_time" content="2026-12-25T18:38:20+00:00" /><meta property="og:title" content="Lua API reference" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/lua_api.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -388,6 +388,10 @@ The global callback <code class="docutils literal notranslate"><span class="pre"
 </dd>
 <dt><strong>console_send</strong> (table)</dt><dd><p>Sends the specified lua <em>table</em> to clients connected to the engine.
 Values can be either <code class="docutils literal notranslate"><span class="pre">nil</span></code>, bool, number, string, table, array, Vector2, Vector3, Quaternion, Matrix4x4 or Color4.</p>
+</dd>
+<dt><strong>execute_console_command</strong> (command [, arg1, arg2, …])</dt><dd><p>Executes the specified <a class="reference internal" href="reference/console_commands.html#console-commands"><span class="std std-ref">console command</span></a>.
+<em>command</em> must be a non-empty string without the <code class="docutils literal notranslate"><span class="pre">:</span></code> prefix.
+Each optional argument must be a string or number.</p>
 </dd>
 <dt><strong>can_get</strong> (type, name)<span class="classifier">bool</span></dt><dd><p>Returns whether the resource (type, name) is loaded.
 When resource autoload is enabled it always returns true.</p>
@@ -2024,7 +2028,7 @@ spawned by the level are unspawned.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 24, 2026.
+      <span class="lastupdated">Last updated on Dec 25, 2026.
       </span></p>
   </div>
 

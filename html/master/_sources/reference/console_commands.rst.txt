@@ -6,14 +6,12 @@
 Console commands
 ================
 
-The following are commands that can be typed in the Console tab. In order for a
-command to be interpreted as such, you must prefix it with a colon symbol when
-entering it in the command prompt:
+To run a command in the Command Bar, prefix its name with a colon (``:``).
 
 .. figure:: images/console_command.png
    :align: center
 
-   Typing a console command with the ``:`` prefix.
+   Setting the range of the graph ``foo`` with ``:graph range foo -1 1``.
 
 crash
 -----
@@ -144,3 +142,20 @@ The ``show`` and ``hide`` parameters can be one of:
 ``collision_shapes``
 ``contact_point``
 ``contact_normal``
+
+Executing commands via Lua
+--------------------------
+
+Pass the command name to ``Device.execute_console_command()`` without the
+``:`` prefix. Supply each argument separately as a string or number.
+
+For example, add these calls to ``init()`` to create the graph ``foo`` and
+set its range.
+
+.. code:: lua
+
+	Device.execute_console_command("graph", "make", "foo")
+	Device.execute_console_command("graph", "range", "foo", -1, 1)
+
+Commands run immediately, even when no console client is connected.
+The engine logs unknown commands and usage errors.
