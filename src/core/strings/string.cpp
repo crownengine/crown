@@ -9,6 +9,7 @@
 #include "core/strings/string_view.inl"
 #include <ctype.h> // tolower
 #include <errno.h>
+#include <float.h> // FLT_MAX
 #include <stdlib.h>
 #include <string.h> // memchr
 
@@ -94,6 +95,20 @@ int strncasecmp(const char *str1, const char *str2, u32 len)
 			return d;
 	}
 
+	return 0;
+}
+
+int from_float(f32 &val, const char *str)
+{
+	char *end;
+	errno = 0;
+	const f64 number = strtod(str, &end);
+	if (end == str || errno == ERANGE || errno == EINVAL)
+		return 1;
+	if (!(number >= -FLT_MAX && number <= FLT_MAX))
+		return 1;
+
+	val = (f32)number;
 	return 0;
 }
 
