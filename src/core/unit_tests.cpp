@@ -1395,6 +1395,34 @@ static void test_dynamic_string()
 	memory_globals::shutdown();
 }
 
+static void test_string()
+{
+	{
+		StringView sv("foo/bar.baz");
+		ENSURE(find(sv, '/') == sv.data() + 3);
+		ENSURE(find_reverse(sv, '.') == sv.data() + 7);
+	}
+	{
+		ENSURE(wildcmp(StringView("f*"), StringView("foo")));
+		ENSURE(wildcmp(StringView("f?o"), StringView("foo")));
+		ENSURE(!wildcmp(StringView("b*"), StringView("foo")));
+	}
+	{
+		f32 value;
+		ENSURE(from_float(value, "-1.25e2") == 0);
+		ENSURE(fequal(value, -125.0f));
+		ENSURE(from_float(value, "") != 0);
+		ENSURE(from_float(value, "1e50") != 0);
+		ENSURE(from_float(value, "nan") != 0);
+	}
+	{
+		s64 value;
+		ENSURE(from_hex(value, "1aF") == 0);
+		ENSURE(value == 0x1af);
+		ENSURE(from_hex(value, "10000000000000000") != 0);
+	}
+}
+
 static void test_string_view()
 {
 	memory_globals::init();
@@ -1423,16 +1451,6 @@ static void test_string_view()
 		StringView sv1("foo");
 		StringView sv2("fooo");
 		ENSURE(sv1 < sv2);
-	}
-	{
-		StringView sv("foo/bar.baz");
-		ENSURE(find(sv, '/') == sv.data() + 3);
-		ENSURE(find_reverse(sv, '.') == sv.data() + 7);
-	}
-	{
-		ENSURE(wildcmp(StringView("f*"), StringView("foo")));
-		ENSURE(wildcmp(StringView("f?o"), StringView("foo")));
-		ENSURE(!wildcmp(StringView("b*"), StringView("foo")));
 	}
 	memory_globals::shutdown();
 }
@@ -3239,6 +3257,7 @@ int main_unit_tests()
 		{ "test_murmur", test_murmur },
 		{ "test_string_id", test_string_id },
 		{ "test_dynamic_string", test_dynamic_string },
+		{ "test_string", test_string },
 		{ "test_string_view", test_string_view },
 		{ "test_guid", test_guid },
 		{ "test_json", test_json },
