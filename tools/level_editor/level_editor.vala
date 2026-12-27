@@ -4564,7 +4564,11 @@ public class LevelEditorApplication : Gtk.Application
 		// Destroy dialogs.
 		_dependencies_dialog = null;
 		_texture_settings_dialog = null;
-		_deploy_dialog = null;
+		if (_deploy_dialog != null) {
+			_deploy_dialog.hide();
+			_deploy_dialog.destroy();
+			_deploy_dialog = null;
+		}
 	}
 
 	public void on_project_loaded()

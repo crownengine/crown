@@ -19,6 +19,7 @@ Changelog
 * Tools: Android deployments now declare the application as a game.
 * Tools: added support for importing transparent materials.
 * Tools: added preferences to adjust the viewport camera's FOV, near range and far range.
+* Tools: the Deploy dialog now remembers settings and the selected platform for each project.
 * HTML5: added support to wasm64.
 * Runtime: added ``--render-config`` to override the boot config's render configuration.
 * Runtime: added ``--headless`` mode.

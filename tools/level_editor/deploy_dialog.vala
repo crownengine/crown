@@ -48,6 +48,10 @@ public delegate int DeployerCheckConfig();
 
 public class DeployerPage : Gtk.Box
 {
+	public TargetPlatform _platform;
+	public InputFile _output_path;
+	public InputEnum _config;
+	public InputString _app_title;
 	public Gtk.Stack _stack;
 	public Gtk.Box _check_config_box;
 	public Gtk.Widget _deployer_options;
@@ -61,9 +65,19 @@ public class DeployerPage : Gtk.Box
 	public string? _deploying_path;
 	public unowned DeployerCheckConfig _check_config;
 
-	public DeployerPage(TargetPlatform target_platform, Gtk.Widget deployer_options, DeployerCheckConfig? check_config = null)
+	public DeployerPage(TargetPlatform target_platform
+		, Gtk.Widget deployer_options
+		, InputFile output_path
+		, InputEnum config
+		, InputString app_title
+		, DeployerCheckConfig? check_config = null
+		)
 	{
 		Object(orientation: Gtk.Orientation.VERTICAL);
+		_platform = target_platform;
+		_output_path = output_path;
+		_config = config;
+		_app_title = app_title;
 		_stack = new Gtk.Stack();
 		_deployer_options = deployer_options;
 		_check_config = check_config;
@@ -604,7 +618,13 @@ public class DeployDialog : Gtk.Window
 		_android_box.append(_android_set);
 #endif
 		_android = new AndroidDeployer();
-		_android_page = new DeployerPage(TargetPlatform.ANDROID, _android_box, _android.check_config);
+		_android_page = new DeployerPage(TargetPlatform.ANDROID
+			, _android_box
+			, _android_output_path
+			, _android_config
+			, _android_app_title
+			, _android.check_config
+			);
 		_android_page._deploying_repeat.clicked.connect(() => { _android_deploy_button.clicked(); });
 
 		// HTML5 page.
@@ -723,7 +743,13 @@ public class DeployDialog : Gtk.Window
 		_html5_box.append(_html5_set);
 #endif
 		_html5 = new HTML5Deployer();
-		_html5_page = new DeployerPage(TargetPlatform.HTML5, _html5_box, _html5.check_config);
+		_html5_page = new DeployerPage(TargetPlatform.HTML5
+			, _html5_box
+			, _html5_output_path
+			, _html5_config
+			, _html5_app_title
+			, _html5.check_config
+			);
 		_html5_page._deploying_repeat.clicked.connect(() => { _html5_deploy_button.clicked(); });
 
 		// HTML5 General page.
@@ -793,7 +819,12 @@ public class DeployDialog : Gtk.Window
 		_linux_box.append(_linux_deploy_button);
 		_linux_box.append(_linux_set);
 #endif
-		_linux_page = new DeployerPage(TargetPlatform.LINUX, _linux_box);
+		_linux_page = new DeployerPage(TargetPlatform.LINUX
+			, _linux_box
+			, _linux_output_path
+			, _linux_config
+			, _linux_app_title
+			);
 		_linux_page._deploying_repeat.clicked.connect(() => { _linux_deploy_button.clicked(); });
 
 		// Linux General page.
@@ -851,7 +882,12 @@ public class DeployDialog : Gtk.Window
 		_windows_box.append(_windows_deploy_button);
 		_windows_box.append(_windows_set);
 #endif
-		_windows_page = new DeployerPage(TargetPlatform.LINUX, _windows_box);
+		_windows_page = new DeployerPage(TargetPlatform.WINDOWS
+			, _windows_box
+			, _windows_output_path
+			, _windows_config
+			, _windows_app_title
+			);
 		_windows_page._deploying_repeat.clicked.connect(() => { _windows_deploy_button.clicked(); });
 
 		// Windows General page.
@@ -895,6 +931,147 @@ public class DeployDialog : Gtk.Window
 #else
 		this.set_child(_notebook);
 #endif
+
+		if (!_project.is_temporary()) {
+			load_settings();
+			this.hide.connect(save_settings);
+		}
+	}
+
+	public static string? setting_string(GLib.Value? value)
+	{
+		return value != null && value.holds(typeof(string)) ? (string)value : null;
+	}
+
+	public static void load_bool(InputBool input, GLib.Value? value)
+	{
+		if (value != null && value.holds(typeof(bool)))
+			input.value = (bool)value;
+	}
+
+	public static void load_entry(Gtk.Entry entry, GLib.Value? value)
+	{
+		string? text = setting_string(value);
+		if (text != null)
+			entry.text = text;
+	}
+
+	public static void load_path(InputFile file, GLib.Value? value)
+	{
+		string? path = setting_string(value);
+		if (path != null && GLib.Path.is_absolute(path))
+			file.value = path;
+	}
+
+	public static GLib.Value? save_path(InputFile file)
+	{
+		if (file.value == null)
+			return null;
+		return file.value;
+	}
+
+	public void load_settings()
+	{
+		GLib.HashTable<string, GLib.Value?> settings;
+		try {
+			string path = GLib.Path.build_filename(_project.user_dir(), "deploy.sjson");
+			settings = SJSON.load_from_path(path);
+		} catch (JsonSyntaxError e) {
+			return;
+		}
+
+		string? platform = setting_string(settings["platform"]);
+		for (int i = 0; i < _notebook.get_n_pages(); ++i) {
+			var page = (DeployerPage)_notebook.get_nth_page(i);
+			string key = page._platform.to_key();
+			if (platform == key) {
+#if CROWN_GTK3
+				// GTK3 cannot select a hidden notebook page.
+				page.show();
+#endif
+				_notebook.set_current_page(i);
+			}
+
+			GLib.Value? value = settings[key];
+			if (value == null || !value.holds(typeof(GLib.HashTable)))
+				continue;
+
+			var data = (GLib.HashTable<string, GLib.Value?>)value;
+			load_path(page._output_path, data["output_dir"]);
+			page._app_title.value = setting_string(data["app_title"]) ?? page._app_title.value;
+
+			string? config = setting_string(data["config"]);
+			if (config == TargetConfig.DEVELOPMENT.to_key())
+				page._config.value = ((int)TargetConfig.DEVELOPMENT).to_string();
+#if CROWN_DEBUG
+			else if (config == TargetConfig.DEBUG.to_key())
+				page._config.value = ((int)TargetConfig.DEBUG).to_string();
+#endif
+
+			if (page == _android_page) {
+				if (can_build_32bit_arm)
+					load_bool(_android_armv7, data["armv7"]);
+				load_bool(_android_armv8, data["armv8"]);
+				load_entry(_android_app_identifier, data["app_id"]);
+				load_entry(_android_app_version_code, data["app_version_code"]);
+				load_entry(_android_app_version_name, data["app_version_name"]);
+				load_entry(_android_min_sdk_version, data["min_sdk_version"]);
+				load_entry(_android_target_sdk_version, data["target_sdk_version"]);
+				load_path(_android_manifest, data["manifest"]);
+				load_bool(_android_use_debug_keystore, data["use_debug_keystore"]);
+				load_path(_android_keystore, data["keystore"]);
+				load_entry(_android_key_alias, data["key_alias"]);
+			} else if (page == _html5_page) {
+				load_bool(_html5_wasm, data["wasm"]);
+				load_bool(_html5_wasm64, data["wasm64"]);
+				load_path(_html5_index, data["index_html"]);
+				_html5_bundle_url.value = setting_string(data["bundle_url"]) ?? "";
+			}
+		}
+	}
+
+	public void save_settings()
+	{
+		var settings = new GLib.HashTable<string, GLib.Value?>(GLib.str_hash, GLib.str_equal);
+		for (int i = 0; i < _notebook.get_n_pages(); ++i) {
+			var page = (DeployerPage)_notebook.get_nth_page(i);
+			string key = page._platform.to_key();
+			if (i == _notebook.get_current_page())
+				settings["platform"] = key;
+
+			var data = new GLib.HashTable<string, GLib.Value?>(GLib.str_hash, GLib.str_equal);
+			settings[key] = data;
+			data["output_dir"] = save_path(page._output_path);
+			data["config"] = ((TargetConfig)int.parse(page._config.value)).to_key();
+			// A focused InputString may still have uncommitted text.
+			data["app_title"] = page._app_title._entry.text;
+
+			if (page == _android_page) {
+				data["armv7"] = _android_armv7.value;
+				data["armv8"] = _android_armv8.value;
+				data["app_id"] = _android_app_identifier.text;
+				data["app_version_code"] = _android_app_version_code.text;
+				data["app_version_name"] = _android_app_version_name.text;
+				data["min_sdk_version"] = _android_min_sdk_version.text;
+				data["target_sdk_version"] = _android_target_sdk_version.text;
+				data["manifest"] = save_path(_android_manifest);
+				data["use_debug_keystore"] = _android_use_debug_keystore.value;
+				data["keystore"] = save_path(_android_keystore);
+				data["key_alias"] = _android_key_alias.text;
+			} else if (page == _html5_page) {
+				data["wasm"] = _html5_wasm.value;
+				data["wasm64"] = _html5_wasm64.value;
+				data["index_html"] = save_path(_html5_index);
+				data["bundle_url"] = _html5_bundle_url._entry.text;
+			}
+		}
+
+		try {
+			string path = GLib.Path.build_filename(_project.user_dir(), "deploy.sjson");
+			SJSON.save(settings, path);
+		} catch (JsonWriteError e) {
+			loge(e.message);
+		}
 	}
 
 	public bool on_key_pressed(uint keyval, uint keycode, Gdk.ModifierType state)
