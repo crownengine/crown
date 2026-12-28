@@ -102,6 +102,8 @@ Runtime Options
 
 	The <path> must be absolute.
 
+.. _boot_dir:
+
 ``--boot-dir <prefix>``
 	Use <prefix>/boot.config to boot the engine.
 

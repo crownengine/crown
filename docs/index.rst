@@ -31,6 +31,7 @@ Crown |version| Manual
     getting_started/create_new_project
     getting_started/import_existing_project
     level_editor/level_editor
+    getting_started/how_a_game_starts
 
 .. toctree::
     :maxdepth: 2
