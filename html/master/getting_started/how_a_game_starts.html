@@ -1,0 +1,299 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+<meta content="Learn how to run the game, test a level and set the starting level in Crown." name="description" />
+
+    <meta property="article:modified_time" content="2026-12-28T11:06:17+00:00" /><meta property="og:title" content="How a game starts" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://docs.crownengine.org/html/latest/getting_started/how_a_game_starts.html" />
+<meta property="og:site_name" content="Crown 0.66.0 Manual" />
+<meta property="og:description" content="Running the game: Choose Debug -&gt; Run Game. The game runs in a separate window and follows the same boot sequence as the deployed game. In both cases..." />
+<meta property="og:image" content="https://docs.crownengine.org/html/latest/_static/ogp_default_card.png" />
+<meta property="og:image:alt" content="Crown 0.66.0 Manual" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@crown_engine" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How a game starts &mdash; Crown 0.66.0 Manual</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/custom.css" />
+
+  
+    <link rel="shortcut icon" href="../_static/org.crownengine.Crown.svg"/>
+    <link rel="canonical" href="https://docs.crownengine.org/html/latest/getting_started/how_a_game_starts.html" />
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+      <script src="../_static/jquery.js"></script>
+      <script src="../_static/underscore.js"></script>
+      <script src="../_static/doctools.js"></script>
+      <script src="../_static/js/sidebar_sections.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="copyright" title="Copyright" href="../copyright.html" />
+    <link rel="next" title="Project Browser" href="../level_editor/project_browser.html" />
+    <link rel="prev" title="Editor overview" href="../level_editor/level_editor.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/org.crownengine.Crown.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../introduction.html">Introduction</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Installing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/installing.html">Installing Crown</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/hardware_requirements.html">Hardware Requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/installing_on_linux.html">Installing on Linux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../installing_crown/installing_on_windows.html">Installing on Windows</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="basic_concepts.html">Basic Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="for_the_impatient.html">For the Impatient</a></li>
+<li class="toctree-l1"><a class="reference internal" href="create_new_project.html">Creating a new project</a></li>
+<li class="toctree-l1"><a class="reference internal" href="import_existing_project.html">Importing an existing project</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/level_editor.html">Editor overview</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">How a game starts</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#running-the-game">Running the game</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#boot-sequence">Boot sequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#testing-a-level">Testing a level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#setting-the-starting-level">Setting the starting level</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Level Editor</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/project_browser.html">Project Browser</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/console.html">Console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/inspector.html">Inspector</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/level_tree.html">Level Tree</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/level_viewport.html">Level Viewport</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../level_editor/texture_settings.html">Texture Settings</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Importing Resources</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_resources.html">Importing resources</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_scenes.html">Importing Scenes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_sprites.html">Importing Sprites</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_textures.html">Importing Textures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_sounds.html">Importing Sounds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../importing_resources/importing_fonts.html">Importing Fonts</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Units</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../units/introduction.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../units/creating_units.html">Creating Units</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../units/unit_editor.html">Unit Editor</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Rendering</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/lighting.html">Lighting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/materials.html">Materials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/shading_environment.html">Shading Environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/render_config.html">Render Config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rendering/decals.html">Decals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Physics</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../physics/rigid_bodies.html">Rigid Bodies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../physics/global_physics_config.html">Global Physics Config</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../gameplay/lua_scripting.html">Scripting in Lua</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../gameplay/objects_binding.html">Objects binding and lifetime</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../gameplay/unit_interaction.html">Interacting with Units</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../gameplay/input.html">Handling input</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../lua_api.html">Lua API reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Deploying</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/index.html">Deploying</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/android.html">Deploying to Android</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/html5.html">Deploying to HTML5</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deploying/desktop.html">Deploying to Desktop Platforms</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/console_commands.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/boot_config.html">boot.config reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/command_line.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Engine Hackers</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/building.html">Building</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/translating.html">Translating</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hackers/console_api.html">Console API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">License</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../copyright.html">License</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Crown 0.66.0 Manual</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">How a game starts</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/getting_started/how_a_game_starts.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="how-a-game-starts">
+<h1>How a game starts<a class="headerlink" href="#how-a-game-starts" title="Permalink to this headline">¶</a></h1>
+<section id="running-the-game">
+<h2>Running the game<a class="headerlink" href="#running-the-game" title="Permalink to this headline">¶</a></h2>
+<p>Choose <code class="docutils literal notranslate"><span class="pre">Debug</span> <span class="pre">-&gt;</span> <span class="pre">Run</span> <span class="pre">Game</span></code>. The game runs in a separate window and follows
+the same boot sequence as the deployed game. In both cases, the game loads
+the starting level, regardless of which level you are editing.</p>
+<p>If you created the project without a template, you’ll see an empty scene
+until you <a class="reference internal" href="#setting-the-starting-level"><span class="std std-ref">set the starting level</span></a>.</p>
+</section>
+<section id="boot-sequence">
+<h2>Boot sequence<a class="headerlink" href="#boot-sequence" title="Permalink to this headline">¶</a></h2>
+<p>Crown reads <a class="reference internal" href="../reference/boot_config.html"><span class="doc">boot.config</span></a> to find the boot
+package and the boot script.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">boot_package</span> <span class="pre">=</span> <span class="pre">&quot;boot&quot;</span></code> tells Crown to load the resources listed in
+<code class="docutils literal notranslate"><span class="pre">boot.package</span></code> before running any game code.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">boot_script</span> <span class="pre">=</span> <span class="pre">&quot;core/game/boot&quot;</span></code> tells Crown to run <code class="docutils literal notranslate"><span class="pre">core/game/boot.lua</span></code>.
+This script runs <code class="docutils literal notranslate"><span class="pre">main.lua</span></code>.</p></li>
+</ul>
+<figure class="align-center" id="id2">
+<img alt="The Crown Runtime starts, reads boot.config, loads boot.package and runs core/game/boot.lua, which runs main.lua. Crown calls Game.init() if defined and loads the starting level if set. It then calls Game.level_loaded() even if no level was loaded. Each frame, it calls Game.update(dt) followed by Game.render(dt)." src="../_images/boot_sequence.svg" /><figcaption>
+<p><span class="caption-text">The boot sequence and game loop with the default boot script.</span><a class="headerlink" href="#id2" title="Permalink to this image">¶</a></p>
+</figcaption>
+</figure>
+<p>If you define <code class="docutils literal notranslate"><span class="pre">Game.init()</span></code> in <code class="docutils literal notranslate"><span class="pre">main.lua</span></code>, Crown calls it once. Crown then
+loads the starting level if you have set one.</p>
+<p>Next, Crown calls <code class="docutils literal notranslate"><span class="pre">Game.level_loaded()</span></code> even if no level was loaded.</p>
+<p>Each frame, Crown calls <code class="docutils literal notranslate"><span class="pre">Game.update(dt)</span></code> to update the game logic and
+<code class="docutils literal notranslate"><span class="pre">Game.render(dt)</span></code> before drawing the world. When the game exits, you can
+use <code class="docutils literal notranslate"><span class="pre">Game.shutdown()</span></code> to clean up before Crown destroys the world.</p>
+</section>
+<section id="testing-a-level">
+<h2>Testing a level<a class="headerlink" href="#testing-a-level" title="Permalink to this headline">¶</a></h2>
+<p>To test the level you are editing, choose <code class="docutils literal notranslate"><span class="pre">Debug</span> <span class="pre">-&gt;</span> <span class="pre">Test</span> <span class="pre">Level</span></code>. Crown
+creates a temporary copy of the level and a temporary package for it.
+The game loads this copy in place of the starting level.</p>
+<p>Testing a level doesn’t change the starting level. If you haven’t set one,
+<code class="docutils literal notranslate"><span class="pre">Test</span> <span class="pre">Level</span></code> shows the level you are editing while <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">Game</span></code> and the
+deployed game show an empty scene.</p>
+<p>As with <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">Game</span></code>, the game runs in a separate window and the Console
+automatically connects to the game’s runtime.</p>
+<p>To stop the test, close the game window or press the Stop Level button on
+the Titlebar.</p>
+</section>
+<section id="setting-the-starting-level">
+<span id="id1"></span><h2>Setting the starting level<a class="headerlink" href="#setting-the-starting-level" title="Permalink to this headline">¶</a></h2>
+<p>Suppose you saved a level as <code class="docutils literal notranslate"><span class="pre">levels/city.level</span></code>. To set it as the starting
+level, edit two files in the project root. In both files, use the resource
+name <code class="docutils literal notranslate"><span class="pre">levels/city</span></code> without the <code class="docutils literal notranslate"><span class="pre">.level</span></code> extension.</p>
+<ol class="arabic">
+<li><p><strong>Add the level to the boot package.</strong> Append these lines to
+<code class="docutils literal notranslate"><span class="pre">boot.package</span></code>.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>level = [
+    &quot;levels/city&quot;
+]
+</pre></div>
+</div>
+<p>If the file already has a <code class="docutils literal notranslate"><span class="pre">level</span></code> list, add <code class="docutils literal notranslate"><span class="pre">&quot;levels/city&quot;</span></code> to that
+list instead.</p>
+</li>
+<li><p><strong>Set the starting level.</strong> In <code class="docutils literal notranslate"><span class="pre">main.lua</span></code>, find the line that sets
+<code class="docutils literal notranslate"><span class="pre">game_level</span></code> and replace <code class="docutils literal notranslate"><span class="pre">nil</span></code> with <code class="docutils literal notranslate"><span class="pre">&quot;levels/city&quot;</span></code>.</p>
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span class="n">GameBase</span><span class="p">.</span><span class="n">game_level</span> <span class="o">=</span> <span class="s2">&quot;levels/city&quot;</span>
+</pre></div>
+</div>
+</li>
+</ol>
+<p>Save both files and choose <code class="docutils literal notranslate"><span class="pre">Debug</span> <span class="pre">-&gt;</span> <span class="pre">Run</span> <span class="pre">Game</span></code>. The game should load
+<code class="docutils literal notranslate"><span class="pre">levels/city</span></code> even if you are editing a different level.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="../level_editor/level_editor.html" class="btn btn-neutral float-left" title="Editor overview" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../level_editor/project_browser.html" class="btn btn-neutral float-right" title="Project Browser" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
+      <span class="lastupdated">Last updated on Dec 28, 2026.
+      </span></p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+    <!-- Theme Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XNVGCMNDZH"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-XNVGCMNDZH', {
+          'anonymize_ip': true,
+      });
+    </script> 
+
+</body>
+</html>

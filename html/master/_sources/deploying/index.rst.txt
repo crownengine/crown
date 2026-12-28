@@ -4,8 +4,14 @@
 Deploying
 =========
 
-Use the integrated deployer to generate final packages ready to be distributed
-to end-users. Click ``File`` -> ``Deploy`` to open the Deploy Dialog:
+.. important::
+
+    **Before deploying**, choose ``Debug -> Run Game``. The deployed game
+    starts the same way. If ``Debug -> Test Level`` shows your level but the
+    game starts with an empty scene, check that you've
+    :ref:`set the starting level <setting_the_starting_level>`.
+
+Click ``File`` -> ``Deploy`` to open the Deploy Dialog:
 
 .. figure:: images/deploy_dialog.png
    :align: center
@@ -62,9 +68,9 @@ Package the Project
 Click the ``Package Project for <platform>`` at the top to begin packaging the
 project.
 
-Crown will compile the project and generate a self-contained folder or package
-ready to be distributed. At the end of the process you can choose to navigate to
-the generated binaries or repeat the packaging.
+Crown will compile the project and generate a self-contained folder or package.
+At the end of the process you can choose to navigate to the generated binaries
+or repeat the packaging.
 
 .. figure:: images/deploy_completed.png
    :align: center
@@ -72,5 +78,5 @@ the generated binaries or repeat the packaging.
 
    A package successfully deployed.
 
-Before distributing your game, check that you've
-:ref:`credited Crown Engine <complying_with_the_license>` in the package.
+Before distributing your game, see
+:ref:`how to credit Crown Engine <complying_with_the_license>`.

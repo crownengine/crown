@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 <meta content="How Crown projects are organized and how resources, units and levels fit together." name="description" />
 
-    <meta property="article:modified_time" content="2026-12-24T15:49:31+00:00" /><meta property="og:title" content="Basic Concepts" />
+    <meta property="article:modified_time" content="2026-12-28T11:06:17+00:00" /><meta property="og:title" content="Basic Concepts" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/getting_started/basic_concepts.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -72,18 +72,20 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Basic Concepts</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#project">Project</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#project-and-resources">Project and Resources</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#resource-paths-and-names">Resource paths and names</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unit-and-components">Unit and Components</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unit-prefab">Unit Prefab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#world">World</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#level">Level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#resource-packages">Resource packages</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="for_the_impatient.html">For the Impatient</a></li>
 <li class="toctree-l1"><a class="reference internal" href="create_new_project.html">Creating a new project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="import_existing_project.html">Importing an existing project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../level_editor/level_editor.html">Editor overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="how_a_game_starts.html">How a game starts</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Level Editor</span></p>
 <ul>
@@ -186,17 +188,17 @@
 with Crown. Reading this section will give you a high-level understanding of the
 core pieces in a Crown project. It is strongly recommended to read it carefully
 to avoid confusion later.</p>
-<section id="project">
-<span id="id1"></span><h2>Project<a class="headerlink" href="#project" title="Permalink to this headline">¶</a></h2>
+<section id="project-and-resources">
+<span id="project"></span><h2>Project and Resources<a class="headerlink" href="#project-and-resources" title="Permalink to this headline">¶</a></h2>
 <p>In Crown, a project is a folder that contains every resource used to describe
 your game. These resources are mostly plain-text files, with a few exceptions
 for inherently binary resources, such as textures and sounds.</p>
 <p>Except for a few special files, resources can be arranged freely within a Crown
 project.</p>
-<figure class="align-center" id="id2">
+<figure class="align-center" id="id1">
 <a class="reference internal image-reference" href="../_images/project_folders.png"><img alt="../_images/project_folders.png" src="../_images/project_folders.png" style="width: 80%;" /></a>
 <figcaption>
-<p><span class="caption-text">Left: four sample projects. Right: resources in a project folder.</span><a class="headerlink" href="#id2" title="Permalink to this image">¶</a></p>
+<p><span class="caption-text">Left: four sample projects. Right: resources in a project folder.</span><a class="headerlink" href="#id1" title="Permalink to this image">¶</a></p>
 </figcaption>
 </figure>
 </section>
@@ -216,10 +218,10 @@ resource names.</p>
 <p>Units are the fundamental building blocks in Crown. Units can be used to
 represent any object that exists in a game world - a character, a tree, a
 vehicle, a light etc.</p>
-<figure class="align-center" id="id3">
+<figure class="align-center" id="id2">
 <img alt="../_images/units.png" src="../_images/units.png" />
 <figcaption>
-<p><span class="caption-text">Three example units.</span><a class="headerlink" href="#id3" title="Permalink to this image">¶</a></p>
+<p><span class="caption-text">Three example units.</span><a class="headerlink" href="#id2" title="Permalink to this image">¶</a></p>
 </figcaption>
 </figure>
 <p>By default, units are empty. You add functionality to a Unit by adding
@@ -267,6 +269,21 @@ overlay.</p>
 objects.</p>
 <p>You create levels in the <a class="reference internal" href="../level_editor/level_editor.html#level-editor"><span class="std std-ref">Level Editor</span></a>. A world can load
 multiple levels simultaneously to form complex, multi-layered scenes.</p>
+<p>Your game decides which levels to load and when. Saving a level in the editor
+doesn’t make it the <a class="reference internal" href="how_a_game_starts.html#setting-the-starting-level"><span class="std std-ref">starting level</span></a> of your
+game.</p>
+</section>
+<section id="resource-packages">
+<h2>Resource packages<a class="headerlink" href="#resource-packages" title="Permalink to this headline">¶</a></h2>
+<p>A package contains resources that Crown loads together, such as units, Lua
+scripts, textures and sounds.</p>
+<p>You don’t always have to list every resource individually in the <em>.package</em>
+file. Crown automatically includes the dependencies of most resources.</p>
+<p>For example, when you add a level to a package, Crown also includes the
+units in that level, along with the meshes, materials and textures they use.</p>
+<p>Simple games can load all their resources in a single package at startup.
+More complex games typically use several packages, loading and unloading
+them as needed during play.</p>
 </section>
 </section>
 
@@ -282,7 +299,7 @@ multiple levels simultaneously to form complex, multi-layered scenes.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 24, 2026.
+      <span class="lastupdated">Last updated on Dec 28, 2026.
       </span></p>
   </div>
 

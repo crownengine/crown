@@ -6,11 +6,11 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 <meta content="Package a Crown project for testing or distribution with the built-in deployer." name="description" />
 
-    <meta property="article:modified_time" content="2026-12-28T08:27:55+00:00" /><meta property="og:title" content="Deploying" />
+    <meta property="article:modified_time" content="2026-12-28T11:06:17+00:00" /><meta property="og:title" content="Deploying" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/deploying/index.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
-<meta property="og:description" content="Use the integrated deployer to generate final packages ready to be distributed to end-users. Click File-&gt; Deploy to open the Deploy Dialog: The Deplo..." />
+<meta property="og:description" content="Click File-&gt; Deploy to open the Deploy Dialog: The Deploy dialog for Android., Configure the target platform: Navigate to the desired target platform..." />
 <meta property="og:image" content="https://docs.crownengine.org/html/latest/_images/deploy_dialog.png" />
 <meta property="og:image:alt" content="Crown 0.66.0 Manual" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -76,6 +76,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../getting_started/create_new_project.html">Creating a new project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../getting_started/import_existing_project.html">Importing an existing project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../level_editor/level_editor.html">Editor overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/how_a_game_starts.html">How a game starts</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Level Editor</span></p>
 <ul>
@@ -179,8 +180,14 @@
              
   <section id="deploying">
 <h1>Deploying<a class="headerlink" href="#deploying" title="Permalink to this headline">¶</a></h1>
-<p>Use the integrated deployer to generate final packages ready to be distributed
-to end-users. Click <code class="docutils literal notranslate"><span class="pre">File</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">Deploy</span></code> to open the Deploy Dialog:</p>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p><strong>Before deploying</strong>, choose <code class="docutils literal notranslate"><span class="pre">Debug</span> <span class="pre">-&gt;</span> <span class="pre">Run</span> <span class="pre">Game</span></code>. The deployed game
+starts the same way. If <code class="docutils literal notranslate"><span class="pre">Debug</span> <span class="pre">-&gt;</span> <span class="pre">Test</span> <span class="pre">Level</span></code> shows your level but the
+game starts with an empty scene, check that you’ve
+<a class="reference internal" href="../getting_started/how_a_game_starts.html#setting-the-starting-level"><span class="std std-ref">set the starting level</span></a>.</p>
+</div>
+<p>Click <code class="docutils literal notranslate"><span class="pre">File</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">Deploy</span></code> to open the Deploy Dialog:</p>
 <figure class="align-center" id="id1">
 <a class="reference internal image-reference" href="../_images/deploy_dialog.png"><img alt="../_images/deploy_dialog.png" src="../_images/deploy_dialog.png" style="width: 500px;" /></a>
 <figcaption>
@@ -233,17 +240,17 @@ structure:</p>
 <h2>Package the Project<a class="headerlink" href="#package-the-project" title="Permalink to this headline">¶</a></h2>
 <p>Click the <code class="docutils literal notranslate"><span class="pre">Package</span> <span class="pre">Project</span> <span class="pre">for</span> <span class="pre">&lt;platform&gt;</span></code> at the top to begin packaging the
 project.</p>
-<p>Crown will compile the project and generate a self-contained folder or package
-ready to be distributed. At the end of the process you can choose to navigate to
-the generated binaries or repeat the packaging.</p>
+<p>Crown will compile the project and generate a self-contained folder or package.
+At the end of the process you can choose to navigate to the generated binaries
+or repeat the packaging.</p>
 <figure class="align-center" id="id4">
 <a class="reference internal image-reference" href="../_images/deploy_completed.png"><img alt="../_images/deploy_completed.png" src="../_images/deploy_completed.png" style="width: 500px;" /></a>
 <figcaption>
 <p><span class="caption-text">A package successfully deployed.</span><a class="headerlink" href="#id4" title="Permalink to this image">¶</a></p>
 </figcaption>
 </figure>
-<p>Before distributing your game, check that you’ve
-<a class="reference internal" href="../copyright.html#complying-with-the-license"><span class="std std-ref">credited Crown Engine</span></a> in the package.</p>
+<p>Before distributing your game, see
+<a class="reference internal" href="../copyright.html#complying-with-the-license"><span class="std std-ref">how to credit Crown Engine</span></a>.</p>
 </section>
 </section>
 

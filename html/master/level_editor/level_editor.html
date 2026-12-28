@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 <meta content="An overview of Crown's Level Editor and its tools for building and testing levels." name="description" />
 
-    <meta property="article:modified_time" content="2026-12-24T15:49:31+00:00" /><meta property="og:title" content="Editor overview" />
+    <meta property="article:modified_time" content="2026-12-28T11:06:17+00:00" /><meta property="og:title" content="Editor overview" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/level_editor/level_editor.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -34,7 +34,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="copyright" title="Copyright" href="../copyright.html" />
-    <link rel="next" title="Project Browser" href="project_browser.html" />
+    <link rel="next" title="How a game starts" href="../getting_started/how_a_game_starts.html" />
     <link rel="prev" title="Importing an existing project" href="../getting_started/import_existing_project.html" /> 
 </head>
 
@@ -77,9 +77,9 @@
 <li class="toctree-l1"><a class="reference internal" href="../getting_started/import_existing_project.html">Importing an existing project</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Editor overview</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#layout-customization">Layout customization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#running-the-game">Running the game</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/how_a_game_starts.html">How a game starts</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Level Editor</span></p>
 <ul>
@@ -181,11 +181,11 @@
 <p>The Level Editor is the first editor you see when you start Crown and the
 primary workspace for most project tasks. You use it to create and edit levels,
 browse project files, and access specialized editors and tools. It can also
-launch your game, hot-reload resources, and communicate with the running game
-through the Console.</p>
-<p>Opening a <a class="reference internal" href="../getting_started/basic_concepts.html#project"><span class="std std-ref">Project</span></a> starts resource compilation automatically. After Crown
-finishes compiling the resources, it launches the Level Editor, which should
-look similar to the following image:</p>
+<a class="reference internal" href="../getting_started/how_a_game_starts.html#running-the-game"><span class="std std-ref">run the game</span></a>, hot-reload resources, and
+communicate with the running game through the Console.</p>
+<p>Opening a <a class="reference internal" href="../getting_started/basic_concepts.html#project"><span class="std std-ref">project</span></a> starts resource compilation automatically.
+After Crown finishes compiling the resources, it launches the Level Editor,
+which should look similar to the following image:</p>
 <figure class="align-center" id="id1">
 <img alt="../_images/editor_overview.svg" src="../_images/editor_overview.svg" /><figcaption>
 <p><span class="caption-text">The Level Editor interface in its default configuration.</span><a class="headerlink" href="#id1" title="Permalink to this image">¶</a></p>
@@ -250,19 +250,6 @@ Menubar.</p>
 <p>Press <code class="docutils literal notranslate"><span class="pre">Ctrl+`</span></code> to show or hide the Console. When the Console is visible, press
 the same shortcut to move focus to the Command Bar.</p>
 </section>
-<section id="running-the-game">
-<h2>Running the game<a class="headerlink" href="#running-the-game" title="Permalink to this headline">¶</a></h2>
-<p>Press <code class="docutils literal notranslate"><span class="pre">F5</span></code> to play the currently edited level. Crown saves a copy of the
-level you are editing and launches it in a separate window. When the level is
-running, the Console automatically connects to the game’s runtime and
-switches to communicate with it.</p>
-<p>To stop the playtest, close the game window or press the Stop Level button on
-the Titlebar. If the runtime takes too long to stop, it will be forcibly
-terminated. At exit the Console will switch back to communicating with the
-editor’s runtime.</p>
-<p>To run the complete game, choose <code class="docutils literal notranslate"><span class="pre">Debug</span> <span class="pre">-&gt;</span> <span class="pre">Run</span> <span class="pre">Game</span></code> from the Menubar. Crown
-then launches the game as it would appear to an end user.</p>
-</section>
 </section>
 
 
@@ -270,14 +257,14 @@ then launches the game as it would appear to an end user.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="../getting_started/import_existing_project.html" class="btn btn-neutral float-left" title="Importing an existing project" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="project_browser.html" class="btn btn-neutral float-right" title="Project Browser" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../getting_started/how_a_game_starts.html" class="btn btn-neutral float-right" title="How a game starts" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 24, 2026.
+      <span class="lastupdated">Last updated on Dec 28, 2026.
       </span></p>
   </div>
 
