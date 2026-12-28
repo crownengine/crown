@@ -1838,7 +1838,7 @@ namespace unit_compiler
 			cd.num_instances = ctd._num;
 			cd.data_size = array::size(ctd._data);
 
-			bw.align(alignof(cd));
+			bw.align(alignof(ComponentData));
 			bw.write(cd.type);
 			bw.write(cd.num_instances);
 			bw.write(cd.data_size);
