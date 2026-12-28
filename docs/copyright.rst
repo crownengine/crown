@@ -736,20 +736,10 @@ Third-party libraries
 
 Crown uses a number of third-party libraries located in the repository under the folder named "3rdparty":
 
-BGFX (BSD 2-clause)
--------------------
+BGFX, BIMG and BX (BSD 2-clause)
+--------------------------------
 
-Cross-platform rendering library.
-
-BX (BSD 2-clause)
------------------
-
-BGFX's Base library.
-
-BIMG (BSD 2-clause)
--------------------
-
-BGFX's Image library.
+Cross-platform rendering library, BGFX's Image library and BGFX's Base library.
 
 Bullet Physics SDK (Zlib)
 -------------------------
