@@ -1,11 +1,13 @@
-The Crown Runtime is released under:
+Crown Runtime
 
     SPDX-License-Identifier: MIT
+    https://github.com/crownengine/crown/blob/master/src/LICENSE
 
-The Crown Tools are released under:
+Crown Tools
 
     SPDX-License-Identifier: GPL-3.0-or-later
+    https://github.com/crownengine/crown/blob/master/tools/LICENSE
 
-To see the full list of licenses that may also apply see:
+See the Crown Manual for attribution guidelines and other applicable licenses.
 
-    docs/copyright.rst
+    https://docs.crownengine.org/html/latest/copyright.html
