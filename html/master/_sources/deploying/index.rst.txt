@@ -71,3 +71,6 @@ the generated binaries or repeat the packaging.
    :width: 500px
 
    A package successfully deployed.
+
+Before distributing your game, check that you've
+:ref:`credited Crown Engine <complying_with_the_license>` in the package.
