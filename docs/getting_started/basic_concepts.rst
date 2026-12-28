@@ -11,8 +11,8 @@ to avoid confusion later.
 
 .. _project:
 
-Project
--------
+Project and Resources
+---------------------
 
 In Crown, a project is a folder that contains every resource used to describe
 your game. These resources are mostly plain-text files, with a few exceptions
@@ -108,3 +108,23 @@ objects.
 
 You create levels in the :ref:`Level Editor <level_editor>`. A world can load
 multiple levels simultaneously to form complex, multi-layered scenes.
+
+Your game decides which levels to load and when. Saving a level in the editor
+doesn't make it the :ref:`starting level <setting_the_starting_level>` of your
+game.
+
+Resource packages
+-----------------
+
+A package contains resources that Crown loads together, such as units, Lua
+scripts, textures and sounds.
+
+You don't always have to list every resource individually in the *.package*
+file. Crown automatically includes the dependencies of most resources.
+
+For example, when you add a level to a package, Crown also includes the
+units in that level, along with the meshes, materials and textures they use.
+
+Simple games can load all their resources in a single package at startup.
+More complex games typically use several packages, loading and unloading
+them as needed during play.

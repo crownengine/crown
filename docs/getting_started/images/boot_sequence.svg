@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="712" viewBox="0 0 320 712">
+	<defs>
+		<marker id="arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
+			<path d="M0 0L7 3.5L0 7Z"/>
+		</marker>
+	</defs>
+	<g fill="none" stroke="black" transform="translate(0.5 0.5)">
+		<rect x="57" y="4" width="206" height="32" rx="16"/>
+		<rect x="40" y="54"  width="240" height="30"/>
+		<rect x="40" y="102" width="240" height="30"/>
+		<rect x="40" y="150" width="240" height="30"/>
+		<rect x="40" y="198" width="240" height="30"/>
+
+		<path d="M160 246L270 284L160 322L50 284Z"/>
+		<rect x="40" y="350" width="240" height="30"/>
+		<circle cx="160" cy="394" r="2" fill="black"/>
+
+		<path d="M160 412L270 450L160 488L50 450Z"/>
+		<rect x="40" y="516" width="240" height="30"/>
+		<circle cx="160" cy="560" r="2" fill="black"/>
+
+		<rect x="40" y="578" width="240" height="30"/>
+		<rect x="40" y="626" width="240" height="30"/>
+		<rect x="40" y="674" width="240" height="30"/>
+
+		<g marker-end="url(#arrow)">
+			<path d="M160 36V54"/>
+			<path d="M160 84V102"/>
+			<path d="M160 132V150"/>
+			<path d="M160 180V198"/>
+			<path d="M160 228V246"/>
+
+			<path d="M160 322V350"/>
+			<path d="M270 284H312V394H162"/>
+			<path d="M160 380V412"/>
+
+			<path d="M160 488V516"/>
+			<path d="M270 450H312V560H162"/>
+			<path d="M160 546V578"/>
+
+			<path d="M160 608V626"/>
+			<path d="M160 656V674"/>
+			<path d="M40 689H8V641H40"/>
+		</g>
+	</g>
+	<g font-family="Arial, sans-serif" font-size="16" text-anchor="middle">
+		<text x="160" y="26">Crown Runtime starts</text>
+		<text x="160" y="75">Read <tspan font-family="monospace">boot.config</tspan></text>
+		<text x="160" y="123">Load <tspan font-family="monospace">boot.package</tspan></text>
+		<text x="160" y="171">Run <tspan font-family="monospace">core/game/boot.lua</tspan></text>
+		<text x="160" y="219">Run <tspan font-family="monospace">main.lua</tspan></text>
+
+		<text x="160" y="281">Is <tspan font-family="monospace">Game.init()</tspan></text>
+		<text x="160" y="299">defined?</text>
+		<text x="180" y="341">Yes</text>
+		<text x="291" y="278">No</text>
+		<text x="160" y="371">Call <tspan font-family="monospace">Game.init()</tspan></text>
+
+		<text x="160" y="447">Is a starting</text>
+		<text x="160" y="465">level set?</text>
+		<text x="180" y="507">Yes</text>
+		<text x="291" y="444">No</text>
+		<text x="160" y="537">Load the starting level</text>
+
+		<text x="160" y="599">Call <tspan font-family="monospace">Game.level_loaded()</tspan></text>
+		<text x="160" y="647">Call <tspan font-family="monospace">Game.update(dt)</tspan></text>
+		<text x="160" y="695">Call <tspan font-family="monospace">Game.render(dt)</tspan></text>
+	</g>
+</svg>
