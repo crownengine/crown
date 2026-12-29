@@ -178,7 +178,6 @@ fi
 # Strip unnecessary files from build dir.
 find build -iname 'obj'               \
 	-o -iname     'projects'          \
-	-o -wholename 'android-*/bin/jit' \
 	-o -iname     '*.a'               \
 	-o -iname     '*.exp'             \
 	-o -iname     '*.ilk'             \
