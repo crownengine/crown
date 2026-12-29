@@ -106,7 +106,7 @@ elif [ "${PLATFORM}" = "html5" ]; then
 	make "${ARCH}"-development MAKE_JOBS="${BUILD_JOBS}"
 	make "${ARCH}"-release MAKE_JOBS="${BUILD_JOBS}"
 elif [ "${PLATFORM}" = "linux" ]; then
-	make docs
+	make docs SPHINXOPTS="-t offline"
 	make linux-development32 MAKE_JOBS="${BUILD_JOBS}"
 	make linux-development64 MAKE_JOBS="${BUILD_JOBS}"
 	make editor-linux-release64 MAKE_JOBS="${BUILD_JOBS}"
@@ -132,7 +132,7 @@ elif [ "${PLATFORM}" = "windows" ]; then
 			export MINGW="${MINGW_PREFIX}"
 			DEST=build/mingw64
 
-			make docs
+			make docs SPHINXOPTS="-t offline"
 			make editor-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
 			make crown-launcher-mingw-release64 MAKE_JOBS="${BUILD_JOBS}"
 
@@ -218,6 +218,7 @@ if [ "${PLATFORM}" = "linux" ] || [ "${PLATFORM}" = "windows" ]; then
 		mv    "${PARTIALPACKAGE}"/docs/html "${PARTIALPACKAGE}"/html
 		rm -r "${PARTIALPACKAGE}"/docs
 		mv    "${PARTIALPACKAGE}"/html "${PARTIALPACKAGE}"/docs
+		rm -f "${PARTIALPACKAGE}"/docs/{.buildinfo,objects.inv,_static/ogp_default_card.png}
 
 		if [ "${PLATFORM}" = "linux" ]; then
 			# Copy crown-launcher.

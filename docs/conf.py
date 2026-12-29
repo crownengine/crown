@@ -112,6 +112,12 @@ html_theme_options = {
 	'analytics_anonymize_ip': True
 }
 
+if tags.has('offline'):
+	extensions.remove('sphinx_sitemap')
+	extensions.remove('sphinxext.opengraph')
+	html_baseurl = ''
+	del html_theme_options['analytics_id']
+
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
