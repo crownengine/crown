@@ -188,9 +188,10 @@ mkdir -p "${APPDIR}/usr/share/glib-2.0/schemas"
 cp "${SCHEMAS_DIR}"/org.gtk.Settings.*.gschema.xml "${APPDIR}/usr/share/glib-2.0/schemas"
 "${GTK3_ROOT}/bin/glib-compile-schemas" --strict "${APPDIR}/usr/share/glib-2.0/schemas"
 
-# Query loaders at launch to produce caches containing the current mount path.
-for tool in gdk-pixbuf-query-loaders gtk-query-immodules-3.0; do
-	path=$(find "${GTK3_ROOT}/bin" "${GTK_LIBDIR}" -name "${tool}" -type f -print -quit)
+# Stage the GTK loader tools and GIO desktop launcher.
+for tool in gdk-pixbuf-query-loaders gtk-query-immodules-3.0 gio-launch-desktop; do
+	path=$(find "${GTK3_ROOT}/bin" "${GTK_LIBDIR}" "${GTK3_ROOT}/libexec" \
+		-name "${tool}" -type f -print -quit)
 	if [ -z "${path}" ]; then
 		echo "Missing ${tool} in ${GTK3_ROOT}." >&2
 		exit 1
