@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 <meta content="Command-line options and examples for the Crown runtime and editor." name="description" />
 
-    <meta property="article:modified_time" content="2026-12-28T11:06:17+00:00" /><meta property="og:title" content="Command line" />
+    <meta property="article:modified_time" content="2026-12-29T10:38:46+00:00" /><meta property="og:title" content="Command line" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/reference/command_line.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -192,19 +192,19 @@ variable to point to the absolute path of Crown’s installation directory:</p>
 <section id="examples">
 <h2>Examples<a class="headerlink" href="#examples" title="Permalink to this headline">¶</a></h2>
 <p>Compile and run the project <code class="docutils literal notranslate"><span class="pre">/home/user/crown/samples/01-physics</span></code> using a mapped <code class="docutils literal notranslate"><span class="pre">core</span></code> folder:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>./crown-launcher runtime --compile --continue --source-dir $CROWN/samples/01-physics --map-source-dir core $CROWN/samples
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">./</span><span class="n">crown</span><span class="o">-</span><span class="n">launcher</span> <span class="n">runtime</span> <span class="o">--</span><span class="nb">compile</span> <span class="o">--</span><span class="k">continue</span> <span class="o">--</span><span class="n">source</span><span class="o">-</span><span class="nb">dir</span> <span class="s2">&quot;$CROWN/samples/01-physics&quot;</span> <span class="o">--</span><span class="nb">map</span><span class="o">-</span><span class="n">source</span><span class="o">-</span><span class="nb">dir</span> <span class="n">core</span> <span class="s2">&quot;$CROWN&quot;</span>
 </pre></div>
 </div>
 <p>Compile a “bundled” version of the project:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>./crown-launcher runtime --compile --bundle --source-dir $CROWN/samples/01-physics --map-source-dir core $CROWN/samples
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">./</span><span class="n">crown</span><span class="o">-</span><span class="n">launcher</span> <span class="n">runtime</span> <span class="o">--</span><span class="nb">compile</span> <span class="o">--</span><span class="n">bundle</span> <span class="o">--</span><span class="n">source</span><span class="o">-</span><span class="nb">dir</span> <span class="s2">&quot;$CROWN/samples/01-physics&quot;</span> <span class="o">--</span><span class="nb">map</span><span class="o">-</span><span class="n">source</span><span class="o">-</span><span class="nb">dir</span> <span class="n">core</span> <span class="s2">&quot;$CROWN&quot;</span>
 </pre></div>
 </div>
-<p>Run the project from bundled data:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>./crown-launcher runtime --data-dir $CROWN/samples/01-physics_linux
+<p>Run the project from bundled data on Linux:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">./</span><span class="n">crown</span><span class="o">-</span><span class="n">launcher</span> <span class="n">runtime</span> <span class="o">--</span><span class="n">bundle</span><span class="o">-</span><span class="nb">dir</span> <span class="s2">&quot;$CROWN/samples/01-physics_bundle_linux&quot;</span>
 </pre></div>
 </div>
 <p>Customize the data directory name:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>./crown-launcher runtime --compile --data-dir $CROWN/samples/01-physics_custom --source-dir $CROWN/samples/01-physics --map-source-dir core $CROWN/samples
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">./</span><span class="n">crown</span><span class="o">-</span><span class="n">launcher</span> <span class="n">runtime</span> <span class="o">--</span><span class="nb">compile</span> <span class="o">--</span><span class="n">data</span><span class="o">-</span><span class="nb">dir</span> <span class="s2">&quot;$CROWN/samples/01-physics_custom&quot;</span> <span class="o">--</span><span class="n">source</span><span class="o">-</span><span class="nb">dir</span> <span class="s2">&quot;$CROWN/samples/01-physics&quot;</span> <span class="o">--</span><span class="nb">map</span><span class="o">-</span><span class="n">source</span><span class="o">-</span><span class="nb">dir</span> <span class="n">core</span> <span class="s2">&quot;$CROWN&quot;</span>
 </pre></div>
 </div>
 <p>Open a project in the editor:</p>
@@ -377,7 +377,7 @@ Possible values for &lt;config&gt; are:</p>
 <dt><code class="docutils literal notranslate"><span class="pre">--arch</span> <span class="pre">&lt;arch&gt;</span></code></dt><dd><p>Android or HTML5 architecture.
 Possible values for &lt;arch&gt;:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">arm</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">arm</span></code> (Linux hosts only)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">arm64</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">wasm</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">wasm64</span></code></p></li>
@@ -421,7 +421,7 @@ Possible values for &lt;arch&gt;:</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 28, 2026.
+      <span class="lastupdated">Last updated on Dec 29, 2026.
       </span></p>
   </div>
 

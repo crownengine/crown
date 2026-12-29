@@ -71,6 +71,10 @@ Changelog
 * Tools: hide glTF buffer files in the project browser.
 * Tools: FBX import now skips area and volume lights and preserves their transforms and children.
 * Tools: fixed distorted compass axes when the camera is far from the world origin.
+* Tools: Windows: fixed development builds failing to start after deployment.
+* Tools: HTML5: fixed missing source maps in debug and development deployments.
+* Tools: Windows: fixed ``--deploy`` accepting Android ARMv7-A targets.
+* Tools: Windows: fixed AVIF and HEIF image loader errors.
 * Runtime: HTML5: fixed ``Window.show_cursor()`` having no effect.
 * Runtime: fixed ``Gui`` drawing depth not being honored in some cases.
 * Runtime: Linux: fix a Window-related race at shutdown.
@@ -111,6 +115,7 @@ Changelog
 * Data Compiler: fixed uninitialized bytes in compiled level sound data.
 * Data Compiler: fixed compilation errors caused by previously imported area and volume lights.
 * Samples: fixed a crash on startup in the joypad sample.
+* Docs: added licenses and third-party notices to binary packages.
 
 .. _v0.65.0:
 
