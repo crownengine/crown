@@ -24,6 +24,10 @@ merge_and_compress () {
 	for mp in $MASTER_PLATFORMS; do
 		# Merge target platforms into master ones.
 		for tp in $TARGET_PLATFORMS; do
+			case "${mp}:${tp}" in
+			linux-x64:windows-x32|windows-x64:android-arm) continue ;;
+			esac
+
 			cp -r "${PARTIAL_PKG}-${tp}"/* "${PARTIAL_PKG}-${mp}"
 		done
 
