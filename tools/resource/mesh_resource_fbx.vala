@@ -450,6 +450,7 @@ public class FBXImporter
 			}
 		}
 
+		Guid?[] old_children = MeshResource.imported_children(unit);
 		db.set_name(unit_id, editor_name);
 		// editor.import_path is importer-owned metadata, not a filesystem path.
 		// It identifies the source node in the imported hierarchy so reimport
@@ -462,7 +463,6 @@ public class FBXImporter
 		// Reuse only children that existed before this import, and assign each
 		// existing child to at most one imported node.
 		GLib.GenericSet<Guid?> matched_children = new GLib.GenericSet<Guid?>(Guid.hash_func, Guid.equal_func);
-		Guid?[] old_children = db.get_set(unit_id, "children");
 		GLib.HashTable<string, GLib.Queue<Guid?>> old_children_by_import_path = new GLib.HashTable<string, GLib.Queue<Guid?>>(GLib.str_hash, GLib.str_equal);
 		GLib.HashTable<string, GLib.Queue<Guid?>> old_children_by_name = new GLib.HashTable<string, GLib.Queue<Guid?>>(GLib.str_hash, GLib.str_equal);
 		foreach (Guid? child_id in old_children) {
@@ -536,6 +536,8 @@ public class FBXImporter
 				);
 		}
 
+		MeshResource.remove_unmatched_children(unit, old_children, matched_children);
+
 		if (options.import_lods) {
 			// Use LOD groups authored in the FBX file.
 			for (size_t gi = 0; gi < scene.lod_groups.data.length; ++gi) {
@@ -572,8 +574,10 @@ public class FBXImporter
 				}
 			}
 
-			if (scene.lod_groups.data.length > 0)
+			if (scene.lod_groups.data.length > 0) {
+				MeshResource.remove_stale_lod_group(unit);
 				return;
+			}
 
 			// Fall back to sibling meshes named *_LOD<n>.
 			for (int i = 0; i < child_unit_ids.length; ++i) {
@@ -641,14 +645,9 @@ public class FBXImporter
 				}
 				return;
 			}
+			MeshResource.remove_stale_lod_group(unit);
 		} else {
-			Guid component_id;
-			if (unit.has_component(out component_id, OBJECT_TYPE_LOD_GROUP) && db.owner(component_id) == unit_id) {
-				Value? components = db.get_property(unit_id, "components");
-				if (components != null)
-					((GLib.GenericSet<Guid?>)components).remove(component_id);
-				db.destroy(component_id);
-			}
+			MeshResource.remove_owned_component(unit, OBJECT_TYPE_LOD_GROUP);
 		}
 	}
 

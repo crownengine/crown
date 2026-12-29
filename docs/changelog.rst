@@ -13,6 +13,7 @@ Changelog
 * Tools: HTML5: fixed missing source maps in debug and development deployments.
 * Tools: Windows: fixed ``--deploy`` accepting Android ARMv7-A targets.
 * Tools: Windows: fixed AVIF and HEIF image loader errors.
+* Tools: fixed compilation errors when re-importing a mesh after removing nodes from the source file.
 * Runtime: fixed skydome distortion when the camera is far from the world origin.
 
 .. _v0.65.10:
