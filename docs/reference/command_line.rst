@@ -247,7 +247,7 @@ Editor Options
     Android architecture.
     Possible values for <arch>:
 
-    * ``arm``
+    * ``arm`` (Linux hosts only)
     * ``arm64``
 
 ``--app-id <id>``

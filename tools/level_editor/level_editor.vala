@@ -998,7 +998,7 @@ public struct CommandLineOptions
 			+ "  --app-title <title>              Application title.\n"
 			+ "  --force                          Overwrite an existing package directory.\n"
 			+ "  --arch <arch>                    Android architecture.\n"
-			+ "      arm\n"
+			+ (can_build_32bit_arm ? "      arm\n" : "")
 			+ "      arm64\n"
 			+ "  --app-id <id>                    Android application identifier.\n"
 			+ "  --app-version-code <number>      Android version code.\n"
@@ -1260,6 +1260,10 @@ public struct CommandLineOptions
 			if (option_deploy_arch != null) {
 				switch (option_deploy_arch) {
 				case "arm":
+					if (deploy.platform == TargetPlatform.ANDROID && !can_build_32bit_arm) {
+						error = "Android ARMv7-A deployments are not supported on Windows.";
+						return false;
+					}
 					deploy.arch = TargetArch.ARM;
 					break;
 				case "arm64":
