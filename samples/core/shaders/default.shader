@@ -489,10 +489,8 @@ bgfx_shaders = {
 
 			void main()
 			{
-				vec4 world_pos = mul(mul(u_persp, u_modelView), vec4(a_position, 1.0));
-				world_pos.z = world_pos.w; // Project to far plane.
-
-				gl_Position = world_pos;
+				vec4 clip_pos = mul(mul(u_persp, u_modelView), vec4(a_position, 0.0));
+				gl_Position = clip_pos.xyww; // Project to far plane.
 				v_texcoord0 = a_texcoord0;
 			}
 		"""

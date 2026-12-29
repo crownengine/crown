@@ -279,10 +279,19 @@ UnitId World::spawn_empty_unit()
 	return unit;
 }
 
+static void setup_skydome(World &w)
+{
+	RenderWorld::MeshManager &mm = w._render_world->_mesh_manager;
+	const u32 mesh_i = mm.index(mm.mesh(w._skydome_unit));
+	mm._data.flags[mesh_i] |= RenderableFlags::SKIP_CULLING;
+}
+
 UnitId World::spawn_skydome(StringId64 skydome_name)
 {
-	if (!_skydome_unit.is_valid())
+	if (!_skydome_unit.is_valid()) {
 		_skydome_unit = spawn_unit(skydome_name);
+		setup_skydome(*this);
+	}
 
 	return _skydome_unit;
 }
@@ -1133,6 +1142,8 @@ void World::reload_units(const UnitResource *old_unit, const UnitResource *new_u
 				, rot
 				, scl
 				);
+			if (_units[i] == _skydome_unit)
+				setup_skydome(*this);
 			_unit_resources[i] = new_unit;
 		}
 	}

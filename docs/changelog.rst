@@ -6,6 +6,10 @@ Changelog
 :ref:`0.65.11 --- DD MMM YYYY <v0.65.11>`
 -----------------------------------------
 
+**Fixes**
+
+* Runtime: fixed skydome distortion when the camera is far from the world origin.
+
 .. _v0.65.10:
 
 :ref:`0.65.10 --- 23 Dec 2026 <v0.65.10>`
