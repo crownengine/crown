@@ -190,6 +190,7 @@ find build -iname 'obj'               \
 	-o -iname     'bimg-*'            \
 	-o -iname     'bullet-*'          \
 	-o -iname     'bx-*'              \
+	-o -iname     'luac-release*'     \
 	| tr '\n' '\0'                    \
 	| xargs -0 -n1 rm -rf
 
