@@ -12,6 +12,7 @@ Changelog
 * Tools: Windows: fixed development builds failing to start after deployment.
 * Tools: HTML5: fixed missing source maps in debug and development deployments.
 * Tools: Windows: fixed ``--deploy`` accepting Android ARMv7-A targets.
+* Tools: Windows: fixed AVIF and HEIF image loader errors.
 * Runtime: fixed skydome distortion when the camera is far from the world origin.
 
 .. _v0.65.10:
