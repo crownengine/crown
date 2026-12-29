@@ -725,17 +725,17 @@ function PlaceTool:mouse_up(x, y)
 
 	self:destroy_placeable()
 
-	local level_object = nil
+	local guid = Device.guid()
+	local pos = self:position()
+	local level_object
 	if self._placeable_type == "unit" then
-		local guid = Device.guid()
-		level_object = LevelEditor:spawn_unit(guid, self._placeable_name, self:position())
-		level_object:send()
+		level_object = LevelEditor:spawn_unit(guid, self._placeable_name, pos)
 	elseif self._placeable_type == "sound" then
-		local guid = Device.guid()
-		level_object = LevelEditor:spawn_sound(guid, nil, self:position(), Quaternion.identity(), 10.0, 1.0, false)
-		level_object:send()
+		local rot = Quaternion.identity()
+		level_object = LevelEditor:spawn_sound(guid, nil, pos, rot, 10.0, 1.0, false)
 	end
 
+	level_object:send()
 	LevelEditor._selection:clear()
 	LevelEditor._selection:add(level_object:id())
 	LevelEditor._selection:send()
