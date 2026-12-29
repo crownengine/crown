@@ -1,7 +1,7 @@
 -- Copyright (c) 2012-2026 Daniele Bartolini et al.
 -- SPDX-License-Identifier: MIT
 
-require "core/editors/level_editor/camera"
+require "core/editors/viewport"
 require "core/editors/sound"
 require "core/editors/unit"
 require "core/lua/class"
@@ -1495,8 +1495,6 @@ function ScaleTool:drag_offset(x, y)
 	return scale
 end
 
-LevelEditor = LevelEditor or {}
-
 function LevelEditor:init()
 	self._world = Device.create_world()
 	World.disable_unit_callbacks(self._world)
@@ -1505,8 +1503,7 @@ function LevelEditor:init()
 	self._sg = World.scene_graph(self._world)
 	self._lines_no_depth = World.create_debug_line(self._world, false)
 	self._lines = World.create_debug_line(self._world, true)
-	self._camera = Camera(self._world, World.spawn_unit(self._world, "core/units/camera"))
-	self._mouse = { x = 0, y = 0, x_last = 0, y_last = 0, button = { left = false, middle = false, right = false }, wheel = { delta = 0 }}
+	self:init_camera()
 	self._keyboard = { ctrl = false, shift = false, alt = false }
 	self._grid = { size = 1 }
 	self._rotation_snap = 15.0 * math.pi / 180.0
@@ -1527,16 +1524,6 @@ function LevelEditor:init()
 	self.scale_tool = ScaleTool()
 	self.tool = self.move_tool
 	self.debug = false
-
-	-- Adjust camera position and orientation.
-	local pos = Vector3(20, -20, 20)
-	local zero_pos = Vector3.zero() - pos
-	local len = math.abs(Vector3.length(zero_pos))
-	local dir = Vector3.normalize(zero_pos)
-	self._camera._target_distance = len
-	local tr = SceneGraph.instance(self._sg, self._camera:unit())
-	SceneGraph.set_local_rotation(self._sg, tr, Quaternion.look(dir))
-	SceneGraph.set_local_position(self._sg, tr, pos)
 end
 
 function LevelEditor:update(dt)
@@ -1546,14 +1533,7 @@ function LevelEditor:update(dt)
 		draw_world_origin_grid(self._lines, 10, self._grid.size)
 	end
 
-	self._mouse.dx = self._mouse.x - self._mouse.x_last
-	self._mouse.dy = self._mouse.y - self._mouse.y_last
-	self._mouse.x_last = self._mouse.x
-	self._mouse.y_last = self._mouse.y
-
-	self._camera:mouse_wheel(self._mouse.wheel.delta)
-	self._camera:update(dt, self._mouse.x, self._mouse.y, self._mouse.dx, self._mouse.dy)
-
+	self:update_camera(dt)
 	self:draw_camera_compass()
 
 	if self._camera:is_idle() then
@@ -1561,10 +1541,6 @@ function LevelEditor:update(dt)
 	end
 	self.tool:update(dt, self._mouse.x, self._mouse.y)
 	World.update_render_transforms(self._world)
-
-	self._mouse.dx = 0
-	self._mouse.dy = 0
-	self._mouse.wheel.delta = 0
 
 	if self._camera:is_idle() and self.tool == self.place_tool then
 		local pos, dir = self._camera:camera_ray(self._mouse.x, self._mouse.y)
@@ -1592,58 +1568,6 @@ function LevelEditor:shutdown()
 	World.destroy_debug_line(self._world, self._lines)
 	World.destroy_debug_line(self._world, self._lines_no_depth)
 	Device.destroy_world(self._world)
-end
-
-function LevelEditor:reset()
-	LevelEditor:shutdown()
-	LevelEditor:init()
-end
-
-function LevelEditor:set_mouse_state(x, y, left, middle, right)
-	local resol_x, resol_y = Device.resolution()
-	self._mouse.x = x
-	self._mouse.y = resol_y - y
-	self._mouse.left = left
-	self._mouse.middle = middle
-	self._mouse.right = right
-end
-
-function LevelEditor:mouse_wheel(delta)
-	self._mouse.wheel.delta = self._mouse.wheel.delta + delta;
-end
-
-function LevelEditor:mouse_down(x, y)
-	local resol_x, resol_y = Device.resolution()
-	if self._camera:is_idle() then
-		self.tool:mouse_down(x, resol_y - y)
-	end
-end
-
-function LevelEditor:mouse_up(x, y)
-	local resol_x, resol_y = Device.resolution()
-	if self._camera:is_idle() then
-		self.tool:mouse_up(x, resol_y - y)
-	end
-end
-
-function LevelEditor:key_down(key)
-	if (key == "w") then self._keyboard.wkey = true end
-	if (key == "a") then self._keyboard.akey = true end
-	if (key == "s") then self._keyboard.skey = true end
-	if (key == "d") then self._keyboard.dkey = true end
-	if (key == "ctrl_left") then self._keyboard.ctrl = true end
-	if (key == "shift_left") then self._keyboard.shift = true end
-	if (key == "alt_left") then self._keyboard.alt = true end
-end
-
-function LevelEditor:key_up(key)
-	if (key == "w") then self._keyboard.wkey = false end
-	if (key == "a") then self._keyboard.akey = false end
-	if (key == "s") then self._keyboard.skey = false end
-	if (key == "d") then self._keyboard.dkey = false end
-	if (key == "ctrl_left") then self._keyboard.ctrl = false end
-	if (key == "shift_left") then self._keyboard.shift = false end
-	if (key == "alt_left") then self._keyboard.alt = false end
 end
 
 function LevelEditor:camera()
@@ -1684,14 +1608,6 @@ end
 
 function LevelEditor:enable_snap_to_grid(enabled)
 	self._snap_to_grid = enabled
-end
-
-function LevelEditor:enable_debug_render_world(enabled)
-	RenderWorld.enable_debug_drawing(self._rw, enabled)
-end
-
-function LevelEditor:enable_debug_physics_world(enabled)
-	PhysicsWorld.enable_debug_drawing(self._pw, enabled)
 end
 
 function LevelEditor:enable_actor_debug_drawing(enabled)
@@ -1782,10 +1698,6 @@ function LevelEditor:spawn_empty_unit(id)
 	local unit_box = UnitBox(self._world, id, unit, nil)
 	self._objects[id] = unit_box
 	return unit_box
-end
-
-function LevelEditor:spawn_skydome(name)
-	World.spawn_skydome(self._world, name)
 end
 
 function LevelEditor:spawn_sound(id, name, pos, rot, range, volume, loop)
@@ -2187,42 +2099,6 @@ function LevelEditor:destroy(id)
 	self._objects[id] = nil
 	self._selection:remove(id)
 	self._selection:send()
-end
-
-function LevelEditor:camera_view_perspective()
-	self._camera:set_perspective()
-end
-
-function LevelEditor:camera_view_front()
-	self._camera:set_orthographic(Vector3.forward(), Vector3.up())
-end
-
-function LevelEditor:camera_view_back()
-	self._camera:set_orthographic(Vector3.backward(), Vector3.up())
-end
-
-function LevelEditor:camera_view_right()
-	self._camera:set_orthographic(Vector3.left(), Vector3.up())
-end
-
-function LevelEditor:camera_view_left()
-	self._camera:set_orthographic(Vector3.right(), Vector3.up())
-end
-
-function LevelEditor:camera_view_top()
-	self._camera:set_orthographic(Vector3.down(), Vector3.forward())
-end
-
-function LevelEditor:camera_view_bottom()
-	self._camera:set_orthographic(Vector3.up(), Vector3.forward())
-end
-
-function LevelEditor:camera_drag_start(mode)
-	self._camera:set_mode(mode, self._mouse.x, self._mouse.y)
-end
-
-function LevelEditor:camera_drag_start_relative(mode)
-	self._camera:set_mode(mode, 0, 0)
 end
 
 function LevelEditor:align_to_camera_view()
