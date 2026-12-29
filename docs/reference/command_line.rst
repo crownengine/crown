@@ -266,7 +266,7 @@ Editor Options
     Android or HTML5 architecture.
     Possible values for <arch>:
 
-    * ``arm``
+    * ``arm`` (Linux hosts only)
     * ``arm64``
     * ``wasm``
     * ``wasm64``
