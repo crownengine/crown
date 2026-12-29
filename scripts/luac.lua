@@ -23,3 +23,5 @@ project "luac"
 	files {
 		LUA_DIR .. "src/luac.c",
 	}
+
+	strip()
