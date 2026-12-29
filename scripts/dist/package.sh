@@ -157,7 +157,8 @@ elif [ "${PLATFORM}" = "windows" ]; then
 			PIXBUF=lib/gdk-pixbuf-2.0/2.10.0
 			mkdir -p "${DEST}/${PIXBUF}/loaders"
 			cp "${MINGW}/${PIXBUF}"/loaders/*pixbufloader*.dll "${DEST}/${PIXBUF}/loaders"
-			cp "${MINGW}/${PIXBUF}/loaders.cache" "${DEST}/${PIXBUF}"
+			rm -f "${DEST}/${PIXBUF}"/loaders/libpixbufloader-{avif,heif}.dll
+			"${DEST}/bin/gdk-pixbuf-query-loaders.exe" > "${DEST}/${PIXBUF}/loaders.cache"
 
 			# GLib schemas and icon themes.
 			mkdir -p "${DEST}/share/glib-2.0/schemas" "${DEST}/share/icons/Adwaita"
