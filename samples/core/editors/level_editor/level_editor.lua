@@ -2341,34 +2341,42 @@ function LevelEditor:frame_objects(ids, direction)
 	end
 end
 
+local function compass_tips(origin, x, y, depth, axis_len, perspective)
+	local pos_len = axis_len / (1 + depth * perspective)
+	local neg_len = axis_len / (1 - depth * perspective)
+	return origin + Vector3(x * pos_len, y * pos_len, depth)
+		, origin - Vector3(x * neg_len, y * neg_len, depth)
+end
+
 function LevelEditor:draw_camera_compass()
 	-- Draw origin axes.
-	local camera = self._camera:camera()
-	local camera_pose = self._camera:local_pose()
-	local camera_position = Matrix4x4.translation(camera_pose)
-	local camera_forward = Matrix4x4.y(camera_pose)
+	local pose = self._camera:local_pose()
+	local right = Matrix4x4.x(pose)
+	local forward = Matrix4x4.y(pose)
+	local up = Matrix4x4.z(pose)
 	local axis_len = 40
 	local axis_tip_radius = 8
 	local gizmo_margin_right = 8
-	local len = self._camera:screen_length_to_world_length(camera_position + camera_forward, axis_len)
-	local x_screen = World.camera_world_to_screen(self._world, camera, camera_position + camera_forward + len*Vector3(1, 0, 0))
-	local y_screen = World.camera_world_to_screen(self._world, camera, camera_position + camera_forward + len*Vector3(0, 1, 0))
-	local z_screen = World.camera_world_to_screen(self._world, camera, camera_position + camera_forward + len*Vector3(0, 0, 1))
-	local o_screen = World.camera_world_to_screen(self._world, camera, camera_position + camera_forward)
-	local neg_x_screen = World.camera_world_to_screen(self._world, camera, camera_position + camera_forward + len*Vector3(-1, 0, 0))
-	local neg_y_screen = World.camera_world_to_screen(self._world, camera, camera_position + camera_forward + len*Vector3(0, -1, 0))
-	local neg_z_screen = World.camera_world_to_screen(self._world, camera, camera_position + camera_forward + len*Vector3(0, 0, -1))
 	local resol_x, resol_y = Device.resolution()
-	local gizmo_origin_x = resol_x * 0.5 - (axis_len + axis_tip_radius + gizmo_margin_right)
-	local gizmo_origin_y = resol_y * 0.5 - (axis_len + axis_tip_radius + gizmo_margin_right)
-	local screen_translation = Vector2(gizmo_origin_x, gizmo_origin_y)
+	local margin = axis_len + axis_tip_radius + gizmo_margin_right
+	local origin = Vector2(resol_x - margin, resol_y - margin)
 
-	local x_axis_alpha = math.max(0.6, 1 - (1 + Vector3.dot(Vector3(1, 0, 0), camera_forward)) * 0.5)
-	local y_axis_alpha = math.max(0.6, 1 - (1 + Vector3.dot(Vector3(0, 1, 0), camera_forward)) * 0.5)
-	local z_axis_alpha = math.max(0.6, 1 - (1 + Vector3.dot(Vector3(0, 0, 1), camera_forward)) * 0.5)
-	local neg_x_axis_alpha = math.max(0.4, 1 - (1 + Vector3.dot(Vector3(-1, 0, 0), camera_forward)) * 0.5)
-	local neg_y_axis_alpha = math.max(0.4, 1 - (1 + Vector3.dot(Vector3(0, -1, 0), camera_forward)) * 0.5)
-	local neg_z_axis_alpha = math.max(0.4, 1 - (1 + Vector3.dot(Vector3(0, 0, -1), camera_forward)) * 0.5)
+	local perspective = 0
+	if not self._camera:is_orthographic() then
+		local fov = World.camera_fov(self._world, self._camera:camera())
+		perspective = axis_len * 2 * math.tan(fov * 0.5) / resol_y
+	end
+
+	local x_tip, neg_x_tip = compass_tips(origin, right.x, up.x, forward.x, axis_len, perspective)
+	local y_tip, neg_y_tip = compass_tips(origin, right.y, up.y, forward.y, axis_len, perspective)
+	local z_tip, neg_z_tip = compass_tips(origin, right.z, up.z, forward.z, axis_len, perspective)
+
+	local x_axis_alpha = math.max(0.6, (1 - forward.x) * 0.5)
+	local y_axis_alpha = math.max(0.6, (1 - forward.y) * 0.5)
+	local z_axis_alpha = math.max(0.6, (1 - forward.z) * 0.5)
+	local neg_x_axis_alpha = math.max(0.4, (1 + forward.x) * 0.5)
+	local neg_y_axis_alpha = math.max(0.4, (1 + forward.y) * 0.5)
+	local neg_z_axis_alpha = math.max(0.4, (1 + forward.z) * 0.5)
 
 	function draw_circle(gui, center, radius, color)
 		local segments = 36
@@ -2398,17 +2406,24 @@ function LevelEditor:draw_camera_compass()
 	local neg_z_axis_color = Color4.lerp_alpha(Colors.axis_z(), neg_z_axis_alpha)
 
 	-- Draw tips.
-	draw_circle(self._screen_gui, x_screen + screen_translation, axis_tip_radius, x_axis_color)
-	draw_circle(self._screen_gui, y_screen + screen_translation, axis_tip_radius, y_axis_color)
-	draw_circle(self._screen_gui, z_screen + screen_translation, axis_tip_radius, z_axis_color)
-	draw_circle(self._screen_gui, neg_x_screen + screen_translation, axis_tip_radius, neg_x_axis_color)
-	draw_circle(self._screen_gui, neg_y_screen + screen_translation, axis_tip_radius, neg_y_axis_color)
-	draw_circle(self._screen_gui, neg_z_screen + screen_translation, axis_tip_radius, neg_z_axis_color)
+	draw_circle(self._screen_gui, x_tip, axis_tip_radius, x_axis_color)
+	draw_circle(self._screen_gui, y_tip, axis_tip_radius, y_axis_color)
+	draw_circle(self._screen_gui, z_tip, axis_tip_radius, z_axis_color)
+	draw_circle(self._screen_gui, neg_x_tip, axis_tip_radius, neg_x_axis_color)
+	draw_circle(self._screen_gui, neg_y_tip, axis_tip_radius, neg_y_axis_color)
+	draw_circle(self._screen_gui, neg_z_tip, axis_tip_radius, neg_z_axis_color)
 
-	function draw_segment(gui, a, b, depth, color)
+	function draw_segment(gui, a, b, radius, color)
 		local thickness = 1
-		local ab_segment = a - b
-		local ab_normal = Vector3.normalize(Vector2(ab_segment.y, -ab_segment.x))
+		local depth = b.z
+		local ab_segment = Vector2(a.x - b.x, a.y - b.y)
+		local length = Vector3.length(ab_segment)
+		if length <= radius then
+			return
+		end
+
+		b = b + ab_segment * (radius / length)
+		local ab_normal = Vector2(ab_segment.y, -ab_segment.x) * (1 / length)
 
 		-- Draw segment top-half.
 		Gui.triangle(gui
@@ -2429,28 +2444,13 @@ function LevelEditor:draw_camera_compass()
 	end
 
 	-- Draw axes.
-	draw_segment(self._screen_gui
-		, o_screen + screen_translation
-		, x_screen + screen_translation + Vector3.normalize(o_screen - x_screen) * axis_tip_radius
-		, x_screen.z
-		, x_axis_color
-		)
-	draw_segment(self._screen_gui
-		, o_screen + screen_translation
-		, y_screen + screen_translation + Vector3.normalize(o_screen - y_screen) * axis_tip_radius
-		, y_screen.z
-		, y_axis_color
-		)
-	draw_segment(self._screen_gui
-		, o_screen + screen_translation
-		, z_screen + screen_translation + Vector3.normalize(o_screen - z_screen) * axis_tip_radius
-		, z_screen.z
-		, z_axis_color
-		)
+	draw_segment(self._screen_gui, origin, x_tip, axis_tip_radius, x_axis_color)
+	draw_segment(self._screen_gui, origin, y_tip, axis_tip_radius, y_axis_color)
+	draw_segment(self._screen_gui, origin, z_tip, axis_tip_radius, z_axis_color)
 
 	-- Draw labels.
 	Gui.text(self._screen_gui
-		, x_screen + screen_translation - Vector2(axis_tip_radius * 0.5, axis_tip_radius * 0.5)
+		, x_tip - Vector2(axis_tip_radius * 0.5, axis_tip_radius * 0.5)
 		, 14
 		, "X"
 		, "core/game/hud/debug"
@@ -2458,7 +2458,7 @@ function LevelEditor:draw_camera_compass()
 		, Color4.black()
 		)
 	Gui.text(self._screen_gui
-		, y_screen + screen_translation - Vector2(axis_tip_radius * 0.5, axis_tip_radius * 0.5)
+		, y_tip - Vector2(axis_tip_radius * 0.5, axis_tip_radius * 0.5)
 		, 14
 		, "Y"
 		, "core/game/hud/debug"
@@ -2466,7 +2466,7 @@ function LevelEditor:draw_camera_compass()
 		, Color4.black()
 		)
 	Gui.text(self._screen_gui
-		, z_screen + screen_translation - Vector2(axis_tip_radius * 0.5, axis_tip_radius * 0.5)
+		, z_tip - Vector2(axis_tip_radius * 0.5, axis_tip_radius * 0.5)
 		, 14
 		, "Z"
 		, "core/game/hud/debug"
