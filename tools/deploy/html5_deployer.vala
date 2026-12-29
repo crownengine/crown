@@ -153,6 +153,12 @@ public class HTML5Deployer
 			dst = File.new_for_path(runtime_name_dst + ".wasm");
 			src.copy(dst, FileCopyFlags.OVERWRITE);
 
+			if (config != TargetConfig.RELEASE) {
+				src = File.new_for_path(runtime_path_src + ".wasm.map");
+				dst = File.new_for_path(runtime_name_dst + ".wasm.map");
+				src.copy(dst, FileCopyFlags.OVERWRITE);
+			}
+
 			// Package bundle data with emscripten's file_packager.
 			args = new string[]
 			{

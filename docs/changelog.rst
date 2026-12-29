@@ -10,6 +10,7 @@ Changelog
 
 * Tools: fixed distorted compass axes when the camera is far from the world origin.
 * Tools: Windows: fixed development builds failing to start after deployment.
+* Tools: HTML5: fixed missing source maps in debug and development deployments.
 * Runtime: fixed skydome distortion when the camera is far from the world origin.
 
 .. _v0.65.10:
