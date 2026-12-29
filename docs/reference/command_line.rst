@@ -23,25 +23,25 @@ Compile and run the project ``/home/user/crown/samples/01-physics`` using a mapp
 
 .. code::
 
-	./crown-launcher runtime --compile --continue --source-dir $CROWN/samples/01-physics --map-source-dir core $CROWN/samples
+	./crown-launcher runtime --compile --continue --source-dir "$CROWN/samples/01-physics" --map-source-dir core "$CROWN"
 
 Compile a "bundled" version of the project:
 
 .. code::
 
-	./crown-launcher runtime --compile --bundle --source-dir $CROWN/samples/01-physics --map-source-dir core $CROWN/samples
+	./crown-launcher runtime --compile --bundle --source-dir "$CROWN/samples/01-physics" --map-source-dir core "$CROWN"
 
-Run the project from bundled data:
+Run the project from bundled data on Linux:
 
 .. code::
 
-	./crown-launcher runtime --data-dir $CROWN/samples/01-physics_linux
+	./crown-launcher runtime --bundle-dir "$CROWN/samples/01-physics_bundle_linux"
 
 Customize the data directory name:
 
 .. code::
 
-	./crown-launcher runtime --compile --data-dir $CROWN/samples/01-physics_custom --source-dir $CROWN/samples/01-physics --map-source-dir core $CROWN/samples
+	./crown-launcher runtime --compile --data-dir "$CROWN/samples/01-physics_custom" --source-dir "$CROWN/samples/01-physics" --map-source-dir core "$CROWN"
 
 Open a project in the editor:
 
