@@ -54,14 +54,14 @@ EM_JS(void, crown_js_resume_audio, (void), {
 EM_JS_DEPS(crown_js_resume_audio, "$AL");
 // code-format on
 
-template <typename Event>
+template<typename Event>
 static EM_BOOL resume_audio_callback(int event_type, const Event *event, void *user_data)
 {
 	CE_UNUSED_3(event_type, event, user_data);
 	crown_js_resume_audio();
 	return EM_EVENT_PROPAGATE;
 }
-#endif
+#endif // if CROWN_SOUND_OPENAL
 
 static void sample_gamepad_data(void *user_data)
 {
@@ -155,7 +155,6 @@ static void set_cursor_mode(void *user_data)
 			emscripten_exit_pointerlock();
 	}
 }
-
 
 // code-format off
 EM_JS(int, crown_js_is_firefox, (void), {
