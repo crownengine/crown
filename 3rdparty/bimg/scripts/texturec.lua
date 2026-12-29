@@ -45,3 +45,5 @@ project "texturec"
 		}
 
 	configuration {}
+
+	strip()
