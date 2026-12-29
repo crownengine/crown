@@ -202,8 +202,16 @@ mv build "${PARTIALPACKAGE}"/platforms
 
 if [ "${PLATFORM}" = "linux" ] || [ "${PLATFORM}" = "windows" ]; then
 	if [ "${ARCH}" = "x64" ]; then
+		# Copy licenses to package dir.
+		mkdir -p "${PARTIALPACKAGE}"/licenses
+		cp LICENSE       "${PARTIALPACKAGE}"
+		cp src/LICENSE   "${PARTIALPACKAGE}"/licenses/crown-runtime
+		cp tools/LICENSE "${PARTIALPACKAGE}"/licenses/crown-tools
+		find 3rdparty -type f \( -iname '*license*' -o -name COPYRIGHT \
+			-o -name COPYING -o -name FTL.TXT \) \
+			-exec cp --parents -t "${PARTIALPACKAGE}"/licenses {} +
+
 		# Copy exporters, samples etc. to package dir.
-		cp    LICENSE   "${PARTIALPACKAGE}"
 		cp -r exporters "${PARTIALPACKAGE}"
 		cp -r samples   "${PARTIALPACKAGE}"
 		mv    "${PARTIALPACKAGE}"/samples/core "${PARTIALPACKAGE}"

@@ -115,6 +115,7 @@ Changelog
 * Data Compiler: fixed uninitialized bytes in compiled level sound data.
 * Data Compiler: fixed compilation errors caused by previously imported area and volume lights.
 * Samples: fixed a crash on startup in the joypad sample.
+* Docs: added licenses and third-party notices to binary packages.
 
 .. _v0.65.0:
 
