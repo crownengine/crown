@@ -48,7 +48,7 @@ public class WindowsDeployer
 			GLib.File engine_exe_dst = File.new_for_path(Path.build_filename(package_path, exe_name + EXE_SUFFIX));
 			engine_exe_src.copy(engine_exe_dst, FileCopyFlags.OVERWRITE);
 
-			string openal_name = "openal-release.dll";
+			string openal_name = "openal-%s.dll".printf(deploy_config_name(config));
 			GLib.File openal_dll_src = File.new_for_path(openal_name);
 			GLib.File openal_dll_dst = File.new_for_path(Path.build_filename(package_path, openal_name));
 			openal_dll_src.copy(openal_dll_dst, FileCopyFlags.OVERWRITE);
