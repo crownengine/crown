@@ -142,12 +142,9 @@ elif [ "${PLATFORM}" = "windows" ]; then
 				| xargs -I{} cp "{}" "${DEST}/bin"
 
 			# GTK helpers and additional DLLs.
-			cp "${MINGW}"/bin/fc-{cache,cat,list,match,pattern,query,scan,validate}.exe \
-				"${MINGW}"/bin/gdbus.exe \
+			cp "${MINGW}"/bin/gdbus.exe \
 				"${MINGW}"/bin/gdk-pixbuf-query-loaders.exe \
 				"${MINGW}"/bin/gspawn-win64-helper{,-console}.exe \
-				"${MINGW}"/bin/gtk-query-immodules-3.0.exe \
-				"${MINGW}"/bin/gtk-update-icon-cache.exe \
 				"${MINGW}"/bin/liblzma-5.dll \
 				"${MINGW}"/bin/librsvg-2-2.dll \
 				"${MINGW}"/bin/libxml2-16.dll \
@@ -159,12 +156,13 @@ elif [ "${PLATFORM}" = "windows" ]; then
 			cp "${MINGW}/${PIXBUF}"/loaders/*pixbufloader*.dll "${DEST}/${PIXBUF}/loaders"
 			rm -f "${DEST}/${PIXBUF}"/loaders/libpixbufloader-{avif,heif}.dll
 			"${DEST}/bin/gdk-pixbuf-query-loaders.exe" > "${DEST}/${PIXBUF}/loaders.cache"
+			rm "${DEST}/bin/gdk-pixbuf-query-loaders.exe"
 
 			# GLib schemas and icon themes.
-			mkdir -p "${DEST}/share/glib-2.0/schemas" "${DEST}/share/icons/Adwaita"
+			mkdir -p "${DEST}/share/glib-2.0/schemas" "${DEST}"/share/icons/{Adwaita,hicolor}
 			cp "${MINGW}/share/glib-2.0/schemas/gschemas.compiled" "${DEST}/share/glib-2.0/schemas"
 			cp -r "${MINGW}"/share/icons/Adwaita/{icon-theme.cache,index.theme,scalable,symbolic,cursors} "${DEST}/share/icons/Adwaita"
-			cp -r "${MINGW}/share/icons/hicolor" "${DEST}/share/icons"
+			cp "${MINGW}/share/icons/hicolor/index.theme" "${DEST}/share/icons/hicolor"
 		UCRT64
 
 		mv build/mingw64 build/windows64 # Rename mingw* to windows*.
