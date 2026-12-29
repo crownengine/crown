@@ -70,6 +70,7 @@ Changelog
 * Tools: fixed Android APKs failing to install on newer Android versions.
 * Tools: hide glTF buffer files in the project browser.
 * Tools: FBX import now skips area and volume lights and preserves their transforms and children.
+* Tools: fixed distorted compass axes when the camera is far from the world origin.
 * Runtime: HTML5: fixed ``Window.show_cursor()`` having no effect.
 * Runtime: fixed ``Gui`` drawing depth not being honored in some cases.
 * Runtime: Linux: fix a Window-related race at shutdown.
