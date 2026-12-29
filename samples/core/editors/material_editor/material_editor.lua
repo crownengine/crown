@@ -30,20 +30,8 @@ function LevelEditor:init()
 	RenderWorld.global_lighting_set_ambient_color(self._rw, Color4(26, 26, 26, 255))
 end
 
-function LevelEditor:reset()
-	if self._unit then
-		self._unit:destroy()
-		self._unit = nil
-		World.update(self._world, 0)
-		Device.scoped_autoload_end()
-	end
-	self._material_name = nil
-	self._library_name = nil
-	self._unit_name = nil
-end
-
 function LevelEditor:shutdown()
-	self:reset()
+	self:set_material(nil)
 	Device.destroy_world(self._world)
 end
 
@@ -67,12 +55,21 @@ function LevelEditor:set_material(name, library, unit_name)
 	if self._material_name == name and self._library_name == library and self._unit_name == unit_name then
 		return
 	end
-	self:reset()
-	Device.scoped_autoload_begin()
-	self._unit = UnitBox(self._world, Device.guid(), World.spawn_unit(self._world, unit_name), unit_name)
+
+	if self._unit then
+		self._unit:destroy()
+		self._unit = nil
+		World.update(self._world, 0)
+		Device.scoped_autoload_end()
+	end
+
 	self._material_name = name
 	self._library_name = library
 	self._unit_name = unit_name
+	if name == nil then return end
+
+	Device.scoped_autoload_begin()
+	self._unit = UnitBox(self._world, Device.guid(), World.spawn_unit(self._world, unit_name), unit_name)
 	local mesh = RenderWorld.mesh_instance(self._rw, self._unit:unit_id())
 	RenderWorld.mesh_set_material(self._rw, mesh, name)
 	self:frame_objects()
