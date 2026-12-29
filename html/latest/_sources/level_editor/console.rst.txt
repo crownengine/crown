@@ -1,3 +1,6 @@
+.. meta::
+    :description: View debug messages and run Lua code from Crown's Level Editor Console.
+
 =======
 Console
 =======

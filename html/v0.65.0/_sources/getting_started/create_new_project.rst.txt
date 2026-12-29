@@ -1,3 +1,6 @@
+.. meta::
+    :description: Start a new Crown project from scratch or from a template.
+
 .. _create_new_project:
 
 ======================

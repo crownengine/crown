@@ -1,3 +1,6 @@
+.. meta::
+    :description: Open and edit a unit prefab in isolation with Crown's Unit Editor.
+
 ===========
 Unit Editor
 ===========

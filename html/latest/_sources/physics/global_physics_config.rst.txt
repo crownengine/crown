@@ -1,3 +1,6 @@
+.. meta::
+    :description: Define physics materials, collision filters and actor classes for a Crown project.
+
 =====================
 Global Physics Config
 =====================

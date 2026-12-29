@@ -1,3 +1,6 @@
+.. meta::
+    :description: Write gameplay scripts in Lua and reload them while your Crown game is running.
+
 ================
 Scripting in Lua
 ================

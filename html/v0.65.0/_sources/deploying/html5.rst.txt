@@ -1,3 +1,6 @@
+.. meta::
+    :description: Deploy Crown games to the web with Emscripten and run them locally with emrun.
+
 ==================
 Deploying to HTML5
 ==================

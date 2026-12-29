@@ -1,3 +1,6 @@
+.. meta::
+    :description: Import sound effects and music into Crown and learn when audio is streamed.
+
 ================
 Importing Sounds
 ================

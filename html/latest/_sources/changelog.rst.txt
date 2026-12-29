@@ -1,6 +1,21 @@
 Changelog
 =========
 
+.. _v0.65.11:
+
+:ref:`0.65.11 --- 29 Dec 2026 <v0.65.11>`
+-----------------------------------------
+
+**Fixes**
+
+* Tools: fixed distorted compass axes when the camera is far from the world origin.
+* Tools: Windows: fixed development builds failing to start after deployment.
+* Tools: HTML5: fixed missing source maps in debug and development deployments.
+* Tools: Windows: fixed ``--deploy`` accepting Android ARMv7-A targets.
+* Tools: Windows: fixed AVIF and HEIF image loader errors.
+* Tools: fixed compilation errors when re-importing a mesh after removing nodes from the source file.
+* Runtime: fixed skydome distortion when the camera is far from the world origin.
+
 .. _v0.65.10:
 
 :ref:`0.65.10 --- 23 Dec 2026 <v0.65.10>`
@@ -1265,3 +1280,6 @@ Changelog
 * The game will now be started or stopped according to its running state when launched from the Level Editor
 * The Properties Panel now accepts more sensible numeric ranges
 * The Properties Panel now allows the user to modify most Unit's component properties
+
+.. meta::
+    :description: New features, improvements and fixes in each Crown Engine release.

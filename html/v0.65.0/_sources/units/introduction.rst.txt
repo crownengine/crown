@@ -1,3 +1,6 @@
+.. meta::
+    :description: How Crown represents game objects with units, components and prefabs.
+
 ============
 Introduction
 ============

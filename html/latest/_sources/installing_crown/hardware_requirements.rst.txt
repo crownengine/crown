@@ -1,3 +1,6 @@
+.. meta::
+    :description: Minimum and recommended hardware requirements for the Crown Editor.
+
 =====================
 Hardware Requirements
 =====================

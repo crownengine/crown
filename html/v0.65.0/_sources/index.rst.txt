@@ -1,3 +1,7 @@
+.. meta::
+    :description: Learn how to build 2D and 3D games with Crown Engine, from installation and level
+        editing to Lua scripting and deployment.
+
 Crown |version| Manual
 ======================
 
@@ -27,6 +31,7 @@ Crown |version| Manual
     getting_started/create_new_project
     getting_started/import_existing_project
     level_editor/level_editor
+    getting_started/how_a_game_starts
 
 .. toctree::
     :maxdepth: 2
@@ -87,6 +92,7 @@ Crown |version| Manual
     gameplay/lua_scripting
     gameplay/objects_binding
     gameplay/unit_interaction
+    gameplay/input
     lua_api
 
 .. toctree::

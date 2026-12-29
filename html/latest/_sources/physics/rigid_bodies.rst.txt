@@ -1,3 +1,6 @@
+.. meta::
+    :description: Add rigid body physics to units in Crown with actors and colliders.
+
 ============
 Rigid Bodies
 ============

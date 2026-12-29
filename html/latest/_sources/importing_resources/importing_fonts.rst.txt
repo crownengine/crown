@@ -1,3 +1,6 @@
+.. meta::
+    :description: Import fonts into Crown and choose which characters to include in a font atlas.
+
 ===============
 Importing Fonts
 ===============

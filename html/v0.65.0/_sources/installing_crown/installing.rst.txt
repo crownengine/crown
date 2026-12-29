@@ -1,3 +1,6 @@
+.. meta::
+    :description: How to install Crown Engine and keep multiple versions side by side.
+
 ================
 Installing Crown
 ================

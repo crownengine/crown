@@ -1,3 +1,6 @@
+.. meta::
+    :description: Configure texture compression and mipmaps for each target platform in Crown.
+
 ================
 Texture Settings
 ================

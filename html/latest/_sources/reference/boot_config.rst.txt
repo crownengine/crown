@@ -1,5 +1,15 @@
+.. meta::
+    :description: Startup settings and platform overrides in Crown's boot.config file.
+
 boot.config reference
 =====================
+
+``boot.config`` contains the boot-time settings and per-platform overrides
+that Crown reads during the :ref:`boot sequence <Boot sequence>`.
+
+By default, Crown reads ``boot.config`` from the project root. If your project
+has multiple ``boot.config`` files, use the ``--boot-dir``
+:ref:`command-line option <boot_dir>` to select one.
 
 Path templates
 --------------

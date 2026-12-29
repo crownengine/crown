@@ -1,3 +1,6 @@
+.. meta::
+    :description: Create unit prefabs in the Crown Editor and spawn instances from Lua.
+
 ==============
 Creating Units
 ==============

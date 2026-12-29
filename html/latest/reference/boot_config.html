@@ -4,20 +4,20 @@
 <html class="writer-html5" lang="en">
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+<meta content="Startup settings and platform overrides in Crown's boot.config file." name="description" />
 
-    <meta property="article:modified_time" content="2026-10-27T03:34:48+00:00" /><meta property="og:title" content="boot.config reference" />
+    <meta property="article:modified_time" content="2026-12-28T11:06:17+00:00" /><meta property="og:title" content="boot.config reference" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/reference/boot_config.html" />
-<meta property="og:site_name" content="Crown 0.65.10 Manual" />
-<meta property="og:description" content="Path templates: Some settings accept path templates. A path template is a path that may contain variables in the form$VARNAME. Supported variables:$DATE: The local date in YYYY-MM-DD format.,$UTC_DATE: The UTC date in YYYY-MM-DD format.,$TIME: The local time in HH-MM-SS format..." />
+<meta property="og:site_name" content="Crown 0.65.11 Manual" />
+<meta property="og:description" content="boot.config contains the boot-time settings and per-platform overrides that Crown reads during the boot sequence. By default, Crown reads boot.config fr..." />
 <meta property="og:image" content="https://docs.crownengine.org/html/latest/_static/ogp_default_card.png" />
-<meta property="og:image:alt" content="Crown 0.65.10 Manual" />
-<meta name="description" content="Path templates: Some settings accept path templates. A path template is a path that may contain variables in the form$VARNAME. Supported variables:$DATE: The local date in YYYY-MM-DD format.,$UTC_DATE: The UTC date in YYYY-MM-DD format.,$TIME: The local time in HH-MM-SS format..." />
+<meta property="og:image:alt" content="Crown 0.65.11 Manual" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@crown_engine" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>boot.config reference &mdash; Crown 0.65.10 Manual</title>
+  <title>boot.config reference &mdash; Crown 0.65.11 Manual</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
       <link rel="stylesheet" type="text/css" href="../_static/css/custom.css" />
@@ -76,6 +76,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../getting_started/create_new_project.html">Creating a new project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../getting_started/import_existing_project.html">Importing an existing project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../level_editor/level_editor.html">Editor overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/how_a_game_starts.html">How a game starts</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Level Editor</span></p>
 <ul>
@@ -118,6 +119,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../gameplay/lua_scripting.html">Scripting in Lua</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../gameplay/objects_binding.html">Objects binding and lifetime</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../gameplay/unit_interaction.html">Interacting with Units</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../gameplay/input.html">Handling input</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../lua_api.html">Lua API reference</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Deploying</span></p>
@@ -162,7 +164,7 @@
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">Crown 0.65.10 Manual</a>
+          <a href="../index.html">Crown 0.65.11 Manual</a>
       </nav>
 
       <div class="wy-nav-content">
@@ -182,6 +184,11 @@
              
   <section id="boot-config-reference">
 <h1>boot.config reference<a class="headerlink" href="#boot-config-reference" title="Permalink to this headline">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">boot.config</span></code> contains the boot-time settings and per-platform overrides
+that Crown reads during the <a class="reference internal" href="../getting_started/how_a_game_starts.html#boot-sequence"><span class="std std-ref">boot sequence</span></a>.</p>
+<p>By default, Crown reads <code class="docutils literal notranslate"><span class="pre">boot.config</span></code> from the project root. If your project
+has multiple <code class="docutils literal notranslate"><span class="pre">boot.config</span></code> files, use the <code class="docutils literal notranslate"><span class="pre">--boot-dir</span></code>
+<a class="reference internal" href="command_line.html#boot-dir"><span class="std std-ref">command-line option</span></a> to select one.</p>
 <section id="path-templates">
 <h2>Path templates<a class="headerlink" href="#path-templates" title="Permalink to this headline">¶</a></h2>
 <p>Some settings accept path templates. A path template is a path that may contain
@@ -290,7 +297,7 @@ directory is mandatory if you plan to use the SaveGame system.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Oct 27, 2026.
+      <span class="lastupdated">Last updated on Dec 28, 2026.
       </span></p>
   </div>
 

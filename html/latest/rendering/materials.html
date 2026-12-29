@@ -4,20 +4,20 @@
 <html class="writer-html5" lang="en">
 <head>
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+<meta content="Create and assign materials in Crown and update them at runtime with Lua." name="description" />
 
-    <meta property="article:modified_time" content="2026-08-06T07:54:27+00:00" /><meta property="og:title" content="Materials" />
+    <meta property="article:modified_time" content="2026-12-24T15:49:31+00:00" /><meta property="og:title" content="Materials" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/rendering/materials.html" />
-<meta property="og:site_name" content="Crown 0.65.10 Manual" />
-<meta property="og:description" content="Materials in Crown are resources with the.material extension. They define the shading (i.e. the visual appearance) of objects in the scene. Some materials displayed in the Project Browser., At the technical level, a material binds a shader together with its options and paramet..." />
+<meta property="og:site_name" content="Crown 0.65.11 Manual" />
+<meta property="og:description" content="Materials in Crown are resources with the.material extension. They define the shading (i.e. the visual appearance) of objects in the scene. Some materia..." />
 <meta property="og:image" content="https://docs.crownengine.org/html/latest/_images/materials.png" />
-<meta property="og:image:alt" content="Crown 0.65.10 Manual" />
-<meta name="description" content="Materials in Crown are resources with the.material extension. They define the shading (i.e. the visual appearance) of objects in the scene. Some materials displayed in the Project Browser., At the technical level, a material binds a shader together with its options and paramet..." />
+<meta property="og:image:alt" content="Crown 0.65.11 Manual" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@crown_engine" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Materials &mdash; Crown 0.65.10 Manual</title>
+  <title>Materials &mdash; Crown 0.65.11 Manual</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
       <link rel="stylesheet" type="text/css" href="../_static/css/custom.css" />
@@ -76,6 +76,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../getting_started/create_new_project.html">Creating a new project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../getting_started/import_existing_project.html">Importing an existing project</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../level_editor/level_editor.html">Editor overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/how_a_game_starts.html">How a game starts</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Level Editor</span></p>
 <ul>
@@ -108,6 +109,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#creating-materials">Creating Materials</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#assigning-materials-to-units">Assigning Materials to Units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#modifying-material-properties">Modifying Material properties</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#predefined-shader-uniforms">Predefined shader uniforms</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="shading_environment.html">Shading Environment</a></li>
@@ -123,6 +125,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../gameplay/lua_scripting.html">Scripting in Lua</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../gameplay/objects_binding.html">Objects binding and lifetime</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../gameplay/unit_interaction.html">Interacting with Units</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../gameplay/input.html">Handling input</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../lua_api.html">Lua API reference</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Deploying</span></p>
@@ -157,7 +160,7 @@
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">Crown 0.65.10 Manual</a>
+          <a href="../index.html">Crown 0.65.11 Manual</a>
       </nav>
 
       <div class="wy-nav-content">
@@ -225,6 +228,81 @@ and pick the desired material from the list.</p>
 <p>Once a material is assigned, you can modify its properties dynamically from Lua
 scripts using the <a class="reference internal" href="../lua_api.html#lua-material"><span class="std std-ref">Material</span></a> API.</p>
 </section>
+<section id="predefined-shader-uniforms">
+<h2>Predefined shader uniforms<a class="headerlink" href="#predefined-shader-uniforms" title="Permalink to this headline">¶</a></h2>
+<p>The renderer supplies the following uniforms to shaders that include the
+<code class="docutils literal notranslate"><span class="pre">common</span></code> block from <code class="docutils literal notranslate"><span class="pre">core/shaders/common.shader</span></code>.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Name</p></th>
+<th class="head"><p>Shader type</p></th>
+<th class="head"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_viewRect</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vec4</span></code></p></td>
+<td><p>Viewport origin and size in pixels, as <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">width,</span> <span class="pre">height)</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_viewTexel</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vec4</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.xy</span></code> contains <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">/</span> <span class="pre">width,</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">height)</span></code> for the viewport.
+Only these two components are defined.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_view</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>World space to view space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_invView</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>View space to world space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_proj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>View space to clip space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_invProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Clip space to view space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_viewProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>World space to clip space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_invViewProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Clip space to world space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_model</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4[BGFX_CONFIG_MAX_BONES]</span></code></p></td>
+<td><p>Model-to-world transforms for the draw. Use <code class="docutils literal notranslate"><span class="pre">u_model[0]</span></code> for the
+first transform.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_modelView</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Model space to view space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_invModelView</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>View space to model space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">u_modelViewProj</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mat4</span></code></p></td>
+<td><p>Model space to clip space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u_alphaRef</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td><p>Alpha reference value from the draw’s render state, normalized to
+the range 0–1.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
 </section>
 
 
@@ -239,7 +317,7 @@ scripts using the <a class="reference internal" href="../lua_api.html#lua-materi
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Aug 06, 2026.
+      <span class="lastupdated">Last updated on Dec 24, 2026.
       </span></p>
   </div>
 

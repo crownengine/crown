@@ -1,3 +1,6 @@
+.. meta::
+    :description: Prepare and import 3D scenes into Crown from glTF, FBX and OBJ files.
+
 .. _importing_scenes:
 
 Importing Scenes

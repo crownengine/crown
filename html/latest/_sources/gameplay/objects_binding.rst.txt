@@ -1,3 +1,6 @@
+.. meta::
+    :description: How Crown binds C++ objects to Lua and manages their lifetimes.
+
 ============================
 Objects binding and lifetime
 ============================

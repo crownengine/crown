@@ -1,3 +1,6 @@
+.. meta::
+    :description: Command-line options and examples for the Crown runtime and editor.
+
 Command line
 ============
 
@@ -98,6 +101,8 @@ Runtime Options
 	Mount <path>/<name> at <source-dir>/<name>.
 
 	The <path> must be absolute.
+
+.. _boot_dir:
 
 ``--boot-dir <prefix>``
 	Use <prefix>/boot.config to boot the engine.
@@ -242,7 +247,7 @@ Editor Options
     Android architecture.
     Possible values for <arch>:
 
-    * ``arm``
+    * ``arm`` (Linux hosts only)
     * ``arm64``
 
 ``--app-id <id>``
