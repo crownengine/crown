@@ -184,6 +184,96 @@ namespace MeshResource
 		DATA   = 1 << 2,
 	}
 
+	public static bool is_imported_child(Unit unit, Guid child_id)
+	{
+		Database db = unit._db;
+		return db.owner(child_id) == unit._id
+			&& db.get_string(child_id, db.property_index(child_id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a))).has_prefix("root/")
+			;
+	}
+
+	public static Guid?[] imported_children(Unit unit)
+	{
+		Database db = unit._db;
+		Guid?[] children = db.get_set(unit._id, db.property_index(unit._id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)));
+		if (children.length == 0
+			|| db.get_string(unit._id, db.property_index(unit._id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a))) == ""
+			)
+			return children;
+
+		GLib.GenericArray<Guid?> imported = new GLib.GenericArray<Guid?>();
+		foreach (unowned Guid? child_id in children) {
+			if (is_imported_child(unit, child_id))
+				imported.add(child_id);
+		}
+		return imported.steal();
+	}
+
+	public static void remove_unmatched_children(Unit unit, Guid?[] old_children, GLib.GenericSet<Guid?> matched_children)
+	{
+		Database db = unit._db;
+		foreach (unowned Guid? child_id in old_children) {
+			if (matched_children.contains(child_id) || !is_imported_child(unit, child_id))
+				continue;
+
+			db.remove_from_set(unit._id, db.property_index(unit._id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)), child_id);
+			db.destroy(child_id);
+		}
+	}
+
+	public static void remove_owned_component(Unit unit, StringId64 type)
+	{
+		Guid component_id;
+		if (unit.has_component(out component_id, type) && unit._db.owner(component_id) == unit._id) {
+			unit._db.remove_from_set(unit._id, unit._db.property_index(unit._id, STRING_ID_64("components", 0xe71d1687374e5a54)), component_id);
+			unit._db.destroy(component_id);
+		}
+	}
+
+	public static void remove_stale_lod_group(Unit unit)
+	{
+		Database db = unit._db;
+		Guid group_id;
+		if (!unit.has_component(out group_id, STRING_ID_64(OBJECT_TYPE_LOD_GROUP, 0x97993ef522a1a9f0)))
+			return;
+
+		foreach (unowned Guid? level_id in db.get_set(group_id, db.property_index(group_id, STRING_ID_64("data.lod_levels", 0xf8b66d06ee19128f)))) {
+			Guid mesh_unit_id = db.get_reference(level_id, db.property_index(level_id, STRING_ID_64("data.mesh_renderer", 0xba4d878d19255e65)));
+			if (db.has_object(mesh_unit_id) && !db.is_alive(mesh_unit_id)) {
+				remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_LOD_GROUP, 0x97993ef522a1a9f0));
+				break;
+			}
+		}
+	}
+
+	public static bool remove_mesh_components(Unit unit, string resource_name)
+	{
+		Database db = unit._db;
+		if (db.get_string(unit._id, db.property_index(unit._id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a))) == "")
+			return false;
+
+		string node_name = db.name(unit._id);
+		Guid component_id;
+		bool has_mesh = unit.has_component(out component_id, STRING_ID_64(OBJECT_TYPE_MESH_RENDERER, 0x345b95f8df017893))
+			&& db.owner(component_id) == unit._id
+			&& db.get_string(component_id, db.property_index(component_id, STRING_ID_64("data.geometry_name", 0x040a59886a3e4a2d))) == node_name
+			&& db.get_resource(component_id, db.property_index(component_id, STRING_ID_64("data.mesh_resource", 0xd08afb39c15cc158))) == resource_name
+			;
+		if (has_mesh)
+			remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_MESH_RENDERER, 0x345b95f8df017893));
+
+		if (unit.has_component(out component_id, STRING_ID_64(OBJECT_TYPE_COLLIDER, 0x9a9fe4362129d74e))
+			&& db.owner(component_id) == unit._id
+			&& db.get_string(component_id, db.property_index(component_id, STRING_ID_64("data.source", 0xeb6e9c3c75dcfe5a))) != "inline"
+			&& db.get_string(component_id, db.property_index(component_id, STRING_ID_64("data.name", 0x2b855b7e7675517f))) == node_name
+			&& db.get_resource(component_id, db.property_index(component_id, STRING_ID_64("data.scene", 0x8f8eae68a99b51cc))) == resource_name
+			) {
+			remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_COLLIDER, 0x9a9fe4362129d74e));
+			remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_ACTOR, 0xac2b738a374cf583));
+		}
+		return has_mesh;
+	}
+
 	public static void create_components(Database db
 		, Guid parent_unit_id
 		, Guid unit_id
@@ -197,6 +287,7 @@ namespace MeshResource
 		Unit unit = Unit(db, unit_id);
 		if (!db.has_object(unit_id))
 			db.create(unit_id, STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f));
+		Guid?[] old_children = imported_children(unit);
 		db.set_name(unit_id, node_name);
 		// editor.import_path is importer-owned metadata, not a filesystem path.
 		// It identifies the source node in the imported hierarchy so reimport
@@ -270,14 +361,12 @@ namespace MeshResource
 		if (parent_unit_id != unit_id)
 			db.add_to_set(parent_unit_id, db.property_index(parent_unit_id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)), unit_id);
 
+		// Reuse only children that existed before this import, and assign each
+		// existing child to at most one imported node.
+		GLib.GenericSet<Guid?> matched_children = new GLib.GenericSet<Guid?>(Guid.hash_func, Guid.equal_func);
+
 		if (node.contains("children")) {
 			GLib.HashTable<string, Value?> children = (GLib.HashTable<string, Value?>)node["children"];
-
-			// Reuse only children that existed before this import, and assign each
-			// existing child to at most one imported node.
-			GLib.GenericSet<Guid?> matched_children = new GLib.GenericSet<Guid?>(Guid.hash_func, Guid.equal_func);
-			Guid?[] old_children = db.get_set(unit_id, db.property_index(unit_id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)));
-
 			children.foreach((child_name, child_value) => {
 					string child_import_path = import_path + "/" + child_name;
 					Guid child_unit_id = GUID_ZERO;
@@ -324,6 +413,7 @@ namespace MeshResource
 					);
 				});
 		}
+		remove_unmatched_children(unit, old_children, matched_children);
 	}
 
 	public static ImportResult do_import(Database database, string destination_dir, SList<string> filenames, out string? primary_path)
@@ -365,11 +455,13 @@ namespace MeshResource
 				GLib.HashTable<string, Value?> mesh = SJSON.load_from_path(filename_i);
 				GLib.HashTable<string, Value?> mesh_nodes = (GLib.HashTable<string, Value?>)mesh["nodes"];
 
+				Unit unit = Unit(db, unit_id);
+				Guid?[] old_children = imported_children(unit);
 				if (mesh_nodes.length > 1) {
 					// Create an extra "root" unit to accommodate multiple root objects. This
 					// "root" unit will only have a transform centered at origin to allow other
 					// objects to be linked to it via the SceneGraph.
-					Unit unit = Unit(db, unit_id);
+					bool was_mesh = remove_mesh_components(unit, resource_name);
 					db.set_string(unit_id, db.property_index(unit_id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a)), "root");
 
 					Guid component_id;
@@ -379,6 +471,10 @@ namespace MeshResource
 						db.add_to_set(unit_id, db.property_index(unit_id, STRING_ID_64("components", 0xe71d1687374e5a54)), component_id);
 					}
 
+					if (was_mesh) {
+						db.set_name(unit_id, OBJECT_NAME_UNNAMED);
+						unit.set_component_string(component_id, db.property_index(component_id, STRING_ID_64("data.name", 0x2b855b7e7675517f)), "");
+					}
 					unit.set_component_vector3   (component_id, unit._db.property_index(component_id, STRING_ID_64("data.position", 0xbf17708e8bd2a30b)), VECTOR3_ZERO);
 					unit.set_component_quaternion(component_id, unit._db.property_index(component_id, STRING_ID_64("data.rotation", 0x3c8974411eeaf63c)), QUATERNION_IDENTITY);
 					unit.set_component_vector3   (component_id, unit._db.property_index(component_id, STRING_ID_64("data.scale", 0x16021af8bd4fea50)), VECTOR3_ONE);
@@ -386,7 +482,6 @@ namespace MeshResource
 
 				Guid new_unit_id = unit_id;
 				GLib.GenericSet<Guid?> matched_children = new GLib.GenericSet<Guid?>(Guid.hash_func, Guid.equal_func);
-				Guid?[] old_children = db.get_set(unit_id, db.property_index(unit_id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)));
 				mesh_nodes.foreach((node_name, node_value) => {
 						string import_path = mesh_nodes.length > 1 ? "root/" + node_name : "root";
 						if (mesh_nodes.length > 1) {
@@ -435,6 +530,9 @@ namespace MeshResource
 						, (GLib.HashTable<string, Value?>)node_value
 						);
 					});
+
+				if (mesh_nodes.length > 1)
+					remove_unmatched_children(unit, old_children, matched_children);
 
 				if (db.save(project.absolute_path(resource_name) + ".unit", unit_id) != 0)
 					return ImportResult.ERROR;

@@ -802,17 +802,6 @@ public class GLTFImporter
 		}
 	}
 
-	public static void remove_owned_component(Database db, Unit unit, Guid unit_id, StringId64 type)
-	{
-		Guid component_id;
-		if (unit.has_component(out component_id, type) && db.owner(component_id) == unit_id) {
-			Value? components = db.get_property(unit_id, db.property_index(unit_id, STRING_ID_64("components", 0xe71d1687374e5a54)));
-			if (components != null)
-				((GLib.GenericSet<Guid?>)components).remove(component_id);
-			db.destroy(component_id);
-		}
-	}
-
 	public static void set_transform(Unit unit, Guid component_id, Matrix4x4 transform, string name)
 	{
 		unit.set_component_vector3   (component_id, unit._db.property_index(component_id, STRING_ID_64("data.position", 0xbf17708e8bd2a30b)), transform.t.to_vector3());
@@ -886,8 +875,10 @@ public class GLTFImporter
 				if (lod == int.MAX)
 					break;
 			}
-			break;
+			return;
 		}
+
+		MeshResource.remove_stale_lod_group(unit);
 	}
 
 	public static bool unit_create_components(SceneImportOptions options
@@ -919,6 +910,7 @@ public class GLTFImporter
 			;
 		Unit unit = Unit(db, unit_id);
 
+		bool has_triangles = false;
 		if (node.mesh != null) {
 			if (!db.has_object(unit_id))
 				db.create(unit_id, STRING_ID_64(OBJECT_TYPE_UNIT, 0xe0a48d0be9a7453f));
@@ -931,7 +923,6 @@ public class GLTFImporter
 			}
 			set_transform(unit, transform_id, transform, editor_name);
 
-			bool has_triangles = false;
 			cgltf.Material* material = null;
 			for (size_t i = 0; i < node.mesh.primitives_count && (!has_triangles || material == null); ++i) {
 				cgltf.Primitive* primitive = &node.mesh.primitives[i];
@@ -1051,9 +1042,12 @@ public class GLTFImporter
 			set_transform(unit, component_id, transform, editor_name);
 		}
 
+		if (!has_triangles)
+			MeshResource.remove_mesh_components(unit, resource_name);
+
 		if (!options.create_colliders) {
-			remove_owned_component(db, unit, unit_id, STRING_ID_64(OBJECT_TYPE_COLLIDER, 0x9a9fe4362129d74e));
-			remove_owned_component(db, unit, unit_id, STRING_ID_64(OBJECT_TYPE_ACTOR, 0xac2b738a374cf583));
+			MeshResource.remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_COLLIDER, 0x9a9fe4362129d74e));
+			MeshResource.remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_ACTOR, 0xac2b738a374cf583));
 		}
 
 		if (attach_state_machine && state_machines.contains(node)) {
@@ -1065,16 +1059,41 @@ public class GLTFImporter
 			}
 			unit.set_component_string(component_id, unit._db.property_index(component_id, STRING_ID_64("data.state_machine_resource", 0xd98f8b4d76314483)), state_machines[node]);
 		} else if (attach_state_machine || parent_unit_id != GUID_ZERO) {
-			remove_owned_component(db, unit, unit_id, STRING_ID_64(OBJECT_TYPE_ANIMATION_STATE_MACHINE, 0x0d694773e87992ac));
+			MeshResource.remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_ANIMATION_STATE_MACHINE, 0x0d694773e87992ac));
 		}
 
 		db.set_name(unit_id, editor_name);
-		db.set_string(unit_id, db.property_index(unit_id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a)), import_path);
 		if (parent_unit_id != GUID_ZERO)
 			db.add_to_set(parent_unit_id, db.property_index(parent_unit_id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)), unit_id);
 
+		import_children(options, db, unit_id, resource_name, import_path, data, names, node.children
+			, imported_materials, imported_skinned_materials, skinned_fallback_material
+			, rigid_attachments, attach_state_machine, state_machines
+			);
+		return true;
+	}
+
+	public static void import_children(SceneImportOptions options
+		, Database db
+		, Guid unit_id
+		, string resource_name
+		, string import_path
+		, cgltf.Data data
+		, GLTFNames names
+		, cgltf.Node*[] nodes
+		, GLib.HashTable<cgltf.Material*, string> imported_materials
+		, GLib.HashTable<cgltf.Material*, string> imported_skinned_materials
+		, string skinned_fallback_material
+		, GLTFRigidAttachments rigid_attachments
+		, bool attach_state_machine
+		, GLib.HashTable<cgltf.Node*, string> state_machines
+		)
+	{
 		GLib.GenericSet<Guid?> matched_children = new GLib.GenericSet<Guid?>(Guid.hash_func, Guid.equal_func);
-		Guid?[] old_children = db.get_set(unit_id, db.property_index(unit_id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)));
+		Unit unit = Unit(db, unit_id);
+		Guid?[] old_children = MeshResource.imported_children(unit);
+		db.set_string(unit_id, db.property_index(unit_id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a)), import_path);
+
 		GLib.HashTable<string, GLib.Queue<Guid?>> old_children_by_import_path = new GLib.HashTable<string, GLib.Queue<Guid?>>(GLib.str_hash, GLib.str_equal);
 		GLib.HashTable<string, GLib.Queue<Guid?>> old_children_by_name = new GLib.HashTable<string, GLib.Queue<Guid?>>(GLib.str_hash, GLib.str_equal);
 		foreach (Guid? child_id in old_children) {
@@ -1097,8 +1116,8 @@ public class GLTFImporter
 			children.push_tail(child_id);
 		}
 		GLib.GenericArray<ImportedChild?> imported_children = new GLib.GenericArray<ImportedChild?>();
-		for (size_t i = 0; i < node.children.length; ++i) {
-			cgltf.Node* child = node.children[i];
+		for (size_t i = 0; i < nodes.length; ++i) {
+			cgltf.Node* child = nodes[i];
 			string child_name = names.node(data, child);
 			string child_path = import_path + "/" + ((uint)i).to_string() + ":" + child_name;
 			Guid child_id = GUID_ZERO;
@@ -1133,13 +1152,12 @@ public class GLTFImporter
 			}
 		}
 
+		MeshResource.remove_unmatched_children(unit, old_children, matched_children);
 		if (options.import_lods) {
 			import_named_lods(db, unit, unit_id, data, names, imported_children);
 		} else {
-			remove_owned_component(db, unit, unit_id, STRING_ID_64(OBJECT_TYPE_LOD_GROUP, 0x97993ef522a1a9f0));
+			MeshResource.remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_LOD_GROUP, 0x97993ef522a1a9f0));
 		}
-
-		return true;
 	}
 
 	public static void mark_bones(cgltf.Skin* skin, GLib.HashTable<cgltf.Node*, bool> marked)
@@ -1619,52 +1637,13 @@ public class GLTFImporter
 						db.create(transform_id, STRING_ID_64(OBJECT_TYPE_TRANSFORM, 0x69e14b13ad9b5315));
 						db.add_to_set(unit_id, db.property_index(unit_id, STRING_ID_64("components", 0xe71d1687374e5a54)), transform_id);
 					}
+					MeshResource.remove_mesh_components(root, resource_name);
 					set_transform(root, transform_id, identity_transform(), resource_basename);
 					db.set_name(unit_id, resource_basename);
-					db.set_string(unit_id, db.property_index(unit_id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a)), "root");
-					Guid?[] old_children = db.get_set(unit_id, db.property_index(unit_id, STRING_ID_64("children", 0x6fbb13de0e1dce0d)));
-					GLib.HashTable<string, GLib.Queue<Guid?>> old_children_by_import_path = new GLib.HashTable<string, GLib.Queue<Guid?>>(GLib.str_hash, GLib.str_equal);
-					foreach (Guid? child_id in old_children) {
-						string old_import_path = db.get_string(child_id, db.property_index(child_id, STRING_ID_64("editor.import_path", 0xbfe7f0f8d6d0656a)), "");
-						if (old_import_path == "")
-							continue;
-
-						unowned GLib.Queue<Guid?>? children = old_children_by_import_path[old_import_path];
-						if (children == null) {
-							old_children_by_import_path[old_import_path] = new GLib.Queue<Guid?>();
-							children = old_children_by_import_path[old_import_path];
-						}
-						children.push_tail(child_id);
-					}
-					GLib.GenericSet<Guid?> matched = new GLib.GenericSet<Guid?>(Guid.hash_func, Guid.equal_func);
-					GLib.GenericArray<ImportedChild?> imported_children = new GLib.GenericArray<ImportedChild?>();
-					for (size_t i = 0; i < active_scene.nodes.length; ++i) {
-						cgltf.Node* node = active_scene.nodes[i];
-						string node_name = names.node(data, node);
-						string node_path = "root/" + ((uint)i).to_string() + ":" + node_name;
-						Guid child_id = GUID_ZERO;
-						unowned GLib.Queue<Guid?>? children = old_children_by_import_path[node_path];
-						while (children != null && !children.is_empty()) {
-							unowned Guid? old_id = children.peek_head();
-							if (!matched.contains(old_id) && db.is_alive(old_id)) {
-								child_id = (!) old_id;
-								break;
-							}
-							children.pop_head();
-						}
-						if (child_id == GUID_ZERO)
-							child_id = Guid.new_guid();
-						if (unit_create_components(options, db, unit_id, child_id, resource_name, node_path, data, names, node
-							, imported_materials, imported_skinned_materials, skinned_fallback_material
-							, rigid_attachments, attach_state_machine, node_state_machines)) {
-							matched.add(child_id);
-							imported_children.add(ImportedChild(node, child_id));
-						}
-					}
-					if (options.import_lods)
-						import_named_lods(db, root, unit_id, data, names, imported_children);
-					else
-						remove_owned_component(db, root, unit_id, STRING_ID_64(OBJECT_TYPE_LOD_GROUP, 0x97993ef522a1a9f0));
+					import_children(options, db, unit_id, resource_name, "root", data, names, active_scene.nodes
+						, imported_materials, imported_skinned_materials, skinned_fallback_material
+						, rigid_attachments, attach_state_machine, node_state_machines
+						);
 				}
 
 				Unit unit = Unit(db, unit_id);
@@ -1677,7 +1656,7 @@ public class GLTFImporter
 					}
 					unit.set_component_string(component_id, unit._db.property_index(component_id, STRING_ID_64("data.state_machine_resource", 0xd98f8b4d76314483)), single_state_machine);
 				} else if (!attach_state_machine || active_scene.nodes.length != 1) {
-					remove_owned_component(db, unit, unit_id, STRING_ID_64(OBJECT_TYPE_ANIMATION_STATE_MACHINE, 0x0d694773e87992ac));
+					MeshResource.remove_owned_component(unit, STRING_ID_64(OBJECT_TYPE_ANIMATION_STATE_MACHINE, 0x0d694773e87992ac));
 				}
 
 				if (db.save(project.absolute_path(resource_name) + ".unit", unit_id) != 0)
