@@ -596,7 +596,7 @@ public class MaterialEditor : Gtk.ApplicationWindow
 	public void unload()
 	{
 		if (_runtime.is_connected()) {
-			_runtime.send_script(LevelEditorApi.reset());
+			_runtime.send_script(MaterialEditorApi.set_material(null));
 			_editor_viewport.frame();
 		}
 		reset();

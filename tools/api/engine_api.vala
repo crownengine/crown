@@ -957,8 +957,11 @@ namespace StateMachineEditorApi
 
 namespace MaterialEditorApi
 {
-	public string set_material(string name, string library, string unit_name)
+	public string set_material(string? name, string? library = null, string? unit_name = null)
 	{
+		if (name == null)
+			return "LevelEditor:set_material(nil)";
+
 		return "LevelEditor:set_material(\"%s\",\"%s\",\"%s\")".printf(name, library, unit_name);
 	}
 
