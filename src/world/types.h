@@ -174,7 +174,7 @@ struct RenderableFlags
 	{
 		VISIBLE       = u32(1) << 0,
 		SHADOW_CASTER = u32(1) << 1,
-		LOD_LEVEL     = u32(1) << 2,
+		SKIP_CULLING  = u32(1) << 2,
 		SPRITE_FLIP_X = u32(1) << 3,
 		SPRITE_FLIP_Y = u32(1) << 4,
 

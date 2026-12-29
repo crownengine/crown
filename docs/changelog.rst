@@ -98,6 +98,7 @@ Changelog
 * Runtime: fixed smoothed timestep spikes at startup.
 * Runtime: the mouse wheel axis now accumulates movement within each frame and resets to zero between frames.
 * Runtime: Linux: fixed duplicate mouse wheel events on X11.
+* Runtime: fixed skydome distortion when the camera is far from the world origin.
 * Data Compiler: texture ``mip_skip_largest`` now skips the largest mip levels; unused ``mip_skip_smallest`` settings produce a warning.
 * Data Compiler: fixed a crash when restoring projects with large dependency lists.
 * Data Compiler: fixed a buffer overflow when compiling shaders with overly long uniform names.

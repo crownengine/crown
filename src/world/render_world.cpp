@@ -1843,8 +1843,8 @@ void RenderWorld::sync_cullable_sets()
 
 			const u32 flags = mid.flags[i] & ~RenderableFlags::DIRTY;
 			const u32 prev_flags = mid.prev_flags[i] & ~RenderableFlags::DIRTY;
-			const u32 cull_flags = (flags &RenderableFlags::LOD_LEVEL) == 0 ? flags : 0;
-			const u32 prev_cull_flags = (prev_flags &RenderableFlags::LOD_LEVEL) == 0 ? prev_flags : 0;
+			const u32 cull_flags = (flags &RenderableFlags::SKIP_CULLING) == 0 ? flags : 0;
+			const u32 prev_cull_flags = (prev_flags &RenderableFlags::SKIP_CULLING) == 0 ? prev_flags : 0;
 			const u32 changed = (cull_flags ^ prev_cull_flags)
 				& (RenderableFlags::VISIBLE | RenderableFlags::SHADOW_CASTER)
 				;
@@ -2007,7 +2007,6 @@ static AABB world_bounds(const OBB &box)
 struct ViewLighting
 {
 	Vector4 lights_num;
-	UnitId skydome_unit;
 	u32 decal_offset;
 	u32 num_decals;
 	AABB decal_bounds[MAX_NUM_DECALS];
@@ -2066,7 +2065,7 @@ static void draw_mesh(RenderWorld &rw
 	Vector4 lights_num = lighting.lights_num;
 	f32 indices[MAX_NUM_DECALS];
 	u32 num_decals = 0;
-	if (lighting.num_decals != 0 && view_id == View::MESH && mesh._data.unit[object_id] != lighting.skydome_unit) {
+	if (lighting.num_decals != 0 && view_id == View::MESH && cull_index != UINT32_MAX) {
 		const u32 render_layer = mesh._data.mesh[object_id].render_layer;
 		const AABB bounds = world_bounds(rw._cullable_objects.obb_w[cull_index]);
 		for (u32 i = 0; i < lighting.num_decals; ++i) {
@@ -2127,26 +2126,6 @@ void RenderWorld::render(f32 dt
 	invert(inv_view);
 	const Vector3 camera_pos = translation(inv_view);
 	const Matrix4x4 view_proj = view * cull_proj;
-
-	// Skydome.
-	if (skydome_unit.is_valid()) {
-		MeshId skydome_mesh = mesh_instance(skydome_unit);
-		const u32 skydome_mesh_i = _mesh_manager.index(skydome_mesh);
-
-		// Copy camera pos to skydome.
-		_mesh_manager._data.world[skydome_mesh_i] = from_translation(camera_pos);
-		_mesh_manager._data.flags[skydome_mesh_i] |= RenderableFlags::DIRTY;
-		_mesh_manager._dirty = true;
-
-		Material *skydome_material = mesh_material(skydome_mesh);
-		skydome_material->set_matrix4x4(STRING_ID_32("u_persp", UINT32_C(0x404ac2c2)), persp);
-
-		// Override skydome texture from global lighting.
-		if (_global_lighting_unit.is_valid()) {
-			skydome_material->set_texture(STRING_ID_32("u_skydome_map", UINT32_C(0x90e2fdaa)), _global_lighting_desc.skydome_map);
-			skydome_material->set_float(STRING_ID_32("u_skydome_intensity", UINT32_C(0x539e93b8)), _global_lighting_desc.skydome_intensity);
-		}
-	}
 
 	sync_cullable_sets();
 
@@ -2333,7 +2312,6 @@ void RenderWorld::render(f32 dt
 
 	// Store the second row in blend order so each mesh only filters indices.
 	std::sort(decals, decals + num_decals, decal_draw_order);
-	lighting.skydome_unit = skydome_unit;
 	lighting.num_decals = 0;
 	for (u32 i = 0; i < num_decals; ++i) {
 		const Vector4 rect = atlas.rect(decals[i].request);
@@ -2831,6 +2809,36 @@ void RenderWorld::render(f32 dt
 	lighting.sun_color = VECTOR3_ONE;
 	if (array::size(lm._directional_lights) != 0)
 		lighting.sun_color = lid.shader[lm._directional_lights[0]].color;
+
+	// Skydome.
+	const u32 skydome_mesh_i = skydome_unit.is_valid()
+		? _mesh_manager.index(mesh_instance(skydome_unit))
+		: UINT32_MAX
+		;
+	if (skydome_mesh_i != UINT32_MAX
+		&& (_mesh_manager._data.flags[skydome_mesh_i] & RenderableFlags::VISIBLE) != 0) {
+		Material *skydome_material = _mesh_manager._data.bindings[skydome_mesh_i].material;
+		skydome_material->set_matrix4x4(STRING_ID_32("u_persp", UINT32_C(0x404ac2c2)), persp);
+
+		// Override skydome texture from global lighting.
+		if (_global_lighting_unit.is_valid()) {
+			skydome_material->set_texture(STRING_ID_32("u_skydome_map", UINT32_C(0x90e2fdaa)), _global_lighting_desc.skydome_map);
+			skydome_material->set_float(STRING_ID_32("u_skydome_intensity", UINT32_C(0x539e93b8)), _global_lighting_desc.skydome_intensity);
+		}
+
+		const MeshManager::MeshData &data = _mesh_manager._data.mesh[skydome_mesh_i];
+		draw_mesh(*this, skydome_mesh_i, UINT32_MAX, data.opaque_head, View::MESH, 0, lighting);
+		if (data.transparent_head != UINT32_MAX) {
+			draw_mesh(*this
+				, skydome_mesh_i
+				, UINT32_MAX
+				, data.transparent_head
+				, View::TRANSPARENT
+				, UINT32_MAX
+				, lighting
+				);
+		}
+	}
 
 	bgfx::TransientVertexBuffer sprite_vertex_buffer;
 	bgfx::TransientIndexBuffer sprite_index_buffer;
@@ -4140,7 +4148,7 @@ void RenderWorld::LodGroupManager::create_instances(const void *components_data
 					entry.levels[slot].mesh = mesh;
 					_render_world->_mesh_manager._data.lod_group_unit[mesh_i] = unit;
 
-					_render_world->_mesh_manager._data.flags[mesh_i] |= RenderableFlags::LOD_LEVEL | RenderableFlags::DIRTY;
+					_render_world->_mesh_manager._data.flags[mesh_i] |= RenderableFlags::SKIP_CULLING | RenderableFlags::DIRTY;
 					_render_world->_mesh_manager._dirty = true;
 
 					culling_set::remove(_render_world->_cullable_objects, CullableType::MESH, mesh_i);
@@ -4285,7 +4293,7 @@ void RenderWorld::LodGroupManager::destroy(LodGroupId lod_group)
 
 			const u32 mesh_i = _render_world->_mesh_manager.index(mesh);
 			_render_world->_mesh_manager._data.lod_group_unit[mesh_i] = UNIT_INVALID;
-			_render_world->_mesh_manager._data.flags[mesh_i] &= ~RenderableFlags::LOD_LEVEL;
+			_render_world->_mesh_manager._data.flags[mesh_i] &= ~RenderableFlags::SKIP_CULLING;
 			_render_world->_mesh_manager._data.flags[mesh_i] |= RenderableFlags::DIRTY;
 			_render_world->_mesh_manager._data.prev_flags[mesh_i] = 0u;
 		}
