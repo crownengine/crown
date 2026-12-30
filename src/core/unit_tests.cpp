@@ -3146,18 +3146,18 @@ static void test_expression_language()
 		f32 stack_data[32];
 		el::Stack stack(stack_data, countof(stack_data));
 
-		u32 num = el::compile(""
-			, 0
-			, NULL
-			, 0
-			, NULL
-			, NULL
-			, byte_code
+		u32 num = el::compile(byte_code
 			, countof(byte_code)
+			, ""
+			, 0
+			, NULL
+			, 0
+			, NULL
+			, NULL
 			);
 		ENSURE(num <= countof(byte_code));
 
-		bool ok = el::run(byte_code, NULL, stack);
+		bool ok = el::run(stack, byte_code, NULL);
 		ENSURE(ok && stack.size == 0);
 	}
 	{
@@ -3170,18 +3170,18 @@ static void test_expression_language()
 			f32 constant_values[] = { 3.14159265359f };
 			el::Stack stack(stack_data, countof(stack_data));
 
-			u32 num = el::compile(expr
+			u32 num = el::compile(byte_code
+				, countof(byte_code)
+				, expr
 				, countof(variable_names)
 				, variable_names
 				, countof(constant_names)
 				, constant_names
 				, constant_values
-				, byte_code
-				, countof(byte_code)
 				);
 			ENSURE(num <= countof(byte_code));
 
-			bool ok = el::run(byte_code, variable_values, stack);
+			bool ok = el::run(stack, byte_code, variable_values);
 			ENSURE(ok && stack.size > 0);
 			return stack_data[stack.size - 1];
 		};

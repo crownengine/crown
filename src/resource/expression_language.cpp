@@ -115,7 +115,11 @@ namespace expression_language
 		return fu.f;
 	}
 
-	bool run(const unsigned *byte_code, const float *variables, Stack &stack, ComputeFunction compute_function)
+	bool run(Stack &stack
+		, const unsigned *byte_code
+		, const float *variables
+		, ComputeFunction compute_function
+		)
 	{
 		if (compute_function == NULL)
 			compute_function = default_compute_function;
@@ -245,7 +249,11 @@ namespace expression_language
 	/// is used for looking up source code identifiers.
 	/// Returns the total number of tokens. If the returned number is greater than the @a capacity, only
 	/// the first @a capacity items will be converted.
-	static unsigned tokenize(const char *p, const CompileEnvironment &env, Token *tokens, unsigned capacity)
+	static unsigned tokenize(Token *tokens
+		, unsigned capacity
+		, const char *p
+		, const CompileEnvironment &env
+		)
 	{
 		// Determines if the next + or - is a binary or unary operator.
 		bool binary = false;
@@ -465,17 +473,17 @@ namespace expression_language
 		return NUM_DEFAULT_FUNCTIONS;
 	}
 
-	unsigned compile(const char *source
-		, CompileEnvironment &env
-		, unsigned *byte_code
+	unsigned compile(unsigned *byte_code
 		, unsigned capacity
+		, const char *source
+		, CompileEnvironment &env
 		)
 	{
-		unsigned num_tokens = tokenize(source, env, NULL, 0);
+		unsigned num_tokens = tokenize(NULL, 0, source, env);
 
 		// Change alloca to some other temp memory allocator if you want to
 		Token *tokens = (Token *)alloca(sizeof(Token) * num_tokens);
-		tokenize(source, env, tokens, num_tokens);
+		tokenize(tokens, num_tokens, source, env);
 
 		Token *rpl = (Token *)alloca(sizeof(Token) * num_tokens);
 		unsigned num_rpl = 0;
@@ -517,14 +525,14 @@ namespace expression_language
 		return generate_bytecode(rpl, num_rpl, env, byte_code, capacity);
 	}
 
-	unsigned compile(const char *source
+	unsigned compile(unsigned *byte_code
+		, unsigned capacity
+		, const char *source
 		, unsigned num_variables
 		, const char **variables
 		, unsigned num_constants
 		, const char **constant_names
 		, const float *constant_values
-		, unsigned *byte_code
-		, unsigned capacity
 		)
 	{
 		const char *function_names[NUM_DEFAULT_FUNCTIONS];
@@ -542,7 +550,7 @@ namespace expression_language
 		env.function_values = functions;
 		env.compute_function = default_compute_function;
 
-		return compile(source, env, byte_code, capacity);
+		return compile(byte_code, capacity, source, env);
 	}
 
 } // namespace expression_language
