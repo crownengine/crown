@@ -164,10 +164,9 @@ function Vehicle:init(world, unit, camera)
 	self._world = world
 	self._unit = unit
 	self._camera = camera
-	self._physics_world = World.physics_world(world)
-	self._scene_graph = World.scene_graph(world)
-	local actor = PhysicsWorld.actor_instance(self._physics_world, unit)
-	local pose = PhysicsWorld.actor_world_pose(self._physics_world, actor)
+	local pw = World.physics_world(world)
+	local actor = PhysicsWorld.actor_instance(pw, unit)
+	local pose = PhysicsWorld.actor_world_pose(pw, actor)
 	self._spawn_pose = Matrix4x4Box(pose)
 	self._camera_yaw = nil
 	self._steer_angle = 0
@@ -216,13 +215,14 @@ function Vehicle:init(world, unit, camera)
 		Vector3(-0.7863, -1.3891, 0),
 		Vector3( 0.7911, -1.3891, 0),
 	}
-	local chassis_transform = SceneGraph.instance(self._scene_graph, unit)
+	local sg = World.scene_graph(world)
+	local chassis_transform = SceneGraph.instance(sg, unit)
 	for i, mount in ipairs(mounts) do
 		local front = mount.y > 0
 		local wheel_unit = World.spawn_unit(world, "units/vehicle/wheel")
-		local wheel_transform = SceneGraph.instance(self._scene_graph, wheel_unit)
+		local wheel_transform = SceneGraph.instance(sg, wheel_unit)
 		local wheel_offset = mount - Vector3.up() * (self._suspension_rest_distance - self._tire_radius)
-		SceneGraph.link(self._scene_graph, chassis_transform, wheel_transform, wheel_offset)
+		SceneGraph.link(sg, chassis_transform, wheel_transform, wheel_offset)
 		self._wheels[i] = {
 			unit = wheel_unit,
 			mount = Vector3Box(mount),
@@ -236,8 +236,9 @@ function Vehicle:init(world, unit, camera)
 end
 
 function Vehicle:speed()
-	local actor = PhysicsWorld.actor_instance(self._physics_world, self._unit)
-	local velocity = PhysicsWorld.actor_linear_velocity(self._physics_world, actor)
+	local pw = World.physics_world(self._world)
+	local actor = PhysicsWorld.actor_instance(pw, self._unit)
+	local velocity = PhysicsWorld.actor_linear_velocity(pw, actor)
 	return math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y)
 end
 
@@ -254,7 +255,7 @@ function Vehicle:collision(actor, position, normal)
 		return
 	end
 
-	local pw = self._physics_world
+	local pw = World.physics_world(self._world)
 	local offset = position - PhysicsWorld.actor_center_of_mass(pw, actor)
 	if Vector3.dot(offset, normal) > 0 then
 		normal = -normal
@@ -276,17 +277,19 @@ end
 
 function Vehicle:reset()
 	reset_drivetrain(self)
-	local actor = PhysicsWorld.actor_instance(self._physics_world, self._unit)
+	local pw = World.physics_world(self._world)
+	local actor = PhysicsWorld.actor_instance(pw, self._unit)
 	local pose = self._spawn_pose:unbox()
-	PhysicsWorld.actor_teleport_world_pose(self._physics_world, actor, pose)
-	PhysicsWorld.actor_set_linear_velocity(self._physics_world, actor, Vector3.zero())
-	PhysicsWorld.actor_set_angular_velocity(self._physics_world, actor, Vector3.zero())
+	PhysicsWorld.actor_teleport_world_pose(pw, actor, pose)
+	PhysicsWorld.actor_set_linear_velocity(pw, actor, Vector3.zero())
+	PhysicsWorld.actor_set_angular_velocity(pw, actor, Vector3.zero())
 	self._previous_velocity:store(Vector3.zero())
 	self._previous_angular_velocity:store(Vector3.zero())
 	self._crash_impact = 0
 	self._crash_timer = 0
-	local transform = SceneGraph.instance(self._scene_graph, self._unit)
-	SceneGraph.set_local_pose(self._scene_graph, transform, pose)
+	local sg = World.scene_graph(self._world)
+	local transform = SceneGraph.instance(sg, self._unit)
+	SceneGraph.set_local_pose(sg, transform, pose)
 	self._steer_angle = 0
 	self._camera_yaw = nil
 	if self._camera then
@@ -295,7 +298,7 @@ function Vehicle:reset()
 end
 
 function Vehicle:physics_update(dt, throttle, steering, brake, handbrake)
-	local pw = self._physics_world
+	local pw = World.physics_world(self._world)
 	local actor = PhysicsWorld.actor_instance(pw, self._unit)
 	local pose = PhysicsWorld.actor_world_pose(pw, actor)
 	local rotation = Matrix4x4.rotation(pose)
@@ -432,7 +435,8 @@ function Vehicle:physics_update(dt, throttle, steering, brake, handbrake)
 end
 
 function Vehicle:update(dt)
-	local pw = self._physics_world
+	local pw = World.physics_world(self._world)
+	local sg = World.scene_graph(self._world)
 	local actor = PhysicsWorld.actor_instance(pw, self._unit)
 	local position = PhysicsWorld.actor_world_position(pw, actor)
 	self._previous_velocity:store(PhysicsWorld.actor_linear_velocity(pw, actor))
@@ -444,10 +448,10 @@ function Vehicle:update(dt)
 		if wheel.left then
 			wheel_rotation = Quaternion.multiply(wheel_rotation, self._left_wheel_rotation:unbox())
 		end
-		local wheel_transform = SceneGraph.instance(self._scene_graph, wheel.unit)
+		local wheel_transform = SceneGraph.instance(sg, wheel.unit)
 		local wheel_distance = math.max(wheel.min_distance, wheel.distance) - self._tire_radius
-		SceneGraph.set_local_position(self._scene_graph, wheel_transform, wheel.mount:unbox() - Vector3.up() * wheel_distance)
-		SceneGraph.set_local_rotation(self._scene_graph, wheel_transform, wheel_rotation)
+		SceneGraph.set_local_position(sg, wheel_transform, wheel.mount:unbox() - Vector3.up() * wheel_distance)
+		SceneGraph.set_local_rotation(sg, wheel_transform, wheel_rotation)
 	end
 
 	self._crash_timer = math.max(0, self._crash_timer - dt)
@@ -483,8 +487,8 @@ function Vehicle:update(dt)
 
 	-- Ease the chase camera into turns.
 	if self._camera then
-		local transform = SceneGraph.instance(self._scene_graph, self._unit)
-		local render_pose = SceneGraph.world_pose(self._scene_graph, transform)
+		local transform = SceneGraph.instance(sg, self._unit)
+		local render_pose = SceneGraph.world_pose(sg, transform)
 		local chassis_forward = Matrix4x4.y(render_pose)
 		chassis_forward.z = 0
 		if Vector3.length(chassis_forward) > 0.001 then
@@ -500,10 +504,10 @@ function Vehicle:update(dt)
 		local target = Matrix4x4.translation(render_pose) + Vector3(0, 0, 0.2)
 		target = self._camera:follow(dt, target, 50)
 		local desired_position = target - camera_forward * 5.5 + Vector3(0, 0, 1.6)
-		local camera_transform = SceneGraph.instance(self._scene_graph, self._camera:unit())
+		local camera_transform = SceneGraph.instance(sg, self._camera:unit())
 		local view = Vector3.normalize(target - desired_position)
-		SceneGraph.set_local_position(self._scene_graph, camera_transform, desired_position)
-		SceneGraph.set_local_rotation(self._scene_graph, camera_transform, Quaternion.look(view))
+		SceneGraph.set_local_position(sg, camera_transform, desired_position)
+		SceneGraph.set_local_rotation(sg, camera_transform, Quaternion.look(view))
 	end
 
 	if position.z < -10 then

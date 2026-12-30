@@ -4,7 +4,6 @@
 require "core/game/camera"
 
 Game = Game or {
-	physics_world = nil,
 	camera = nil,
 	vehicle_unit = nil,
 	vehicle = nil,
@@ -40,7 +39,6 @@ local function k(bind)
 end
 
 function Game.level_loaded()
-	Game.physics_world = World.physics_world(GameBase.world)
 	Game.camera = FPSCamera(GameBase.world, GameBase.camera_unit)
 	Game.vehicle_unit = World.unit_by_name(GameBase.world, "vehicle")
 end
@@ -72,7 +70,7 @@ function Game.update(dt)
 	end
 	if Keyboard.pressed(Keyboard.button_id("z")) then
 		Game.debug_physics = not Game.debug_physics
-		PhysicsWorld.enable_debug_drawing(Game.physics_world, Game.debug_physics)
+		PhysicsWorld.enable_debug_drawing(World.physics_world(GameBase.world), Game.debug_physics)
 	end
 	local touch_pad = GameBase.virtual_joypad
 	if Game.vehicle and (Keyboard.pressed(Keyboard.button_id("r"))

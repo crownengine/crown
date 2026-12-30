@@ -1495,9 +1495,6 @@ end
 function LevelEditor:init()
 	self._world = Device.create_world()
 	World.disable_unit_callbacks(self._world)
-	self._pw = World.physics_world(self._world)
-	self._rw = World.render_world(self._world)
-	self._sg = World.scene_graph(self._world)
 	self._lines_no_depth = World.create_debug_line(self._world, false)
 	self._lines = World.create_debug_line(self._world, true)
 	self:init_camera()
@@ -1723,8 +1720,9 @@ function LevelEditor:add_transform_component(id, component_id, px, py, pz, rx, r
 	local nv, nq, nm = Device.temp_count()
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if SceneGraph.instance(self._sg, unit_id) == nil then
-		SceneGraph.create(self._sg
+	local scene_graph = World.scene_graph(self._world)
+	if SceneGraph.instance(scene_graph, unit_id) == nil then
+		SceneGraph.create(scene_graph
 			, unit_id
 			, Vector3(px, py, pz)
 			, Quaternion.from_elements(rx, ry, rz, rw)
@@ -1745,16 +1743,18 @@ end
 function LevelEditor:add_mesh_component(id, component_id, mesh_resource, geometry_name, visible, cast_shadows, render_layer)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if RenderWorld.mesh_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.mesh_create(self._rw, unit_id, mesh_resource, geometry_name, "core/components/noop", visible)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.mesh_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.mesh_create(render_world, unit_id, mesh_resource, geometry_name, "core/components/noop", visible)
 	unit_box:set_mesh(mesh_resource, geometry_name, visible, cast_shadows, render_layer)
 end
 
 function LevelEditor:add_sprite_component(id, component_id, sprite_resource, material_resource, layer, depth, visible, flip_x, flip_y)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id();
-	if RenderWorld.sprite_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.sprite_create(self._rw, unit_id, sprite_resource, material_resource, layer, depth, visible)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.sprite_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.sprite_create(render_world, unit_id, sprite_resource, material_resource, layer, depth, visible)
 	unit_box:set_sprite(sprite_resource, material_resource, layer, depth, visible, flip_x, flip_y)
 end
 
@@ -1762,12 +1762,13 @@ function LevelEditor:add_light_component(id, component_id, type, range, intensit
 	local nv, nq, nm = Device.temp_count()
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	local light = RenderWorld.light_instance(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	local light = RenderWorld.light_instance(render_world, unit_id)
 	if light == nil then
-		RenderWorld.light_create(self._rw, unit_id, type, range, intensity, spot_angle, Vector3(cr, cg, cb))
-		light = RenderWorld.light_instance(self._rw, unit_id)
+		RenderWorld.light_create(render_world, unit_id, type, range, intensity, spot_angle, Vector3(cr, cg, cb))
+		light = RenderWorld.light_instance(render_world, unit_id)
 	end
-	RenderWorld.light_set_shadow_bias(self._rw, light, shadow_bias, shadow_bias_normal)
+	RenderWorld.light_set_shadow_bias(render_world, light, shadow_bias, shadow_bias_normal)
 	Device.set_temp_count(nv, nq, nm)
 end
 
@@ -1783,8 +1784,9 @@ end
 function LevelEditor:add_mover_component(id, component_id, height, radius, max_slope_angle, filter)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if PhysicsWorld.mover_instance(self._pw, unit_id, height, radius, max_slope_angle, filter) ~= nil then return end
-	PhysicsWorld.mover_create(self._pw, unit_id, height, radius, max_slope_angle, filter)
+	local physics_world = World.physics_world(self._world)
+	if PhysicsWorld.mover_instance(physics_world, unit_id, height, radius, max_slope_angle, filter) ~= nil then return end
+	PhysicsWorld.mover_create(physics_world, unit_id, height, radius, max_slope_angle, filter)
 end
 
 function LevelEditor:add_actor_component(id, component_id, shape
@@ -1795,13 +1797,14 @@ function LevelEditor:add_actor_component(id, component_id, shape
 	, mesh_resource, geometry
 	)
 	local unit_id = self._objects[id]:unit_id()
-	local actor = PhysicsWorld.actor_instance(self._pw, unit_id)
+	local physics_world = World.physics_world(self._world)
+	local actor = PhysicsWorld.actor_instance(physics_world, unit_id)
 	local nv, nq, nm = Device.temp_count()
 	local position = Vector3(px, py, pz)
 	local rotation = Quaternion.from_elements(rx, ry, rz, rw)
 	local half_extents = Vector3(hx, hy, hz)
 	if actor then
-		PhysicsWorld.actor_set_collider_params(self._pw, actor, {
+		PhysicsWorld.actor_set_collider_params(physics_world, actor, {
 			shape = shape,
 			position = position,
 			rotation = rotation,
@@ -1812,14 +1815,14 @@ function LevelEditor:add_actor_component(id, component_id, shape
 			geometry = geometry
 		})
 	elseif shape == "sphere" then
-		PhysicsWorld.actor_create_sphere(self._pw, unit_id, radius, position, rotation)
+		PhysicsWorld.actor_create_sphere(physics_world, unit_id, radius, position, rotation)
 	elseif shape == "capsule" then
-		PhysicsWorld.actor_create_capsule(self._pw, unit_id, radius, height, position, rotation)
+		PhysicsWorld.actor_create_capsule(physics_world, unit_id, radius, height, position, rotation)
 	elseif shape == "box" then
-		PhysicsWorld.actor_create_box(self._pw, unit_id, half_extents, position, rotation)
+		PhysicsWorld.actor_create_box(physics_world, unit_id, half_extents, position, rotation)
 	elseif shape == "convex_hull" or shape == "mesh" then
-		actor = PhysicsWorld.actor_create_box(self._pw, unit_id, Vector3(0.5, 0.5, 0.5), position, rotation)
-		PhysicsWorld.actor_set_collider_params(self._pw, actor, {
+		actor = PhysicsWorld.actor_create_box(physics_world, unit_id, Vector3(0.5, 0.5, 0.5), position, rotation)
+		PhysicsWorld.actor_set_collider_params(physics_world, actor, {
 			shape = shape,
 			position = position,
 			rotation = rotation,
@@ -1844,9 +1847,10 @@ function LevelEditor:add_joint_component(id
 	local nv, nq, nm = Device.temp_count()
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
+	local physics_world = World.physics_world(self._world)
 	local actor = nil
-	if PhysicsWorld.joint_instance(self._pw, unit_id) == nil then
-		actor = PhysicsWorld.actor_instance(self._pw, unit_id)
+	if PhysicsWorld.joint_instance(physics_world, unit_id) == nil then
+		actor = PhysicsWorld.actor_instance(physics_world, unit_id)
 	end
 
 	local other_actor = nil
@@ -1855,7 +1859,7 @@ function LevelEditor:add_joint_component(id
 		local other_actor_unit_box = self._objects[other_actor_unit_id]
 		can_create = other_actor_unit_box ~= nil
 		if can_create then
-			other_actor = PhysicsWorld.actor_instance(self._pw, other_actor_unit_box:unit_id())
+			other_actor = PhysicsWorld.actor_instance(physics_world, other_actor_unit_box:unit_id())
 			can_create = other_actor ~= nil
 		end
 	end
@@ -1880,9 +1884,9 @@ function LevelEditor:add_joint_component(id
 
 		if joint_type == "fixed_joint" then
 			if other_actor ~= nil then
-				local actor_world_pose = PhysicsWorld.actor_world_pose(self._pw, actor)
-				local other_actor_world_pose = PhysicsWorld.actor_world_pose(self._pw, other_actor)
-				PhysicsWorld.joint_create(self._pw
+				local actor_world_pose = PhysicsWorld.actor_world_pose(physics_world, actor)
+				local other_actor_world_pose = PhysicsWorld.actor_world_pose(physics_world, other_actor)
+				PhysicsWorld.joint_create(physics_world
 					, jt
 					, actor
 					, Matrix4x4.identity()
@@ -1891,12 +1895,12 @@ function LevelEditor:add_joint_component(id
 					, enable_collisions
 					)
 			else
-				PhysicsWorld.joint_create(self._pw
+				PhysicsWorld.joint_create(physics_world
 					, jt
 					, actor
 					, Matrix4x4.identity()
 					, other_actor
-					, PhysicsWorld.actor_world_pose(self._pw, actor)
+					, PhysicsWorld.actor_world_pose(physics_world, actor)
 					, enable_collisions
 					)
 			end
@@ -1907,7 +1911,7 @@ function LevelEditor:add_joint_component(id
 			local other_pose = Matrix4x4.from_quaternion_translation(Quaternion.from_elements(orx, ory, orz, orw)
 				, Vector3(opx, opy, opz)
 				)
-			PhysicsWorld.joint_create(self._pw, jt, actor, pose, other_actor, other_pose, enable_collisions)
+			PhysicsWorld.joint_create(physics_world, jt, actor, pose, other_actor, other_pose, enable_collisions)
 		end
 	end
 
@@ -1917,7 +1921,8 @@ end
 function LevelEditor:add_lod_group_component(id, component_id, level, mode, mesh_renderer_ids, screen_sizes)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	local lod_group = RenderWorld.lod_group_instance(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	local lod_group = RenderWorld.lod_group_instance(render_world, unit_id)
 
 	local mesh_units = {}
 	for i = 1, #mesh_renderer_ids do
@@ -1935,52 +1940,58 @@ function LevelEditor:add_lod_group_component(id, component_id, level, mode, mesh
 	end
 
 	if lod_group ~= nil then
-		RenderWorld.lod_group_destroy(self._rw, lod_group)
+		RenderWorld.lod_group_destroy(render_world, lod_group)
 	end
 
-	RenderWorld.lod_group_create(self._rw, unit_id, level, mode, mesh_units, screen_sizes)
+	RenderWorld.lod_group_create(render_world, unit_id, level, mode, mesh_units, screen_sizes)
 end
 
 function LevelEditor:add_fog_component(id, component_id)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if RenderWorld.fog_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.fog_create(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.fog_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.fog_create(render_world, unit_id)
 end
 
 function LevelEditor:add_global_lighting_component(id, component_id)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if RenderWorld.global_lighting_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.global_lighting_create(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.global_lighting_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.global_lighting_create(render_world, unit_id)
 end
 
 function LevelEditor:add_bloom_component(id, component_id)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if RenderWorld.bloom_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.bloom_create(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.bloom_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.bloom_create(render_world, unit_id)
 end
 
 function LevelEditor:add_color_grading_component(id, component_id)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if RenderWorld.color_grading_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.color_grading_create(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.color_grading_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.color_grading_create(render_world, unit_id)
 end
 
 function LevelEditor:add_tonemap_component(id, component_id)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if RenderWorld.tonemap_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.tonemap_create(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.tonemap_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.tonemap_create(render_world, unit_id)
 end
 
 function LevelEditor:add_vignette_component(id, component_id)
 	local unit_box = self._objects[id]
 	local unit_id = unit_box:unit_id()
-	if RenderWorld.vignette_instance(self._rw, unit_id) ~= nil then return end
-	RenderWorld.vignette_create(self._rw, unit_id)
+	local render_world = World.render_world(self._world)
+	if RenderWorld.vignette_instance(render_world, unit_id) ~= nil then return end
+	RenderWorld.vignette_create(render_world, unit_id)
 end
 
 function LevelEditor:unit_destroy_component_type(id, component_type)
@@ -1988,55 +1999,69 @@ function LevelEditor:unit_destroy_component_type(id, component_type)
 	local unit_id = unit_box:unit_id()
 
 	if component_type == "transform" then
-		local inst = SceneGraph.instance(self._sg, unit_id)
-		if inst then SceneGraph.destroy(self._sg, inst) end
+		local scene_graph = World.scene_graph(self._world)
+		local inst = SceneGraph.instance(scene_graph, unit_id)
+		if inst then SceneGraph.destroy(scene_graph, inst) end
 	elseif component_type == "camera" then
 		local inst = World.camera_instance(self._world, unit_id)
 		if inst then World.camera_destroy(self._world, inst) end
 	elseif component_type == "mesh_renderer" then
-		local inst = RenderWorld.mesh_instance(self._rw, unit_id)
-		if inst then RenderWorld.mesh_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.mesh_instance(render_world, unit_id)
+		if inst then RenderWorld.mesh_destroy(render_world, inst) end
 	elseif component_type == "sprite_renderer" then
-		local inst = RenderWorld.sprite_instance(self._rw, unit_id)
-		if inst then RenderWorld.sprite_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.sprite_instance(render_world, unit_id)
+		if inst then RenderWorld.sprite_destroy(render_world, inst) end
 	elseif component_type == "light" then
-		local inst = RenderWorld.light_instance(self._rw, unit_id)
-		if inst then RenderWorld.light_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.light_instance(render_world, unit_id)
+		if inst then RenderWorld.light_destroy(render_world, inst) end
 	elseif component_type == "decal" then
-		local inst = RenderWorld.decal_instance(self._rw, unit_id)
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.decal_instance(render_world, unit_id)
 		if inst then
-			RenderWorld.decal_destroy(self._rw, inst)
+			RenderWorld.decal_destroy(render_world, inst)
 			unit_box:invalidate_obb()
 		end
 	elseif component_type == "fog" then
-		local inst = RenderWorld.fog_instance(self._rw, unit_id)
-		if inst then RenderWorld.fog_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.fog_instance(render_world, unit_id)
+		if inst then RenderWorld.fog_destroy(render_world, inst) end
 	elseif component_type == "global_lighting" then
-		local inst = RenderWorld.global_lighting_instance(self._rw, unit_id)
-		if inst then RenderWorld.global_lighting_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.global_lighting_instance(render_world, unit_id)
+		if inst then RenderWorld.global_lighting_destroy(render_world, inst) end
 	elseif component_type == "bloom" then
-		local inst = RenderWorld.bloom_instance(self._rw, unit_id)
-		if inst then RenderWorld.bloom_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.bloom_instance(render_world, unit_id)
+		if inst then RenderWorld.bloom_destroy(render_world, inst) end
 	elseif component_type == "color_grading" then
-		local inst = RenderWorld.color_grading_instance(self._rw, unit_id)
-		if inst then RenderWorld.color_grading_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.color_grading_instance(render_world, unit_id)
+		if inst then RenderWorld.color_grading_destroy(render_world, inst) end
 	elseif component_type == "tonemap" then
-		local inst = RenderWorld.tonemap_instance(self._rw, unit_id)
-		if inst then RenderWorld.tonemap_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.tonemap_instance(render_world, unit_id)
+		if inst then RenderWorld.tonemap_destroy(render_world, inst) end
 	elseif component_type == "vignette" then
-		local inst = RenderWorld.vignette_instance(self._rw, unit_id)
-		if inst then RenderWorld.vignette_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.vignette_instance(render_world, unit_id)
+		if inst then RenderWorld.vignette_destroy(render_world, inst) end
 	elseif component_type == "script" then
 		-- Nothing to do.
 	elseif component_type == "collider" then
-		local actor = PhysicsWorld.actor_instance(self._pw, unit_id)
-		if actor then PhysicsWorld.actor_destroy(self._pw, actor) end
+		local physics_world = World.physics_world(self._world)
+		local actor = PhysicsWorld.actor_instance(physics_world, unit_id)
+		if actor then PhysicsWorld.actor_destroy(physics_world, actor) end
 	elseif component_type == "actor" then
-		local actor = PhysicsWorld.actor_instance(self._pw, unit_id)
-		if actor then PhysicsWorld.actor_destroy(self._pw, actor) end
+		local physics_world = World.physics_world(self._world)
+		local actor = PhysicsWorld.actor_instance(physics_world, unit_id)
+		if actor then PhysicsWorld.actor_destroy(physics_world, actor) end
 	elseif component_type == "mover" then
-		local inst = PhysicsWorld.mover_instance(self._pw, unit_id)
-		if inst then PhysicsWorld.mover_destroy(self._pw, inst) end
+		local physics_world = World.physics_world(self._world)
+		local inst = PhysicsWorld.mover_instance(physics_world, unit_id)
+		if inst then PhysicsWorld.mover_destroy(physics_world, inst) end
 	elseif component_type == "joint"
 		or component_type == "fixed_joint"
 		or component_type == "hinge_joint"
@@ -2044,11 +2069,13 @@ function LevelEditor:unit_destroy_component_type(id, component_type)
 		or component_type == "spherical_joint"
 		or component_type == "d6_joint"
 		or component_type == "limb_joint" then
-		local inst = PhysicsWorld.joint_instance(self._pw, unit_id)
-		if inst then PhysicsWorld.joint_destroy(self._pw, inst) end
+		local physics_world = World.physics_world(self._world)
+		local inst = PhysicsWorld.joint_instance(physics_world, unit_id)
+		if inst then PhysicsWorld.joint_destroy(physics_world, inst) end
 	elseif component_type == "lod_group" then
-		local inst = RenderWorld.lod_group_instance(self._rw, unit_id)
-		if inst then RenderWorld.lod_group_destroy(self._rw, inst) end
+		local render_world = World.render_world(self._world)
+		local inst = RenderWorld.lod_group_instance(render_world, unit_id)
+		if inst then RenderWorld.lod_group_destroy(render_world, inst) end
 	elseif component_type == "animation_state_machine" then
 		-- Nothing to do.
 	else

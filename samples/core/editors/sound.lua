@@ -13,7 +13,6 @@ function SoundObject:init(world, id, name, range, volume, loop)
 	self._volume = volume
 	self._loop = loop
 	self._unit_id = World.spawn_unit(world, "core/units/sound")
-	self._sg = World.scene_graph(world)
 	self._selected = false
 	self._hidden = false
 	self._selectable = true
@@ -73,7 +72,7 @@ function SoundObject:set_hidden(hidden)
 		self:on_selected(false)
 	end
 
-	local rw = LevelEditor._rw
+	local rw = World.render_world(self._world)
 	local mesh = RenderWorld.mesh_instance(rw, self._unit_id)
 	if mesh then
 		RenderWorld.mesh_set_visible(rw, mesh, self._mesh_visible and not self._hidden)
@@ -81,33 +80,39 @@ function SoundObject:set_hidden(hidden)
 end
 
 function SoundObject:local_position()
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	return tr and SceneGraph.local_position(self._sg, tr) or Vector3.zero()
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	return tr and SceneGraph.local_position(scene_graph, tr) or Vector3.zero()
 end
 
 function SoundObject:local_rotation()
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	return tr and SceneGraph.local_rotation(self._sg, tr) or Quaternion.identity()
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	return tr and SceneGraph.local_rotation(scene_graph, tr) or Quaternion.identity()
 end
 
 function SoundObject:local_scale()
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	return tr and SceneGraph.local_scale(self._sg, tr) or Vector3(1, 1, 1)
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	return tr and SceneGraph.local_scale(scene_graph, tr) or Vector3(1, 1, 1)
 end
 
 function SoundObject:local_pose()
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	return tr and SceneGraph.local_pose(self._sg, tr) or Matrix4x4.identity()
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	return tr and SceneGraph.local_pose(scene_graph, tr) or Matrix4x4.identity()
 end
 
 function SoundObject:world_position()
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	return tr and SceneGraph.world_position(self._sg, tr) or Vector3.zero()
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	return tr and SceneGraph.world_position(scene_graph, tr) or Vector3.zero()
 end
 
 function SoundObject:world_rotation()
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	return tr and SceneGraph.world_rotation(self._sg, tr) or Quaternion.identity()
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	return tr and SceneGraph.world_rotation(scene_graph, tr) or Quaternion.identity()
 end
 
 function SoundObject:world_scale()
@@ -115,37 +120,42 @@ function SoundObject:world_scale()
 end
 
 function SoundObject:world_pose()
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	return tr and SceneGraph.world_pose(self._sg, tr) or Matrix4x4.identity()
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	return tr and SceneGraph.world_pose(scene_graph, tr) or Matrix4x4.identity()
 end
 
 function SoundObject:set_local_position(pos)
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	if tr then SceneGraph.set_local_position(self._sg, tr, pos) end
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	if tr then SceneGraph.set_local_position(scene_graph, tr, pos) end
 end
 
 function SoundObject:set_local_rotation(rot)
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	if tr then SceneGraph.set_local_rotation(self._sg, tr, rot) end
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	if tr then SceneGraph.set_local_rotation(scene_graph, tr, rot) end
 end
 
 function SoundObject:set_local_scale(scale)
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	if tr then SceneGraph.set_local_scale(self._sg, tr, scale) end
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	if tr then SceneGraph.set_local_scale(scene_graph, tr, scale) end
 end
 
 function SoundObject:set_local_pose(pose)
-	local tr = SceneGraph.instance(self._sg, self._unit_id)
-	if tr then SceneGraph.set_local_pose(self._sg, tr, pose) end
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit_id)
+	if tr then SceneGraph.set_local_pose(scene_graph, tr, pose) end
 end
 
 function SoundObject:on_selected(selected)
 	self._selected = selected
-	RenderWorld.selection(LevelEditor._rw, self._unit_id, selected);
+	RenderWorld.selection(World.render_world(self._world), self._unit_id, selected);
 end
 
 function SoundObject:obb()
-	local rw = LevelEditor._rw
+	local rw = World.render_world(self._world)
 	return RenderWorld.mesh_obb(rw, RenderWorld.mesh_instance(rw, self._unit_id))
 end
 
@@ -154,7 +164,7 @@ function SoundObject:raycast(pos, dir)
 		return -1.0
 	end
 
-	local rw = LevelEditor._rw
+	local rw = World.render_world(self._world)
 	local mesh = RenderWorld.mesh_instance(rw, self._unit_id)
 	local tm, hext = RenderWorld.mesh_obb(rw, mesh)
 	return RenderWorld.mesh_cast_ray(rw, mesh, pos, dir)

@@ -7,8 +7,6 @@ require "core/editors/unit"
 function LevelEditor:init()
 	self._world = Device.create_world()
 	World.disable_unit_callbacks(self._world)
-	self._pw = World.physics_world(self._world)
-	self._rw = World.render_world(self._world)
 	self:init_camera(Vector3(1, -1, 0.75), 10)
 	self._unit = nil
 	self._material_name = nil
@@ -19,10 +17,11 @@ function LevelEditor:init()
 		, Vector3(1000, 0, 0)
 		, Quaternion.from_axis_angle(Vector3.forward(), math.pi / 4)
 		)
-	local light = RenderWorld.light_instance(self._rw, light_unit)
-	RenderWorld.light_set_type(self._rw, light, "directional")
-	RenderWorld.light_set_intensity(self._rw, light, 3)
-	RenderWorld.global_lighting_set_ambient_color(self._rw, Color4(26, 26, 26, 255))
+	local render_world = World.render_world(self._world)
+	local light = RenderWorld.light_instance(render_world, light_unit)
+	RenderWorld.light_set_type(render_world, light, "directional")
+	RenderWorld.light_set_intensity(render_world, light, 3)
+	RenderWorld.global_lighting_set_ambient_color(render_world, Color4(26, 26, 26, 255))
 end
 
 function LevelEditor:shutdown()
@@ -59,15 +58,17 @@ function LevelEditor:set_material(name, library, unit_name)
 
 	Device.scoped_autoload_begin()
 	self._unit = UnitBox(self._world, Device.guid(), World.spawn_unit(self._world, unit_name), unit_name)
-	local mesh = RenderWorld.mesh_instance(self._rw, self._unit:unit_id())
-	RenderWorld.mesh_set_material(self._rw, mesh, name)
+	local render_world = World.render_world(self._world)
+	local mesh = RenderWorld.mesh_instance(render_world, self._unit:unit_id())
+	RenderWorld.mesh_set_material(render_world, mesh, name)
 	self:frame_objects()
 end
 
 function LevelEditor:material()
 	if not self._unit then return nil end
-	local mesh = RenderWorld.mesh_instance(self._rw, self._unit:unit_id())
-	return RenderWorld.mesh_material(self._rw, mesh)
+	local render_world = World.render_world(self._world)
+	local mesh = RenderWorld.mesh_instance(render_world, self._unit:unit_id())
+	return RenderWorld.mesh_material(render_world, mesh)
 end
 
 function LevelEditor:set_uniform(name, x, y, z, w)

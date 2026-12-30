@@ -4,9 +4,6 @@
 require "core/game/camera"
 
 Game = Game or {
-	physics_world = nil,
-	render_world = nil,
-	scene_graph = nil,
 	camera = nil,
 	world_gui = nil,
 	mover_debug_line = nil,
@@ -60,32 +57,32 @@ local function k(bind)
 end
 
 function Game.level_loaded()
-	Game.physics_world = World.physics_world(GameBase.world)
-	Game.render_world = World.render_world(GameBase.world)
-	Game.scene_graph = World.scene_graph(GameBase.world)
 	Game.camera = FPSCamera(GameBase.world, GameBase.camera_unit)
 	Game.world_gui = World.create_world_gui(GameBase.world)
 	Game.mover_debug_line = World.create_debug_line(GameBase.world, true)
 
 	-- Create a pool of reusable bullets.
+	local physics_world = World.physics_world(GameBase.world)
 	for i=1, Game.max_bullets do
 		local bullet_unit = World.spawn_unit(GameBase.world, "units/bullet/bullet", Vector3(0, 0, -100))
-		local bullet_actor = PhysicsWorld.actor_instance(Game.physics_world, bullet_unit)
+		local bullet_actor = PhysicsWorld.actor_instance(physics_world, bullet_unit)
 
 		-- Avoid overlapping bullets interaction.
-		PhysicsWorld.actor_disable_gravity(Game.physics_world, bullet_actor)
-		PhysicsWorld.actor_disable_collision(Game.physics_world, bullet_actor)
+		PhysicsWorld.actor_disable_gravity(physics_world, bullet_actor)
+		PhysicsWorld.actor_disable_collision(physics_world, bullet_actor)
 
 		Game.bullets[i] = bullet_unit
 		Game.ages[i] = 0
 	end
 
 	-- Debug.
-	PhysicsWorld.enable_debug_drawing(Game.physics_world, Game.debug_physics)
-	RenderWorld.enable_debug_drawing(Game.render_world, Game.debug_graphics)
+	PhysicsWorld.enable_debug_drawing(physics_world, Game.debug_physics)
+	RenderWorld.enable_debug_drawing(World.render_world(GameBase.world), Game.debug_graphics)
 end
 
 function Game.update(dt)
+	local physics_world = World.physics_world(GameBase.world)
+	local scene_graph = World.scene_graph(GameBase.world)
 	local over_link = GameBase.draw_links(GameBase.screen_gui, "01-physics")
 
 	-- Track the last active input device for show_help labels.
@@ -128,18 +125,18 @@ function Game.update(dt)
 			head = head % Game.max_bullets + 1
 		else
 			local bullet_unit = Game.bullets[Game.bullets_head]
-			local bullet_actor = PhysicsWorld.actor_instance(Game.physics_world, bullet_unit)
+			local bullet_actor = PhysicsWorld.actor_instance(physics_world, bullet_unit)
 
 			-- Avoid overlapping bullets interaction.
-			PhysicsWorld.actor_disable_gravity(Game.physics_world, bullet_actor)
-			PhysicsWorld.actor_disable_collision(Game.physics_world, bullet_actor)
+			PhysicsWorld.actor_disable_gravity(physics_world, bullet_actor)
+			PhysicsWorld.actor_disable_collision(physics_world, bullet_actor)
 
 			-- Bullets may have been recycled while still in motion.
-			PhysicsWorld.actor_set_linear_velocity(Game.physics_world, bullet_actor, Vector3.zero())
-			PhysicsWorld.actor_set_angular_velocity(Game.physics_world, bullet_actor, Vector3.zero())
+			PhysicsWorld.actor_set_linear_velocity(physics_world, bullet_actor, Vector3.zero())
+			PhysicsWorld.actor_set_angular_velocity(physics_world, bullet_actor, Vector3.zero())
 
 			-- Teleport bullet somewhere player can't see it.
-			PhysicsWorld.actor_teleport_world_position(Game.physics_world, bullet_actor, Vector3(0, 0, -100))
+			PhysicsWorld.actor_teleport_world_position(physics_world, bullet_actor, Vector3(0, 0, -100))
 
 			Game.ages[Game.bullets_head] = 0
 			Game.bullets_head = Game.bullets_head % Game.max_bullets + 1
@@ -162,15 +159,15 @@ function Game.update(dt)
 			-- Empty magazine. Play a sad sound maybe.
 		else
 			local bullet_unit = Game.bullets[Game.bullets_tail]
-			local bullet_actor = PhysicsWorld.actor_instance(Game.physics_world, bullet_unit)
+			local bullet_actor = PhysicsWorld.actor_instance(physics_world, bullet_unit)
 
 			-- Gravity and collision is disabled when the bullet gets recycled. Re-enable both.
-			PhysicsWorld.actor_enable_gravity(Game.physics_world, bullet_actor)
-			PhysicsWorld.actor_enable_collision(Game.physics_world, bullet_actor)
+			PhysicsWorld.actor_enable_gravity(physics_world, bullet_actor)
+			PhysicsWorld.actor_enable_collision(physics_world, bullet_actor)
 
 			-- Move the bullet in front of player and shoot it forward.
-			PhysicsWorld.actor_teleport_world_position(Game.physics_world, bullet_actor, pos + dir * 1.5)
-			PhysicsWorld.actor_add_impulse(Game.physics_world, bullet_actor, dir * 50.0)
+			PhysicsWorld.actor_teleport_world_position(physics_world, bullet_actor, pos + dir * 1.5)
+			PhysicsWorld.actor_add_impulse(physics_world, bullet_actor, dir * 50.0)
 
 			World.play_sound(GameBase.world, "sfx/shoot", false, 0.6, 150.0)
 
@@ -187,7 +184,7 @@ function Game.update(dt)
 		local camera_position = Matrix4x4.translation(camera_pose)
 		local camera_forward = Matrix4x4.y(camera_pose)
 		Vector3.normalize(camera_forward)
-		local hit, hit_pos, normal, time, unit, actor = PhysicsWorld.cast_ray(Game.physics_world, camera_position, camera_forward, 100)
+		local hit, hit_pos, normal, time, unit, actor = PhysicsWorld.cast_ray(physics_world, camera_position, camera_forward, 100)
 
 		if hit then
 			local door_button = World.unit_by_name(GameBase.world, "raycast_door_button")
@@ -195,13 +192,13 @@ function Game.update(dt)
 			-- If we hit the door button and we are not too far, open/close the door.
 			if unit == door_button and Vector3.distance(camera_position, hit_pos) < 10 then
 				local door = World.unit_by_name(GameBase.world, "raycast_door")
-				local door_transform = SceneGraph.instance(Game.scene_graph, door)
-				local door_position = SceneGraph.local_position(Game.scene_graph, door_transform)
-				local door_right = Quaternion.right(SceneGraph.local_rotation(Game.scene_graph, door_transform))
+				local door_transform = SceneGraph.instance(scene_graph, door)
+				local door_position = SceneGraph.local_position(scene_graph, door_transform)
+				local door_right = Quaternion.right(SceneGraph.local_rotation(scene_graph, door_transform))
 				local door_dx = 2.3
 				local new_door_position = door_position + door_right * (Game.door_open and door_dx or -door_dx)
 
-				SceneGraph.set_local_position(Game.scene_graph, door_transform, new_door_position)
+				SceneGraph.set_local_position(scene_graph, door_transform, new_door_position)
 				Game.door_open = not Game.door_open
 			end
 		end
@@ -238,8 +235,8 @@ function Game.update(dt)
 		local label_unit = World.unit_by_name(GameBase.world, k)
 
 		if label_unit then
-			local label_transform = SceneGraph.instance(Game.scene_graph, label_unit)
-			local label_position = SceneGraph.local_position(Game.scene_graph, label_transform)
+			local label_transform = SceneGraph.instance(scene_graph, label_unit)
+			local label_position = SceneGraph.local_position(scene_graph, label_transform)
 			local font_resource = "core/game/hud/debug"
 			local font_size = 1.5
 			local label_extents = Gui.text_extents(Game.world_gui, font_size, v, font_resource)
@@ -275,12 +272,12 @@ function Game.update(dt)
 	-- Toggle debug drawing.
 	if Keyboard.released(Keyboard.button_id("z")) then
 		Game.debug_physics = not Game.debug_physics
-		PhysicsWorld.enable_debug_drawing(Game.physics_world, Game.debug_physics)
+		PhysicsWorld.enable_debug_drawing(physics_world, Game.debug_physics)
 	end
 
 	if Keyboard.released(Keyboard.button_id("x")) then
 		Game.debug_graphics = not Game.debug_graphics
-		RenderWorld.enable_debug_drawing(Game.render_world, Game.debug_graphics)
+		RenderWorld.enable_debug_drawing(World.render_world(GameBase.world), Game.debug_graphics)
 	end
 end
 

@@ -79,11 +79,11 @@ function LevelEditor:key_up(key)
 end
 
 function LevelEditor:enable_debug_render_world(enabled)
-	RenderWorld.enable_debug_drawing(self._rw, enabled)
+	RenderWorld.enable_debug_drawing(World.render_world(self._world), enabled)
 end
 
 function LevelEditor:enable_debug_physics_world(enabled)
-	PhysicsWorld.enable_debug_drawing(self._pw, enabled)
+	PhysicsWorld.enable_debug_drawing(World.physics_world(self._world), enabled)
 end
 
 function LevelEditor:spawn_skydome(name)

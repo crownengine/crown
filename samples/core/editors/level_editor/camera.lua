@@ -31,8 +31,7 @@ local function camera_tumble(self, x, y)
 	pose = Matrix4x4.multiply(pose, rotate_original)
 	pose = Matrix4x4.multiply(pose, rotate_delta)
 	pose = Matrix4x4.multiply(pose, move_to_target)
-	local tr = SceneGraph.instance(self._sg, self._unit)
-	SceneGraph.set_local_pose(self._sg, tr, pose)
+	self:set_local_pose(pose)
 end
 
 local function camera_track(self, x, y)
@@ -59,8 +58,9 @@ local function camera_track(self, x, y)
 
 	local delta = (drag_delta.y * pan_speed) * camera_up
 				+ (drag_delta.x * pan_speed) * camera_right
-	local tr = SceneGraph.instance(self._sg, self._unit)
-	SceneGraph.set_local_position(self._sg, tr, camera_position - delta)
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit)
+	SceneGraph.set_local_position(scene_graph, tr, camera_position - delta)
 end
 
 local function camera_dolly(self, x, y)
@@ -84,8 +84,9 @@ local function camera_dolly(self, x, y)
 		local camera_pose     = self._drag_start_camera_pose:unbox()
 		local camera_position = Matrix4x4.translation(camera_pose)
 		local camera_forward  = Matrix4x4.y(camera_pose);
-		local tr = SceneGraph.instance(self._sg, self._unit)
-		SceneGraph.set_local_position(self._sg, tr, camera_position - camera_forward*move_delta)
+		local scene_graph = World.scene_graph(self._world)
+		local tr = SceneGraph.instance(scene_graph, self._unit)
+		SceneGraph.set_local_position(scene_graph, tr, camera_position - camera_forward*move_delta)
 	end
 end
 
@@ -107,8 +108,7 @@ local function camera_flythrough(self, dx, dy)
 	local pose = Matrix4x4.from_quaternion(new_rotation)
 	Matrix4x4.set_translation(pose, camera_position)
 
-	local tr = SceneGraph.instance(self._sg, self._unit)
-	SceneGraph.set_local_pose(self._sg, tr, pose)
+	self:set_local_pose(pose)
 end
 
 local function camera_flythrough_action(self, dt, actions)
@@ -145,9 +145,8 @@ local function camera_flythrough_action(self, dt, actions)
 		new_position = Vector3.normalize(new_position) * speed
 	end
 
-	local tr = SceneGraph.instance(self._sg, self._unit)
 	Matrix4x4.set_translation(camera_pose, camera_position + new_position)
-	SceneGraph.set_local_pose(self._sg, tr, camera_pose)
+	self:set_local_pose(camera_pose)
 end
 
 Camera = class(Camera)
@@ -155,7 +154,6 @@ Camera = class(Camera)
 function Camera:init(world, unit)
 	self._world = world
 	self._unit = unit
-	self._sg = World.scene_graph(world)
 	self._movement_speed = 30
 	self._movement_speed_modifier = 4
 	self._movement_speed_wheel_factor = 1.2
@@ -190,18 +188,21 @@ function Camera:camera()
 end
 
 function Camera:local_position()
-	local tr = SceneGraph.instance(self._sg, self._unit)
-	return SceneGraph.local_position(self._sg, tr)
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit)
+	return SceneGraph.local_position(scene_graph, tr)
 end
 
 function Camera:local_pose()
-	local tr = SceneGraph.instance(self._sg, self._unit)
-	return SceneGraph.local_pose(self._sg, tr)
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit)
+	return SceneGraph.local_pose(scene_graph, tr)
 end
 
 function Camera:set_local_pose(pose)
-	local tr = SceneGraph.instance(self._sg, self._unit)
-	return SceneGraph.set_local_pose(self._sg, tr, pose)
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit)
+	return SceneGraph.set_local_pose(scene_graph, tr, pose)
 end
 
 function Camera:right()
@@ -240,9 +241,10 @@ function Camera:set_perspective()
 	end
 
 	local camera = self:camera()
-	local tr = SceneGraph.instance(self._sg, self._unit)
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit)
 
-	local camera_pose     = SceneGraph.local_pose(self._sg, tr)
+	local camera_pose     = SceneGraph.local_pose(scene_graph, tr)
 	local camera_position = Matrix4x4.translation(camera_pose)
 	local camera_forward  = Matrix4x4.y(camera_pose)
 	local target_position = camera_position + camera_forward * self._target_distance
@@ -252,24 +254,25 @@ function Camera:set_perspective()
 	local persp_len = self:screen_length_to_world_length(target_position, 10)
 
 	self._target_distance = self._target_distance * (ortho_len / persp_len)
-	SceneGraph.set_local_position(self._sg, tr, target_position - camera_forward * self._target_distance)
+	SceneGraph.set_local_position(scene_graph, tr, target_position - camera_forward * self._target_distance)
 
 	self:send_state()
 end
 
 function Camera:set_orthographic(dir, up)
 	local camera = self:camera()
-	local tr = SceneGraph.instance(self._sg, self._unit)
+	local scene_graph = World.scene_graph(self._world)
+	local tr = SceneGraph.instance(scene_graph, self._unit)
 
-	local camera_pose     = SceneGraph.local_pose(self._sg, tr)
+	local camera_pose     = SceneGraph.local_pose(scene_graph, tr)
 	local camera_position = Matrix4x4.translation(camera_pose)
 	local camera_forward  = Matrix4x4.y(camera_pose)
 	local target_position = camera_position + camera_forward * self._target_distance
 
 	local new_camera_position = target_position - dir * self._target_distance
 	local persp_len = self:screen_length_to_world_length(target_position, 10)
-	SceneGraph.set_local_rotation(self._sg, tr, Quaternion.look(dir, up))
-	SceneGraph.set_local_position(self._sg, tr, new_camera_position)
+	SceneGraph.set_local_rotation(scene_graph, tr, Quaternion.look(dir, up))
+	SceneGraph.set_local_position(scene_graph, tr, new_camera_position)
 	World.camera_set_projection_type(self._world, camera, "orthographic")
 	World.camera_set_orthographic_size(self._world, camera, self._orthographic_size)
 	local ortho_len = self:screen_length_to_world_length(target_position, 10)

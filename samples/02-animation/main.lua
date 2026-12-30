@@ -4,10 +4,6 @@
 require "core/game/camera"
 
 Game = Game or {
-	pw = nil,
-	rw = nil,
-	sg = nil,
-	sm = nil,
 	camera = nil,
 	player = nil,
 	players = {},
@@ -27,11 +23,6 @@ if Device.platform() == "html5" then
 end
 
 function Game.level_loaded()
-	Game.pw = World.physics_world(GameBase.world)
-	Game.rw = World.render_world(GameBase.world)
-	Game.sg = World.scene_graph(GameBase.world)
-	Game.sm = World.animation_state_machine(GameBase.world)
-
 	-- Spawn characters.
 	Game.players[1] = World.spawn_unit(GameBase.world, "units/soldier/soldier", Vector3(-2, 0, 0))
 	Game.players[2] = World.spawn_unit(GameBase.world, "units/princess/princess", Vector3(2, 0, 0))
@@ -51,8 +42,9 @@ function Game.update(dt)
 
 	-- Cycle through characters.
 	if Pad1.pressed(Pad1.button_id("shoulder_right")) or Keyboard.pressed(Keyboard.button_id("j")) then
-		local asm = AnimationStateMachine.instance(Game.sm, Game.player);
-		AnimationStateMachine.trigger(Game.sm, asm, "idle")
+		local asm = World.animation_state_machine(GameBase.world)
+		local animation = AnimationStateMachine.instance(asm, Game.player)
+		AnimationStateMachine.trigger(asm, animation, "idle")
 		Game.player_i = Game.player_i % #Game.players + 1
 		Game.player = Game.players[Game.player_i]
 	end

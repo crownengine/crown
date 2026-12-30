@@ -7,8 +7,6 @@ require "core/editors/unit"
 function LevelEditor:init()
 	self._world = Device.create_world()
 	World.disable_unit_callbacks(self._world)
-	self._pw = World.physics_world(self._world)
-	self._rw = World.render_world(self._world)
 	self:init_camera()
 	self._keyboard = { ctrl = false, shift = false, alt = false }
 
