@@ -408,9 +408,6 @@ end
 function SelectTool:update(dt, x, y)
 end
 
-function SelectTool:mouse_move(x, y)
-end
-
 function SelectTool:mouse_down(x, y)
 	self._cursor_start:store(Vector3(x, y, 0))
 

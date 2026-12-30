@@ -1,15 +1,15 @@
 -- Copyright (c) 2012-2026 Daniele Bartolini et al.
 -- SPDX-License-Identifier: MIT
 
-local Behavior = Behavior or {}
+CoreComponentsNoop = CoreComponentsNoop or {}
 
-function Behavior.spawned(world, units)
+function CoreComponentsNoop.spawned(world, units)
 end
 
-function Behavior.unspawned(world, units)
+function CoreComponentsNoop.unspawned(world, units)
 end
 
-function Behavior.update(world, dt)
+function CoreComponentsNoop.update(world, dt)
 end
 
-return Behavior
+return CoreComponentsNoop

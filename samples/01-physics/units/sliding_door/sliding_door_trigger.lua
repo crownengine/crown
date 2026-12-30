@@ -42,9 +42,6 @@ function SlidingDoorTrigger.unspawned(world, units)
 	end
 end
 
-function SlidingDoorTrigger.unspawned(world, units)
-end
-
 function SlidingDoorTrigger.trigger_enter(world, trigger_unit, other_unit)
 	local player = World.unit_by_name(world, "character")
 	local door = World.unit_by_name(world, "trigger_door")

@@ -1,9 +1,9 @@
 -- Copyright (c) 2012-2026 Daniele Bartolini et al.
 -- SPDX-License-Identifier: MIT
 
-local Behavior = Behavior or {}
+CoreUnitsCommon = CoreUnitsCommon or {}
 
-function Behavior.spawned(world, units)
+function CoreUnitsCommon.spawned(world, units)
 	for uu = 1, #units do
 		local unit = units[uu]
 
@@ -16,10 +16,10 @@ function Behavior.spawned(world, units)
 	end
 end
 
-function Behavior.update(world, dt)
+function CoreUnitsCommon.update(world, dt)
 end
 
-function Behavior.unspawned(world, units)
+function CoreUnitsCommon.unspawned(world, units)
 end
 
-return Behavior
+return CoreUnitsCommon
