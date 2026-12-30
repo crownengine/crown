@@ -4,14 +4,6 @@
 require "core/game/camera"
 require "core/game/virtual_joypad"
 
-local scale_target
-local scale_values
-local scale_index
-local scale_elapsed
-local scale_frames
-local scale_missed_window
-local scale_skip_frames
-
 GameBase = GameBase or {
 	world       = nil, -- Default world
 	camera_unit = nil, -- Default camera
@@ -23,6 +15,9 @@ GameBase = GameBase or {
 	show_fps    = false,
 	touch_controls = nil,
 	virtual_joypad = nil,
+	adaptive_render_scale = nil,
+	pressed_link          = nil,
+	hand_cursor           = nil,
 
 	_test_package = nil,
 }
@@ -112,7 +107,7 @@ function GameBase.shutdown()
 		GameBase.game.shutdown()
 	end
 	GameBase.virtual_joypad = nil
-	scale_target = nil
+	GameBase.adaptive_render_scale = nil
 
 	World.destroy_gui(GameBase.world, GameBase.screen_gui)
 	Device.destroy_world(GameBase.world)
@@ -123,7 +118,7 @@ function GameBase.shutdown()
 end
 
 function GameBase.init_adaptive_render_scale()
-	scale_target = nil
+	GameBase.adaptive_render_scale = nil
 	local scales = GameBase.adaptive_render_scales
 	if not scales or Window == nil then
 		return
@@ -143,53 +138,57 @@ function GameBase.init_adaptive_render_scale()
 		previous_scale = scale
 	end
 
-	scale_target = target
-	scale_values = scales
-	scale_index = #scale_values
-	scale_elapsed, scale_frames = 0, 0
-	scale_missed_window = false
-	scale_skip_frames = 2
-	Device.set_render_scale(scale_values[scale_index])
+	GameBase.adaptive_render_scale = {
+		target        = target,
+		values        = scales,
+		index         = #scales,
+		elapsed       = 0,
+		frames        = 0,
+		missed_window = false,
+		skip_frames   = 2,
+	}
+	Device.set_render_scale(scales[#scales])
 end
 
 function GameBase.update_adaptive_render_scale()
-	if scale_target == nil or scale_index == 1 then
+	local state = GameBase.adaptive_render_scale
+	if not state or state.index == 1 then
 		return
 	end
 
 	local dt = Device.frame_delta_time()
 	if dt >= 2 then
-		scale_elapsed, scale_frames = 0, 0
-		scale_missed_window = false
-		scale_skip_frames = math.max(1, scale_skip_frames)
+		state.elapsed, state.frames = 0, 0
+		state.missed_window = false
+		state.skip_frames = math.max(1, state.skip_frames)
 		return
 	end
 	-- Skip the scale reset and the interval after the first frame at the new scale.
-	if scale_skip_frames > 0 then
-		scale_skip_frames = scale_skip_frames - 1
+	if state.skip_frames > 0 then
+		state.skip_frames = state.skip_frames - 1
 		return
 	end
 	if dt <= 0 then
 		return
 	end
 
-	scale_elapsed = scale_elapsed + dt
-	scale_frames = scale_frames + 1
-	if scale_elapsed < 1 then
+	state.elapsed = state.elapsed + dt
+	state.frames = state.frames + 1
+	if state.elapsed < 1 then
 		return
 	end
 
 	-- Allow one frame of timing variation.
-	local on_target = scale_frames + 1 >= math.floor(scale_elapsed * scale_target + 0.5)
-	scale_elapsed, scale_frames = 0, 0
+	local on_target = state.frames + 1 >= math.floor(state.elapsed * state.target + 0.5)
+	state.elapsed, state.frames = 0, 0
 
-	if not on_target and scale_missed_window then
-		scale_index = scale_index - 1
-		scale_missed_window = false
-		scale_skip_frames = 2
-		Device.set_render_scale(scale_values[scale_index])
+	if not on_target and state.missed_window then
+		state.index = state.index - 1
+		state.missed_window = false
+		state.skip_frames = 2
+		Device.set_render_scale(state.values[state.index])
 	else
-		scale_missed_window = not on_target
+		state.missed_window = not on_target
 	end
 end
 
@@ -250,8 +249,9 @@ function GameBase.draw_fps(dt, gui)
 	local bottom = (GameBase.show_build and 40 or 20) * scale
 	local right = 20 * scale
 	local fps = string.format("%.2f ms | %.0f fps", dt * 1000, dt > 0 and 1 / dt or 0)
-	if scale_target then
-		fps = fps .. string.format(" | %.1f rs", scale_values[scale_index])
+	local state = GameBase.adaptive_render_scale
+	if state then
+		fps = fps .. string.format(" | %.1f rs", state.values[state.index])
 		scale = math.min(scale, window_w / 720)
 	end
 	local font_size = 16 * scale
@@ -262,9 +262,6 @@ function GameBase.draw_fps(dt, gui)
 
 	Gui.text(gui, position, font_size, fps, font, material)
 end
-
-local pressed_link
-local hand_cursor
 
 function GameBase.draw_links(gui, sample)
 	local width, height = Device.resolution()
@@ -280,8 +277,8 @@ function GameBase.draw_links(gui, sample)
 	Gui.text(gui, Vector3(source_x, margin, -2), size, "source", font)
 
 	if not Window or Window.cursor_mode() == "disabled" then
-		pressed_link = nil
-		hand_cursor = nil
+		GameBase.pressed_link = nil
+		GameBase.hand_cursor = nil
 		return false
 	end
 
@@ -307,20 +304,20 @@ function GameBase.draw_links(gui, sample)
 	end
 
 	local hand = device == Mouse and hovered ~= nil
-	if hand ~= hand_cursor then
+	if hand ~= GameBase.hand_cursor then
 		Window.set_cursor(hand and "hand" or "arrow")
-		hand_cursor = hand
+		GameBase.hand_cursor = hand
 	end
 
 	if device.pressed(button) then
-		pressed_link = hovered
+		GameBase.pressed_link = hovered
 	end
 	if device.released(button) then
-		if hovered and hovered == pressed_link then
+		if hovered and hovered == GameBase.pressed_link then
 			Device.open_uri(hovered == "home" and "https://play.crownengine.org"
 				or "https://github.com/crownengine/crown/tree/master/samples/" .. sample)
 		end
-		pressed_link = nil
+		GameBase.pressed_link = nil
 	end
 	return hovered ~= nil
 end
