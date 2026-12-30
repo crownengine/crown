@@ -11,7 +11,7 @@ export LD_LIBRARY_PATH="${APPDIR}/usr/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
 
 export XDG_DATA_DIRS="${APPDIR}/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export GSETTINGS_SCHEMA_DIR="${APPDIR}/usr/share/glib-2.0/schemas"
-export GIO_LAUNCH_DESKTOP="${APPDIR}/usr/bin/gio-launch-desktop"
+export GIO_LAUNCH_DESKTOP="${APPDIR}/usr/bin/crown-launch-desktop"
 export GTK_DATA_PREFIX="${APPDIR}/usr"
 export GTK_EXE_PREFIX="${APPDIR}/usr"
 export GTK_PATH="${APPDIR}/usr/lib/gtk-3.0"

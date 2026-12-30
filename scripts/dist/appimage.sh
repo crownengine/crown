@@ -258,6 +258,7 @@ ln -s usr/share/icons/hicolor/scalable/apps/org.crownengine.Crown.svg "${APPDIR}
 
 cp "${SCRIPT_DIR}/appimage/AppRun" "${APPDIR}/AppRun"
 chmod +x "${APPDIR}/AppRun"
+install -m 755 "${SCRIPT_DIR}/appimage/crown-launch-desktop" "${APPDIR}/usr/bin"
 ARCH=x86_64 "${APPIMAGETOOL}" --runtime-file "${TOOLS_DIR}/runtime-x86_64" \
 	"${APPDIR}" "${WORK_DIR}/${PACKAGENAME}.AppImage"
 mv "${WORK_DIR}/${PACKAGENAME}.AppImage" "${OUTPUT_DIR}"
