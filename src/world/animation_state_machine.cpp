@@ -431,7 +431,7 @@ void AnimationStateMachine::update(float dt, SceneGraph &scene_graph, u32 task_i
 			const crown::Animation *animation = state_machine::animation(aa, jj);
 
 			stack.size = 0;
-			expression_language::run(&byte_code[animation->bytecode_entry], variables, stack);
+			expression_language::run(stack, &byte_code[animation->bytecode_entry], variables);
 			const f32 cur = stack.size > 0 ? stack_data[stack.size - 1] : 0.0f;
 			if (cur > max_v || max_i == UINT32_MAX) {
 				max_v = cur;
@@ -445,7 +445,7 @@ void AnimationStateMachine::update(float dt, SceneGraph &scene_graph, u32 task_i
 
 		// Evaluate animation speed
 		stack.size = 0;
-		expression_language::run(&byte_code[mi.state->speed_bytecode], variables, stack);
+		expression_language::run(stack, &byte_code[mi.state->speed_bytecode], variables);
 		const f32 speed = stack.size > 0 ? stack_data[stack.size - 1] : 1.0f;
 
 		// Advance animation.

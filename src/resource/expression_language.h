@@ -85,10 +85,10 @@ namespace expression_language
 	};
 
 	///
-	unsigned compile(const char *source
-		, CompileEnvironment &env
-		, unsigned *byte_code
+	unsigned compile(unsigned *byte_code
 		, unsigned capacity
+		, const char *source
+		, CompileEnvironment &env
 		);
 
 	/// Compiles the @a source and stores the result in the @a byte_code.
@@ -103,20 +103,24 @@ namespace expression_language
 	/// Returns the number of compiled unsigned words. If the returned number is
 	/// greater than @a byte_code_capacity, only the first @a byte_code_capacity
 	/// words of the byte code are written to @a byte_code.
-	unsigned compile(const char *source
+	unsigned compile(unsigned *byte_code
+		, unsigned byte_code_capacity
+		, const char *source
 		, unsigned num_variables
 		, const char **variables
 		, unsigned num_constants
 		, const char **constants
 		, const float *constant_values
-		, unsigned *byte_code
-		, unsigned byte_code_capacity
 		);
 
 	/// Runs the @a byte_code using the @a stack as execution stack.
 	/// @a variables is a list of variable values to use for the execution.
 	/// They should match the list of variable names supplied to the compile function.
-	bool run(const unsigned *byte_code, const float *variables, Stack &stack, ComputeFunction compute_function = NULL);
+	bool run(Stack &stack
+		, const unsigned *byte_code
+		, const float *variables
+		, ComputeFunction compute_function = NULL
+		);
 
 } // namespace expression_language
 

@@ -3232,14 +3232,10 @@ namespace shader_resource_internal
 			expression_language::Stack stack(stack_data, countof(stack_data));
 
 			unsigned byte_code[1024];
-			u32 num = expression_language::compile(expr
-				, env
-				, byte_code
-				, countof(byte_code)
-				);
+			u32 num = expression_language::compile(byte_code, countof(byte_code), expr, env);
 			ENSURE_OR_RETURN(SHADER_RESOURCE, num <= countof(byte_code), opts);
 
-			bool ok = expression_language::run(byte_code, variables, stack);
+			bool ok = expression_language::run(stack, byte_code, variables);
 			RETURN_IF_FALSE(SHADER_RESOURCE, ok && stack.size > 0
 				, opts
 				, "Failed to evaluate expression: '%s'"

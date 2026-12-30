@@ -295,28 +295,28 @@ namespace state_machine_resource_internal
 				const StateInfo &si = cur->second;
 
 				for (u32 i = 0; i < vector::size(si.animations); ++i) {
-					const u32 num = expression_language::compile(si.animations[i].weight.c_str()
+					const u32 num = expression_language::compile(array::begin(_byte_code) + written
+						, array::size(_byte_code)
+						, si.animations[i].weight.c_str()
 						, num_variables
 						, variables
 						, num_constants
 						, constants
 						, constant_values
-						, array::begin(_byte_code) + written
-						, array::size(_byte_code)
 						);
 
 					const_cast<AnimationInfo &>(si.animations[i]).bytecode_entry = num > 0 ? written : UINT32_MAX;
 					written += num;
 				}
 
-				const u32 num = expression_language::compile(si.speed.c_str()
+				const u32 num = expression_language::compile(array::begin(_byte_code) + written
+					, array::size(_byte_code)
+					, si.speed.c_str()
 					, num_variables
 					, variables
 					, num_constants
 					, constants
 					, constant_values
-					, array::begin(_byte_code) + written
-					, array::size(_byte_code)
 					);
 
 				const_cast<StateInfo &>(si).speed_bytecode = num > 0 ? written : UINT32_MAX;
