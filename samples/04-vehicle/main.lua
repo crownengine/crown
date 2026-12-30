@@ -38,6 +38,16 @@ local function k(bind)
 	return bind
 end
 
+local function draw_status_text(center, scale, x, y, size, text)
+	local gui = GameBase.screen_gui
+	local font = "core/game/hud/debug"
+	size = size * scale
+	local extents = Gui.text_extents(gui, size, text, font)
+	x = center + x * scale - extents.x / 2
+	Gui.text(gui, Vector2(x + 2 * scale, y - 2 * scale), size, text, font, font, Color4(0, 0, 0, 180))
+	Gui.text(gui, Vector2(x, y), size, text, font)
+end
+
 function Game.level_loaded()
 	Game.camera = FPSCamera(GameBase.world, GameBase.camera_unit)
 	Game.vehicle_unit = World.unit_by_name(GameBase.world, "vehicle")
@@ -80,15 +90,20 @@ function Game.update(dt)
 	end
 	World.set_listener_pose(GameBase.world, Game.camera:world_pose())
 
-	local font = "core/game/hud/debug"
 	local win_w, win_h = Device.resolution()
 	local window_scale = Window and Window.pixel_density() or 1
 	local vehicle = Game.vehicle
 	if vehicle then
 		local gear, rpm = vehicle:gear_and_rpm()
-		local status = string.format("%3.0f km/h   Gear %d   %4.0f RPM", vehicle:speed() * 3.6, gear, rpm)
-		local status_scale = math.min(window_scale, win_w / 420)
-		Gui.text(GameBase.screen_gui, Vector2(24 * status_scale, 42 * status_scale), 22 * status_scale, status, font, font)
+		local scale = math.min(window_scale, win_w / 800, win_h / 720)
+		local center = win_w / 2
+		local bottom = 36 * window_scale
+		local top = bottom + 26 * scale
+		draw_status_text(center, scale, -130, top, 24, string.format("%.0f", rpm))
+		draw_status_text(center, scale, -130, bottom, 18, "RPM")
+		draw_status_text(center, scale, 0, top, 40, string.format("%.0f", vehicle:speed() * 3.6))
+		draw_status_text(center, scale, 0, bottom, 18, "km/h")
+		draw_status_text(center, scale, 115, bottom, 70, tostring(gear))
 	end
 
 	local help_scale = math.min(window_scale, win_w / 1000, win_h / 650)
@@ -104,6 +119,7 @@ function Game.update(dt)
 		touch_pad and touch_pad.visible and { key = "touch stick", desc = "Steer and accelerate / reverse" } or nil
 	}, "Crown Vehicle Sample", help_scale)
 	if GameBase.show_help then
+		local font = "core/game/hud/debug"
 		local credit_size = 18 * help_scale
 		local credit_y = win_h - 110 * help_scale
 		for _, text in ipairs({ "Car model", "BMW M3 GTR GT2", "Kevin Love SketchFab", "CC BY 4.0" }) do
