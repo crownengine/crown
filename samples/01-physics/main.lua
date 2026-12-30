@@ -31,7 +31,6 @@ Game = Game or {
 
 GameBase.game = Game
 GameBase.game_level = "levels/mover"
-GameBase.show_help = true
 GameBase.show_build = true
 GameBase.show_fps = true
 GameBase.touch_controls = {
