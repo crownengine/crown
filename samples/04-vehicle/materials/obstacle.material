@@ -24,7 +24,7 @@ uniforms = {
 	}
 	u_albedo = {
 		type = "vector3"
-		value = [ 0.95 0.35 0.05 ]
+		value = [ 0.74537037037037035 0.74537037037037035 0.74537037037037035 ]
 	}
 	u_emission_color = {
 		type = "vector3"
