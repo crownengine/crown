@@ -4629,7 +4629,7 @@ public class LevelEditorApplication : Gtk.Application
 		_database.objects_changed(new Guid?[] { id }, 0u);
 	}
 
-	public void level_tree_object_aspect(Guid id, out int kind, out string icon_name)
+	public void level_tree_object_aspect(out int kind, out string icon_name, Guid id)
 	{
 		kind = LEVEL_TREE_KIND_UNKNOWN;
 		icon_name = IconTheme.LEVEL_OBJECT_UNKNOWN;

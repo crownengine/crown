@@ -23,7 +23,7 @@ public class ObjectTree : Gtk.Box
 	public delegate void SetObjectVisibleDelegate(Guid id, bool visible);
 	public delegate bool SelectionLockedDelegate(Guid id);
 	public delegate void SetSelectionLockedDelegate(Guid id, bool locked);
-	public delegate void ObjectAspectDelegate(Guid id, out int kind, out string icon_name);
+	public delegate void ObjectAspectDelegate(out int kind, out string icon_name, Guid id);
 	public delegate void ContextMenuDelegate(GLib.Menu menu, Guid?[] selection);
 
 	public struct FlattenedSetKey
@@ -449,12 +449,12 @@ public class ObjectTree : Gtk.Box
 		_tree_store.foreach(refresh_selection_lock);
 	}
 
-	public void object_aspect(Guid id, out int kind, out string icon_name)
+	public void object_aspect(out int kind, out string icon_name, Guid id)
 	{
 		kind = 0;
 		icon_name = IconTheme.LEVEL_OBJECT_UNIT;
 		if (_object_aspect_func != null)
-			_object_aspect_func(id, out kind, out icon_name);
+			_object_aspect_func(out kind, out icon_name, id);
 	}
 
 	public bool refresh_object_aspect(Gtk.TreeModel model, Gtk.TreePath path, Gtk.TreeIter iter)
@@ -468,7 +468,7 @@ public class ObjectTree : Gtk.Box
 		Guid id = (Guid)val;
 		int kind;
 		string icon_name;
-		object_aspect(id, out kind, out icon_name);
+		object_aspect(out kind, out icon_name, id);
 		_tree_store.set(iter
 			, Column.OBJECT_KIND
 			, kind
@@ -1100,7 +1100,7 @@ public class ObjectTree : Gtk.Box
 
 		int object_kind;
 		string object_icon;
-		object_aspect(child_id, out object_kind, out object_icon);
+		object_aspect(out object_kind, out object_icon, child_id);
 
 		Gtk.TreeIter child_iter;
 		_tree_store.insert_with_values(out child_iter
@@ -1285,7 +1285,7 @@ public class ObjectTree : Gtk.Box
 				if (_object_aspect_func != null) {
 					int kind;
 					string icon_name;
-					object_aspect(id, out kind, out icon_name);
+					object_aspect(out kind, out icon_name, id);
 
 					Value val;
 					_tree_store.get_value(object_iter, Column.OBJECT_KIND, out val);
@@ -1455,7 +1455,7 @@ public class ObjectTree : Gtk.Box
 				unowned ObjectTypeInfo? info = _database.type_info(_database.object_type(id));
 				int object_kind;
 				string object_icon;
-				object_aspect(id, out object_kind, out object_icon);
+				object_aspect(out object_kind, out object_icon, id);
 
 				Gtk.TreeIter object_iter;
 				_tree_store.insert_with_values(out object_iter
