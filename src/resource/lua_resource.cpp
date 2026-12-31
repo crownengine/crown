@@ -17,6 +17,7 @@
 #include "device/log.h"
 #include "resource/compile_options.inl"
 #include "resource/lua_resource.h"
+#include <stb_sprintf.h>
 
 LOG_SYSTEM(LUA_RESOURCE, "lua_resource")
 
@@ -101,6 +102,10 @@ namespace lua_resource_internal
 	#endif
 
 		const bool strip = opts.option("strip");
+
+		char chunk_name[32];
+		stbsp_snprintf(chunk_name, sizeof(chunk_name), "@" RESOURCE_ID_FMT, opts._resource_id._id);
+
 		const char *argv[16];
 
 		if (opts._platform == Platform::HTML5 || opts._platform == Platform::HTML5_WASM64) {
@@ -110,6 +115,8 @@ namespace lua_resource_internal
 
 			u32 argc = 0;
 			argv[argc++] = luac;
+			argv[argc++] = "-n";
+			argv[argc++] = chunk_name;
 			argv[argc++] = "-o";
 			argv[argc++] = lua_out.c_str();
 			if (strip)
@@ -122,10 +129,26 @@ namespace lua_resource_internal
 				luajit = EXE_PATH("../../" CROWN_32BIT_BIN_DIR "/bin/luajit");
 
 			argv[0] = luajit;
-			argv[1] = strip ? "-b" : "-bg";
-			argv[2] = lua_src.c_str();
-			argv[3] = lua_out.c_str();
-			argv[4] = NULL;
+			argv[1] = "-e";
+			argv[2] =
+				"local input = assert(io.open(arg[0], 'rb'))\n"
+				"local chunk, err = loadstring(assert(input:read('*a')), arg[1])\n"
+				"input:close()\n"
+				"if not chunk then\n"
+				"    io.stderr:write('luajit: ', err, '\\n')\n"
+				"    os.exit(1)\n"
+				"end\n"
+				"local output = assert(io.open(arg[2], 'wb'))\n"
+				"assert(output:write(string.dump(chunk, arg[3] == '-s')))\n"
+				"assert(output:close())\n"
+				"os.exit(0)"
+				;
+			argv[3] = "--";
+			argv[4] = lua_src.c_str();
+			argv[5] = chunk_name;
+			argv[6] = lua_out.c_str();
+			argv[7] = strip ? "-s" : "-g";
+			argv[8] = NULL;
 		}
 
 		Process pr;
@@ -156,11 +179,20 @@ namespace lua_resource_internal
 		StringStream output(ta);
 		opts.read_output(output, pr);
 		s32 ec = pr.wait();
-		RETURN_IF_FALSE(LUA_RESOURCE, ec == 0
-			, opts
-			, "Failed to compile lua:\n%s"
-			, string_stream::c_str(output)
-			);
+		if (ec != 0) {
+			const char *msg = string_stream::c_str(output);
+			const char *id = strstr(msg, chunk_name + 1);
+			if (id) {
+				opts.error(LUA_RESOURCE, "Failed to compile lua:\n%.*s%s%s"
+					, (s32)(id - msg), msg
+					, opts.source_path()
+					, id + strlen32(chunk_name + 1)
+					);
+			} else {
+				opts.error(LUA_RESOURCE, "Failed to compile lua:\n%s", msg);
+			}
+			return -1;
+		}
 
 		Buffer blob = opts.read_temporary(lua_out.c_str());
 		opts.delete_file(lua_out.c_str());

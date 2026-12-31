@@ -397,11 +397,13 @@ jobs:
                 "/dist/${APPIMAGE_NAME}" --appimage-extract > /dev/null
                 ./squashfs-root/AppRun editor --version
                 ./squashfs-root/AppRun runtime --version
-                sdk=/tmp/squashfs-root/opt/crown
-                echo "return 0" > /tmp/test.lua
-                "${sdk}/platforms/linux32/bin/luac" -o /tmp/test.luac /tmp/test.lua
-                cd "${sdk}/platforms/linux64/bin"
-                "${sdk}/platforms/linux32/bin/luajit" -b /tmp/test.lua /tmp/test.luajit
+                mkdir test
+                echo "return 0" > test/test.lua
+                for platform in html5 android; do
+                  ./squashfs-root/AppRun runtime --compile --platform "$platform" \
+                    --source-dir "$PWD/test" --data-dir "$PWD/test_$platform"
+                  grep -Fq "test.lua" "test_$platform/data_index.sjson"
+                done
               '
           done
       - name: sums
