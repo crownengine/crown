@@ -6,15 +6,6 @@ require "core/editors/sound"
 require "core/editors/unit"
 require "core/lua/class"
 
-Colors = Colors or {
-	grid          = function() return Color4(102, 102, 102, 255) end,
-	grid_disabled = function() return Color4(102, 102, 102, 102) end,
-	axis_x        = function() return Color4(217,   0,   0, 255) end,
-	axis_y        = function() return Color4(  0, 217,   0, 255) end,
-	axis_z        = function() return Color4(  0,   0, 217, 255) end,
-	axis_selected = function() return Color4(217, 217,   0, 255) end,
-}
-
 Gizmo = Gizmo or {
 	size = 85,
 	axis_fadeout_threshold  = 1.38,
@@ -204,26 +195,6 @@ local function ray_gizmo_ring_intersection(from, dir, center, radius, normal, wo
 	end
 
 	return t
-end
-
-function draw_world_origin_grid(lines, size, step)
-	local nv, nq, nm = Device.temp_count()
-
-	local n = size / step
-	local r = n * step
-
-	for i = 1, n do
-		local s = i*step
-		DebugLine.add_line(lines, Vector3(-r, -s, 0), Vector3( r, -s, 0), Colors.grid())
-		DebugLine.add_line(lines, Vector3(-r,  s, 0), Vector3( r,  s, 0), Colors.grid())
-		DebugLine.add_line(lines, Vector3(-s, -r, 0), Vector3(-s,  r, 0), Colors.grid())
-		DebugLine.add_line(lines, Vector3( s, -r, 0), Vector3( s,  r, 0), Colors.grid())
-	end
-
-	DebugLine.add_line(lines, Vector3(-r,  0, 0), Vector3(r, 0, 0), Color4.black())
-	DebugLine.add_line(lines, Vector3( 0, -r, 0), Vector3(0, r, 0), Color4.black())
-
-	Device.set_temp_count(nv, nq, nm)
 end
 
 local function raycast_objects(objects, pos, dir, use_bounds_proxy)
