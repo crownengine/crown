@@ -29,6 +29,7 @@
 static int listing=0;			/* list bytecodes? */
 static int dumping=1;			/* dump bytecodes? */
 static int stripping=0;			/* strip debug information? */
+static const char* chunkname=NULL;
 static char Output[]={ OUTPUT };	/* default output file name */
 static const char* output=Output;	/* actual output file name */
 static const char* progname=PROGNAME;	/* actual program name */
@@ -56,6 +57,7 @@ static void usage(const char* message)
  "Available options are:\n"
  "  -        process stdin\n"
  "  -l       list\n"
+ "  -n name  set chunk name\n"
  "  -o name  output to file " LUA_QL("name") " (default is \"%s\")\n"
  "  -p       parse only\n"
  "  -s       strip debug information\n"
@@ -86,6 +88,11 @@ static int doargs(int argc, char* argv[])
    break;
   else if (IS("-l"))			/* list */
    ++listing;
+  else if (IS("-n"))
+  {
+   chunkname=argv[++i];
+   if (chunkname==NULL || *chunkname==0) usage(LUA_QL("-n") " needs argument");
+  }
   else if (IS("-o"))			/* output file */
   {
    output=argv[++i];
@@ -166,7 +173,7 @@ static int pmain(lua_State* L)
  for (i=0; i<argc; i++)
  {
   const char* filename=IS("-") ? NULL : argv[i];
-  if (luaL_loadfile(L,filename)!=0) fatal(lua_tostring(L,-1));
+  if (luaL_loadfilewithname(L,filename,chunkname)!=0) fatal(lua_tostring(L,-1));
  }
  f=combine(L,argc);
  if (listing) luaU_print(f,listing>1);

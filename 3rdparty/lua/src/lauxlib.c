@@ -550,6 +550,12 @@ static int errfile (lua_State *L, const char *what, int fnameindex) {
 
 
 LUALIB_API int luaL_loadfile (lua_State *L, const char *filename) {
+  return luaL_loadfilewithname(L, filename, NULL);
+}
+
+
+int luaL_loadfilewithname (lua_State *L, const char *filename,
+                           const char *chunkname) {
   LoadF lf;
   int status, readstatus;
   int c;
@@ -578,7 +584,8 @@ LUALIB_API int luaL_loadfile (lua_State *L, const char *filename) {
     lf.extraline = 0;
   }
   ungetc(c, lf.f);
-  status = lua_load(L, getF, &lf, lua_tostring(L, -1));
+  if (chunkname == NULL) chunkname = lua_tostring(L, -1);
+  status = lua_load(L, getF, &lf, chunkname);
   readstatus = ferror(lf.f);
   if (filename) fclose(lf.f);  /* close file (even in case of errors) */
   if (readstatus) {
