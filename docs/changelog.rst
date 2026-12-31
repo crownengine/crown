@@ -115,6 +115,7 @@ Changelog
 * Data Compiler: fixed intermittent ``Geometry redefined`` errors when compiling OBJ and FBX meshes.
 * Data Compiler: fixed uninitialized bytes in compiled level sound data.
 * Data Compiler: fixed compilation errors caused by previously imported area and volume lights.
+* Lua: fixed missing error messages and stack traces in builds without LuaJIT.
 * Samples: fixed a crash on startup in the joypad sample.
 * Docs: added licenses and third-party notices to binary packages.
 

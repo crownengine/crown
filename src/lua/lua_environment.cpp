@@ -120,7 +120,11 @@ static int msghandler(lua_State *L)
 #if CROWN_USE_LUAJIT
 	luaL_traceback(L, L, msg, 1);  /* append a standard traceback */
 #else
-	lua_pushstring(L, "No traceback");
+	lua_getglobal(L, LUA_DBLIBNAME);
+	lua_getfield(L, -1, "traceback");
+	lua_pushstring(L, msg);
+	lua_pushinteger(L, 2);
+	lua_call(L, 2, 1);
 #endif
 	return 1;  /* return the traceback */
 }
