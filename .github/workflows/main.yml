@@ -162,7 +162,66 @@ jobs:
     - name: linux-make-crown-launcher-release64
       run: |
         make MAKE_JOBS=4 crown-launcher-linux-release64
-  windows:
+  msvc:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+        - target: vs2022
+          runner: windows-2022
+          version: "[17.0,18.0)"
+        - target: vs2026
+          runner: windows-2025
+          version: "[18.0,19.0)"
+    steps:
+    - uses: actions/checkout@v6
+    - uses: msys2/setup-msys2@v2
+      id: msys2
+      with:
+        msystem: MSYS
+        install: make coreutils
+    - name: ${{ matrix.target }}-prepare
+      shell: cmd
+      run: |
+        set "PATH=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer;%PATH%"
+        for /f "delims=" %%i in ('vswhere -latest -products * -version "${{ matrix.version }}" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath') do set "VSROOT=%%i"
+        if not defined VSROOT (
+          echo ${{ matrix.target }} with C++ tools was not found.
+          exit /b 1
+        )
+        echo ${{ steps.msys2.outputs.msys2-location }}\usr\bin>>"%GITHUB_PATH%"
+        echo VSDEVCMD=%VSROOT%\Common7\Tools\VsDevCmd.bat>>"%GITHUB_ENV%"
+    - name: ${{ matrix.target }}-make-debug64
+      shell: cmd
+      run: |
+        call "%VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 -startdir=none || exit /b 1
+        make MAKE_JOBS=4 ${{ matrix.target }}-debug64
+    - name: ${{ matrix.target }}-test-debug64
+      run: |
+        ./build/${{ matrix.target }}/bin/crown-debug.exe --run-unit-tests
+    - name: ${{ matrix.target }}-make-development64
+      shell: cmd
+      run: |
+        call "%VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 -startdir=none || exit /b 1
+        make MAKE_JOBS=4 ${{ matrix.target }}-development64
+    - name: ${{ matrix.target }}-test-development64
+      run: |
+        ./build/${{ matrix.target }}/bin/crown-development.exe --run-unit-tests
+    - name: ${{ matrix.target }}-make-release64
+      shell: cmd
+      run: |
+        call "%VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 -startdir=none || exit /b 1
+        make MAKE_JOBS=4 ${{ matrix.target }}-release64
+    - name: ${{ matrix.target }}-test-release64
+      run: |
+        ./build/${{ matrix.target }}/bin/crown-release.exe --run-unit-tests
+    - name: ${{ matrix.target }}-compile-samples-windows
+      shell: cmd
+      run: |
+        call "%VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 -startdir=none || exit /b 1
+        make MAKE_JOBS=4 samples SAMPLES_PLATFORM=windows
+  mingw:
     runs-on: windows-2022
     steps:
     - uses: actions/checkout@v6

@@ -147,13 +147,15 @@ function toolchain(build_dir, lib_dir)
 			premake.gcc.llvm = true
 			location(build_dir .. "projects/" .. _OPTIONS["compiler"])
 	end
-	elseif _ACTION == "vs2019" then
-		print("Visual Studio 2022 17.14 or newer is required. Use vs2022.")
-		os.exit(1)
-	elseif _ACTION == "vs2022" then
+	elseif _ACTION:match("^vs") then
+		if _ACTION ~= "vs2022" and _ACTION ~= "vs2026" then
+			print("Use vs2022 or vs2026.")
+			os.exit(1)
+		end
 
 		if not os.is("windows") then
 			print("Action not valid in current OS.")
+			os.exit(1)
 		end
 
 		local winKitVer = os.getenv("WindowsSDKVersion")
@@ -165,6 +167,13 @@ function toolchain(build_dir, lib_dir)
 		local action = premake.action.current()
 		action.vstudio.windowsTargetPlatformVersion    = winKitVer
 		action.vstudio.windowsTargetPlatformMinVersion = winKitVer
+
+		-- GENie's SLNX writer omits custom configurations such as development.
+		if _ACTION == "vs2026" then
+			local vs2022 = premake.action.get("vs2022")
+			action.onsolution = vs2022.onsolution
+			action.vstudio.solutionVersion = vs2022.vstudio.solutionVersion
+		end
 
 		location(build_dir .. "projects/" .. _ACTION)
 	end
@@ -240,20 +249,6 @@ function toolchain(build_dir, lib_dir)
 		objdir (build_dir .. "linux64_clang" .. "/obj")
 		libdirs {
 			lib_dir .. "../build/linux64_clang/bin",
-		}
-
-	configuration { "x32", "vs*" }
-		targetdir (build_dir .. "windows32" .. "/bin")
-		objdir (build_dir .. "windows32" .. "/obj")
-		libdirs {
-			lib_dir .. "../build/windows32/bin",
-		}
-
-	configuration { "x64", "vs*" }
-		targetdir (build_dir .. "windows64" .. "/bin")
-		objdir (build_dir .. "windows64" .. "/obj")
-		libdirs {
-			lib_dir .. "../build/windows64/bin",
 		}
 
 	configuration { "linux-gcc* or linux-clang" }
@@ -415,8 +410,9 @@ function toolchain(build_dir, lib_dir)
 		}
 
 	configuration { "x32", "vs*" }
-		targetdir (build_dir .. "windows32" .. "/bin")
-		objdir (build_dir .. "windows32" .. "/obj")
+		targetdir (path.join(build_dir, _ACTION, "windows32/bin"))
+		objdir (path.join(build_dir, _ACTION, "windows32/obj"))
+		libdirs { path.join(build_dir, _ACTION, "windows32/bin") }
 
 	configuration { "x64", "vs*" }
 		defines {
@@ -425,8 +421,9 @@ function toolchain(build_dir, lib_dir)
 		buildoptions {
 			"/arch:SSE4.2",
 		}
-		targetdir (build_dir .. "windows64" .. "/bin")
-		objdir (build_dir .. "windows64" .. "/obj")
+		targetdir (path.join(build_dir, _ACTION, "bin"))
+		objdir (path.join(build_dir, _ACTION, "obj"))
+		libdirs { path.join(build_dir, _ACTION, "bin") }
 
 	configuration {} -- reset configuration
 end
