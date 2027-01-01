@@ -148,11 +148,12 @@ function crown_project(_name, _kind, _defines)
 				"gdi32",
 				"shell32",
 				"winhttp",
+				"dxguid",
 			}
 
-		configuration { "mingw*" }
-			links {
-				"dxguid",
+		configuration { "vs*" }
+			flags {
+				"NoManifest", -- app.rc already embeds app.manifest.
 			}
 
 		configuration { "linux-* or mingw* or vs*" }
