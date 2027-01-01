@@ -147,16 +147,24 @@ Windows (VS Code)
 
 4. :ref:`Build for Windows (VS Code) <build_vs_code>`.
 
-Windows (VS 2022)
------------------
+Windows (Visual Studio)
+-----------------------
 
-1. Install Visual Studio 2022 17.14 or newer:
+1. Install Visual Studio 2022 or Visual Studio 2026 with the
+   **Desktop development with C++** workload and a Windows SDK.
 
 	* https://visualstudio.microsoft.com/downloads
 
-2. If you want to build tools, :ref:`install Windows (MSYS2) <pre_windows_msys2>`.
+2. Install :ref:`MSYS2 <pre_windows_msys2>` and add ``C:\msys64\usr\bin`` to
+   your PATH.
 
-3. :ref:`Build for Windows (VS 2022)<build_vs_2022>`.
+3. In an MSYS2 shell, install GNU Make and Coreutils:
+
+.. code::
+
+	pacman -S --needed make coreutils
+
+4. :ref:`Build for Windows (Visual Studio) <build_msvc>`.
 
 Build
 =====
@@ -222,15 +230,22 @@ Use the MSYS2 shells in the integrated terminal and follow the
 :ref:`MSYS2 build instructions <build_msys2>`.
 
 .. _build_vs_2022:
+.. _build_vs_2026:
+.. _build_msvc:
 
-Windows (VS 2022)
------------------
+Windows (Visual Studio)
+-----------------------
 
-1. Open Visual Studio 2022 Command Prompt:
+1. Open the **x64 Native Tools Command Prompt** for your Visual Studio
+   version in the repository root.
 
 .. code::
 
-	make windows-development64 MAKE_JOBS=4
+	# Visual Studio 2022
+	make vs2022-development64 MAKE_JOBS=4
+
+	# Visual Studio 2026
+	make vs2026-development64 MAKE_JOBS=4
 
 2. To build the editor and launcher, follow the UCRT64 steps in the
    :ref:`MSYS2 build instructions <build_msys2>`.

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
 <meta content="Prerequisites and build instructions for compiling Crown Engine from source." name="description" />
 
-    <meta property="article:modified_time" content="2026-12-24T15:49:31+00:00" /><meta property="og:title" content="Building" />
+    <meta property="article:modified_time" content="2027-01-01T22:47:30+00:00" /><meta property="og:title" content="Building" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.crownengine.org/html/latest/hackers/building.html" />
 <meta property="og:site_name" content="Crown 0.66.0 Manual" />
@@ -150,7 +150,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#linux">Linux</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#windows-msys2">Windows (MSYS2)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#windows-vs-code">Windows (VS Code)</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#windows-vs-2022">Windows (VS 2022)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windows-visual-studio">Windows (Visual Studio)</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#build">Build</a><ul>
@@ -159,7 +159,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#build-linux">Linux</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#build-msys2">Windows (MSYS2)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#build-vs-code">Windows (VS Code)</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#build-vs-2022">Windows (VS 2022)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#build-msvc">Windows (Visual Studio)</a></li>
 </ul>
 </li>
 </ul>
@@ -340,18 +340,26 @@ UCRT64 dependencies for the editor and launcher.</p></li>
 <li><p><a class="reference internal" href="#build-vs-code"><span class="std std-ref">Build for Windows (VS Code)</span></a>.</p></li>
 </ol>
 </section>
-<section id="windows-vs-2022">
-<h3>Windows (VS 2022)<a class="headerlink" href="#windows-vs-2022" title="Permalink to this headline">¶</a></h3>
+<section id="windows-visual-studio">
+<h3>Windows (Visual Studio)<a class="headerlink" href="#windows-visual-studio" title="Permalink to this headline">¶</a></h3>
 <ol class="arabic">
-<li><p>Install Visual Studio 2022 17.14 or newer:</p>
+<li><p>Install Visual Studio 2022 or Visual Studio 2026 with the
+<strong>Desktop development with C++</strong> workload and a Windows SDK.</p>
 <blockquote>
 <div><ul class="simple">
 <li><p><a class="reference external" href="https://visualstudio.microsoft.com/downloads">https://visualstudio.microsoft.com/downloads</a></p></li>
 </ul>
 </div></blockquote>
 </li>
-<li><p>If you want to build tools, <a class="reference internal" href="#pre-windows-msys2"><span class="std std-ref">install Windows (MSYS2)</span></a>.</p></li>
-<li><p><a class="reference internal" href="#build-vs-2022"><span class="std std-ref">Build for Windows (VS 2022)</span></a>.</p></li>
+<li><p>Install <a class="reference internal" href="#pre-windows-msys2"><span class="std std-ref">MSYS2</span></a> and add <code class="docutils literal notranslate"><span class="pre">C:\msys64\usr\bin</span></code> to
+your PATH.</p></li>
+<li><p>In an MSYS2 shell, install GNU Make and Coreutils:</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pacman</span> <span class="o">-</span><span class="n">S</span> <span class="o">--</span><span class="n">needed</span> <span class="n">make</span> <span class="n">coreutils</span>
+</pre></div>
+</div>
+<ol class="arabic simple" start="4">
+<li><p><a class="reference internal" href="#build-msvc"><span class="std std-ref">Build for Windows (Visual Studio)</span></a>.</p></li>
 </ol>
 </section>
 </section>
@@ -398,12 +406,17 @@ and launcher.</p>
 <p>Use the MSYS2 shells in the integrated terminal and follow the
 <a class="reference internal" href="#build-msys2"><span class="std std-ref">MSYS2 build instructions</span></a>.</p>
 </section>
-<section id="build-vs-2022">
-<span id="id6"></span><h3>Windows (VS 2022)<a class="headerlink" href="#build-vs-2022" title="Permalink to this headline">¶</a></h3>
+<section id="build-msvc">
+<span id="build-vs-2026"></span><span id="build-vs-2022"></span><span id="id6"></span><h3>Windows (Visual Studio)<a class="headerlink" href="#build-msvc" title="Permalink to this headline">¶</a></h3>
 <ol class="arabic simple">
-<li><p>Open Visual Studio 2022 Command Prompt:</p></li>
+<li><p>Open the <strong>x64 Native Tools Command Prompt</strong> for your Visual Studio
+version in the repository root.</p></li>
 </ol>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">make</span> <span class="n">windows</span><span class="o">-</span><span class="n">development64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Visual Studio 2022</span>
+<span class="n">make</span> <span class="n">vs2022</span><span class="o">-</span><span class="n">development64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
+
+<span class="c1"># Visual Studio 2026</span>
+<span class="n">make</span> <span class="n">vs2026</span><span class="o">-</span><span class="n">development64</span> <span class="n">MAKE_JOBS</span><span class="o">=</span><span class="mi">4</span>
 </pre></div>
 </div>
 <ol class="arabic simple" start="2">
@@ -426,7 +439,7 @@ and launcher.</p>
 
   <div role="contentinfo">
     <p>&#169; <a href="../copyright.html">Copyright</a> Except where otherwise noted, content on this page is licensed under a CC-BY-SA 4.0 Int. License.
-      <span class="lastupdated">Last updated on Dec 24, 2026.
+      <span class="lastupdated">Last updated on Jan 01, 2027.
       </span></p>
   </div>
 
