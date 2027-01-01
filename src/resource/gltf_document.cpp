@@ -342,7 +342,7 @@ namespace gltf
 				);
 			err = binding_matrix(canonical_binding, canonical, (u32)ci, opts);
 			ENSURE_OR_RETURN(GLTF_DOCUMENT, err == 0, opts);
-			err = binding_matrix(source_binding, skin, i, opts);
+			err = binding_matrix(source_binding, skin, (u32)i, opts);
 			ENSURE_OR_RETURN(GLTF_DOCUMENT, err == 0, opts);
 			inverse_canonical = canonical_binding;
 			invert(inverse_canonical);
@@ -399,7 +399,7 @@ namespace gltf
 
 	static bool marked_node(const GLTFDocument &gltf, const cgltf_node *node, const Array<u8> &marked)
 	{
-		return marked[cgltf_node_index(gltf.data, node)] != 0;
+		return marked[(u32)cgltf_node_index(gltf.data, node)] != 0;
 	}
 
 	static s32 add_bone(GLTFDocument &gltf, cgltf_node *node, const Array<u8> &marked, CompileOptions &opts)
@@ -430,7 +430,7 @@ namespace gltf
 			for (cgltf_size i = 0; i < gltf.skin->joints_count; ++i) {
 				cgltf_node *node = gltf.skin->joints[i];
 				while (node != NULL) {
-					marked[cgltf_node_index(gltf.data, node)] = 1;
+					marked[(u32)cgltf_node_index(gltf.data, node)] = 1;
 					node = node->parent;
 				}
 			}
@@ -445,7 +445,7 @@ namespace gltf
 					continue;
 				cgltf_node *node = channel.target_node;
 				while (node != NULL) {
-					marked[cgltf_node_index(gltf.data, node)] = 1;
+					marked[(u32)cgltf_node_index(gltf.data, node)] = 1;
 					node = node->parent;
 				}
 			}
@@ -457,7 +457,7 @@ namespace gltf
 		if (gltf.skin != NULL) {
 			for (cgltf_size i = 0; i < gltf.data->nodes_count; ++i) {
 				cgltf_node *node = &gltf.data->nodes[i];
-				if (!marked[i] || (node->parent != NULL && marked_node(gltf, node->parent, marked)))
+				if (!marked[(u32)i] || (node->parent != NULL && marked_node(gltf, node->parent, marked)))
 					continue;
 				if (joint_index(*gltf.skin, node) >= 0)
 					vector::push_back(gltf.bones, (cgltf_node *)NULL);
@@ -467,7 +467,7 @@ namespace gltf
 
 		for (cgltf_size i = 0; i < gltf.data->nodes_count; ++i) {
 			cgltf_node *node = &gltf.data->nodes[i];
-			if (marked[i] && (node->parent == NULL || !marked_node(gltf, node->parent, marked))) {
+			if (marked[(u32)i] && (node->parent == NULL || !marked_node(gltf, node->parent, marked))) {
 				s32 err = add_bone(gltf, node, marked, opts);
 				ENSURE_OR_RETURN(GLTF_DOCUMENT, err == 0, opts);
 			}
@@ -555,22 +555,22 @@ namespace gltf
 
 	const char *node_name(const GLTFDocument &gltf, const cgltf_node *node)
 	{
-		return gltf.node_names[cgltf_node_index(gltf.data, node)].c_str();
+		return gltf.node_names[(u32)cgltf_node_index(gltf.data, node)].c_str();
 	}
 
 	const char *material_name(const GLTFDocument &gltf, const cgltf_material *material)
 	{
-		return gltf.material_names[cgltf_material_index(gltf.data, material)].c_str();
+		return gltf.material_names[(u32)cgltf_material_index(gltf.data, material)].c_str();
 	}
 
 	const char *skin_name(const GLTFDocument &gltf, const cgltf_skin *skin)
 	{
-		return gltf.skin_names[cgltf_skin_index(gltf.data, skin)].c_str();
+		return gltf.skin_names[(u32)cgltf_skin_index(gltf.data, skin)].c_str();
 	}
 
 	const char *animation_name(const GLTFDocument &gltf, const cgltf_animation *animation)
 	{
-		return gltf.animation_names[cgltf_animation_index(gltf.data, animation)].c_str();
+		return gltf.animation_names[(u32)cgltf_animation_index(gltf.data, animation)].c_str();
 	}
 
 	u16 bone_id(const GLTFDocument &gltf, const cgltf_node *node)
